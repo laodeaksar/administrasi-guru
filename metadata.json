@@ -1,0 +1,6 @@
+{
+  "name": "Kasiaar - Administrasi Guru",
+  "description": "Aplikasi web administrasi guru untuk jurnal mengajar, presensi, dan nilai siswa mengacu pada Kurikulum Merdeka.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

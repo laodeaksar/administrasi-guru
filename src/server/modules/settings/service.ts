@@ -1,0 +1,444 @@
+import { and, asc, desc, eq, ilike, ne, or, sql } from 'drizzle-orm'
+import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
+import { getDb } from '@/server/db/client'
+import { academicYears, schoolSettings } from '@/server/db/schema'
+import type {
+  AcademicYearFormValues,
+  AcademicYearSearchParams,
+  AttendanceSettingsFormValues,
+  GradingSettingsFormValues,
+  SchoolIdentityFormValues,
+} from '@/shared/schemas/settings'
+import type {
+  AcademicYearDto,
+  AcademicYearListResponse,
+  SchoolSettingsDto,
+} from '@/shared/types/settings'
+
+function parseNumericOrNull(value: string | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') {
+    return null
+  }
+  const parsed = Number(value)
+  return Number.isNaN(parsed) ? null : parsed
+}
+
+function mapSchoolSettingsRow(
+  row: typeof schoolSettings.$inferSelect | undefined,
+): SchoolSettingsDto {
+  if (!row) {
+    // Jangan pernah mengisi nilai bawaan untuk rentang nilai, ketuntasan, remedial, dan aturan Sakit/Izin
+    return {
+      schoolName: null,
+      educationLevel: null,
+      minScore: null,
+      maxScore: null,
+      passingGrade: null,
+      remedialRule: null,
+      remedialMaxScore: null,
+      sickCountsAsPresent: null,
+      excusedCountsAsPresent: null,
+      updatedAt: null,
+    }
+  }
+
+  return {
+    schoolName: row.schoolName ?? null,
+    educationLevel: row.educationLevel ?? null,
+    minScore: parseNumericOrNull(row.minScore),
+    maxScore: parseNumericOrNull(row.maxScore),
+    passingGrade: parseNumericOrNull(row.passingGrade),
+    remedialRule: row.remedialRule ?? null,
+    remedialMaxScore: parseNumericOrNull(row.remedialMaxScore),
+    sickCountsAsPresent: row.sickCountsAsPresent ?? null,
+    excusedCountsAsPresent: row.excusedCountsAsPresent ?? null,
+    updatedAt: row.updatedAt.toISOString(),
+  }
+}
+
+function mapAcademicYearRow(row: typeof academicYears.$inferSelect): AcademicYearDto {
+  return {
+    id: row.id,
+    name: row.name,
+    semester: row.semester,
+    startDate: row.startDate ?? null,
+    endDate: row.endDate ?? null,
+    isActive: row.isActive,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }
+}
+
+// Membaca baris tunggal pengaturan_sekolah tanpa mengisi nilai bawaan otomatis
+export async function getSchoolSettings(): Promise<SchoolSettingsDto> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+  const rows = await db
+    .select()
+    .from(schoolSettings)
+    .where(eq(schoolSettings.id, 1))
+    .limit(1)
+
+  return mapSchoolSettingsRow(rows[0])
+}
+
+// Menyimpan nama sekolah dan jenjang pendidikan (/pengaturan/sekolah)
+export async function updateSchoolIdentity(
+  input: SchoolIdentityFormValues,
+): Promise<SchoolSettingsDto> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+  const now = new Date()
+
+  const rows = await db
+    .insert(schoolSettings)
+    .values({
+      id: 1,
+      schoolName: input.schoolName,
+      educationLevel: input.educationLevel,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: schoolSettings.id,
+      set: {
+        schoolName: input.schoolName,
+        educationLevel: input.educationLevel,
+        updatedAt: now,
+      },
+    })
+    .returning()
+
+  return mapSchoolSettingsRow(rows[0])
+}
+
+// Menyimpan rentang nilai, batas ketuntasan, dan aturan remedial (/pengaturan/penilaian)
+export async function updateGradingSettings(
+  input: GradingSettingsFormValues,
+): Promise<SchoolSettingsDto> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+  const now = new Date()
+
+  const remedialMaxScore =
+    input.remedialRule === 'batas_maksimal' && input.remedialMaxScore !== null
+      ? input.remedialMaxScore.toFixed(2)
+      : null
+
+  const rows = await db
+    .insert(schoolSettings)
+    .values({
+      id: 1,
+      minScore: input.minScore.toFixed(2),
+      maxScore: input.maxScore.toFixed(2),
+      passingGrade: input.passingGrade.toFixed(2),
+      remedialRule: input.remedialRule,
+      remedialMaxScore,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: schoolSettings.id,
+      set: {
+        minScore: input.minScore.toFixed(2),
+        maxScore: input.maxScore.toFixed(2),
+        passingGrade: input.passingGrade.toFixed(2),
+        remedialRule: input.remedialRule,
+        remedialMaxScore,
+        updatedAt: now,
+      },
+    })
+    .returning()
+
+  return mapSchoolSettingsRow(rows[0])
+}
+
+// Menyimpan aturan apakah Sakit dan Izin dihitung hadir (/pengaturan/presensi)
+export async function updateAttendanceSettings(
+  input: AttendanceSettingsFormValues,
+): Promise<SchoolSettingsDto> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+  const now = new Date()
+
+  const rows = await db
+    .insert(schoolSettings)
+    .values({
+      id: 1,
+      sickCountsAsPresent: input.sickCountsAsPresent,
+      excusedCountsAsPresent: input.excusedCountsAsPresent,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: schoolSettings.id,
+      set: {
+        sickCountsAsPresent: input.sickCountsAsPresent,
+        excusedCountsAsPresent: input.excusedCountsAsPresent,
+        updatedAt: now,
+      },
+    })
+    .returning()
+
+  return mapSchoolSettingsRow(rows[0])
+}
+
+// Mengambil daftar tahun ajaran dengan pencarian, urutan, dan pembagian halaman di server
+export async function listAcademicYears(
+  params: AcademicYearSearchParams,
+): Promise<AcademicYearListResponse> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+
+  const trimmedSearch = params.search.trim()
+  const searchPattern = `%${trimmedSearch}%`
+  const whereCondition = trimmedSearch
+    ? or(
+        ilike(academicYears.name, searchPattern),
+        sql`CAST(${academicYears.semester} AS TEXT) ILIKE ${searchPattern}`,
+      )
+    : undefined
+
+  const sortOrder = params.sortDir === 'desc' ? desc : asc
+  const orderByClause = (() => {
+    switch (params.sortBy) {
+      case 'semester':
+        return [sortOrder(academicYears.semester), desc(academicYears.name)]
+      case 'isActive':
+        return [sortOrder(academicYears.isActive), desc(academicYears.name)]
+      case 'startDate':
+        return [sortOrder(academicYears.startDate), desc(academicYears.name)]
+      case 'name':
+      default:
+        return [sortOrder(academicYears.name), asc(academicYears.semester)]
+    }
+  })()
+
+  const offset = (params.page - 1) * params.pageSize
+
+  const [countRows, rows, activeRows] = await Promise.all([
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(academicYears)
+      .where(whereCondition),
+    db
+      .select()
+      .from(academicYears)
+      .where(whereCondition)
+      .orderBy(...orderByClause)
+      .limit(params.pageSize)
+      .offset(offset),
+    db
+      .select({ id: academicYears.id })
+      .from(academicYears)
+      .where(eq(academicYears.isActive, true))
+      .limit(1),
+  ])
+
+  return {
+    items: rows.map(mapAcademicYearRow),
+    total: countRows[0]?.total ?? 0,
+    activeYearId: activeRows[0]?.id ?? null,
+  }
+}
+
+export type ServiceMutationResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: 400 | 404 | 409; code: string; message: string }
+
+// Menambah tahun ajaran baru (hanya satu tahun ajaran yang boleh aktif)
+export async function createAcademicYear(
+  input: AcademicYearFormValues,
+): Promise<ServiceMutationResult<AcademicYearDto>> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+
+  const duplicate = await db
+    .select({ id: academicYears.id })
+    .from(academicYears)
+    .where(and(eq(academicYears.name, input.name), eq(academicYears.semester, input.semester)))
+    .limit(1)
+
+  if (duplicate[0]) {
+    return {
+      ok: false,
+      status: 409,
+      code: 'DUPLICATE_ACADEMIC_YEAR',
+      message: `Tahun ajaran ${input.name} semester ${input.semester} sudah ada.`,
+    }
+  }
+
+  const now = new Date()
+  const created = await db.transaction(async (tx) => {
+    // Jika ditandai aktif, nonaktifkan tahun ajaran lain terlebih dahulu agar tidak melanggar indeks unik parsial
+    if (input.isActive) {
+      await tx.update(academicYears).set({ isActive: false, updatedAt: now })
+    }
+
+    const inserted = await tx
+      .insert(academicYears)
+      .values({
+        name: input.name,
+        semester: input.semester,
+        startDate: input.startDate || null,
+        endDate: input.endDate || null,
+        isActive: input.isActive,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning()
+
+    return inserted[0]
+  })
+
+  return { ok: true, data: mapAcademicYearRow(created) }
+}
+
+// Mengubah tahun ajaran (hanya satu tahun ajaran yang boleh aktif)
+export async function updateAcademicYear(
+  id: string,
+  input: AcademicYearFormValues,
+): Promise<ServiceMutationResult<AcademicYearDto>> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+
+  const existing = await db
+    .select({ id: academicYears.id })
+    .from(academicYears)
+    .where(eq(academicYears.id, id))
+    .limit(1)
+
+  if (!existing[0]) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'NOT_FOUND',
+      message: 'Data tahun ajaran tidak ditemukan.',
+    }
+  }
+
+  const duplicate = await db
+    .select({ id: academicYears.id })
+    .from(academicYears)
+    .where(
+      and(
+        eq(academicYears.name, input.name),
+        eq(academicYears.semester, input.semester),
+        ne(academicYears.id, id),
+      ),
+    )
+    .limit(1)
+
+  if (duplicate[0]) {
+    return {
+      ok: false,
+      status: 409,
+      code: 'DUPLICATE_ACADEMIC_YEAR',
+      message: `Tahun ajaran ${input.name} semester ${input.semester} sudah ada.`,
+    }
+  }
+
+  const now = new Date()
+  const updated = await db.transaction(async (tx) => {
+    if (input.isActive) {
+      await tx
+        .update(academicYears)
+        .set({ isActive: false, updatedAt: now })
+        .where(ne(academicYears.id, id))
+    }
+
+    const rows = await tx
+      .update(academicYears)
+      .set({
+        name: input.name,
+        semester: input.semester,
+        startDate: input.startDate || null,
+        endDate: input.endDate || null,
+        isActive: input.isActive,
+        updatedAt: now,
+      })
+      .where(eq(academicYears.id, id))
+      .returning()
+
+    return rows[0]
+  })
+
+  return { ok: true, data: mapAcademicYearRow(updated) }
+}
+
+// Menandai satu tahun ajaran sebagai aktif (otomatis menonaktifkan yang lain)
+export async function activateAcademicYear(
+  id: string,
+): Promise<ServiceMutationResult<AcademicYearDto>> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+
+  const existing = await db
+    .select({ id: academicYears.id })
+    .from(academicYears)
+    .where(eq(academicYears.id, id))
+    .limit(1)
+
+  if (!existing[0]) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'NOT_FOUND',
+      message: 'Data tahun ajaran tidak ditemukan.',
+    }
+  }
+
+  const now = new Date()
+  const activated = await db.transaction(async (tx) => {
+    await tx
+      .update(academicYears)
+      .set({ isActive: false, updatedAt: now })
+      .where(ne(academicYears.id, id))
+
+    const rows = await tx
+      .update(academicYears)
+      .set({ isActive: true, updatedAt: now })
+      .where(eq(academicYears.id, id))
+      .returning()
+
+    return rows[0]
+  })
+
+  return { ok: true, data: mapAcademicYearRow(activated) }
+}
+
+// Menghapus tahun ajaran (menolak jika masih dipakai oleh kelas, anggota kelas, atau penugasan guru)
+export async function deleteAcademicYear(id: string): Promise<ServiceMutationResult<{ id: string }>> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+
+  const existing = await db
+    .select({ id: academicYears.id })
+    .from(academicYears)
+    .where(eq(academicYears.id, id))
+    .limit(1)
+
+  if (!existing[0]) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'NOT_FOUND',
+      message: 'Data tahun ajaran tidak ditemukan.',
+    }
+  }
+
+  try {
+    await db.delete(academicYears).where(eq(academicYears.id, id))
+    return { ok: true, data: { id } }
+  } catch (error) {
+    const pgCode =
+      error && typeof error === 'object' && 'code' in error ? String(error.code) : undefined
+    if (pgCode === '23503') {
+      return {
+        ok: false,
+        status: 409,
+        code: 'ACADEMIC_YEAR_IN_USE',
+        message:
+          'Tahun ajaran ini tidak dapat dihapus karena sudah terhubung dengan data kelas atau penugasan mengajar.',
+      }
+    }
+    throw error
+  }
+}

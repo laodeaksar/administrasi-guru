@@ -1,0 +1,73 @@
+name: Migrasi Database (Drizzle)
+
+# Dijalankan otomatis saat file migrasi atau skema di branch main berubah, serta bisa dipicu manual
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'drizzle/**'
+      - 'drizzle.config.ts'
+      - 'src/server/db/schema/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/db-migrate.yml'
+  workflow_dispatch:
+
+# Hak akses minimal: cukup membaca isi repository
+permissions:
+  contents: read
+
+# Antrean tunggal agar dua proses migrasi tidak berjalan bersamaan di database
+concurrency:
+  group: db-migrate-main
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Periksa Kode & Migrasi Database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Ambil kode repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pasang dependensi proyek
+        run: npm ci
+
+      - name: Pemeriksaan tipe TypeScript
+        run: npm run typecheck
+
+      - name: Pemeriksaan gaya kode (lint)
+        run: npm run lint
+
+      - name: Pastikan rahasia DATABASE_URL tersedia
+        env:
+          HAS_DATABASE_URL: ${{ secrets.DATABASE_URL != '' }}
+        run: |
+          if [ "$HAS_DATABASE_URL" != "true" ]; then
+            echo "::error::Secret DATABASE_URL belum diatur di GitHub (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+
+      - name: Jalankan migrasi struktur tabel (db:migrate)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
+
+      - name: Tulis ringkasan hasil di GitHub Actions
+        if: always()
+        run: |
+          {
+            echo "### Ringkasan Migrasi Database"
+            echo "- **Branch:** \`${{ github.ref_name }}\`"
+            echo "- **Pemicu:** \`${{ github.event_name }}\`"
+            echo "- **Status:** \`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

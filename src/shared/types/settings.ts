@@ -1,0 +1,34 @@
+// Tipe data bersama untuk fitur pengaturan sekolah dan tahun ajaran
+
+export type RemedialRule = 'ganti_nilai_awal' | 'batas_maksimal'
+export type AcademicSemester = 'ganjil' | 'genap'
+
+export interface SchoolSettingsDto {
+  schoolName: string | null
+  educationLevel: string | null
+  minScore: number | null
+  maxScore: number | null
+  passingGrade: number | null
+  remedialRule: RemedialRule | null
+  remedialMaxScore: number | null
+  sickCountsAsPresent: boolean | null
+  excusedCountsAsPresent: boolean | null
+  updatedAt: string | null
+}
+
+export interface AcademicYearDto {
+  id: string
+  name: string
+  semester: AcademicSemester
+  startDate: string | null
+  endDate: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AcademicYearListResponse {
+  items: AcademicYearDto[]
+  total: number
+  activeYearId: string | null
+}

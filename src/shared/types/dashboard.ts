@@ -1,0 +1,118 @@
+import type { UserRole } from '@/shared/constants/roles'
+import type { GradingRuleSummaryDto } from '@/shared/types/assessment'
+import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
+import type { ActiveAcademicYearSummary } from '@/shared/types/master-data'
+
+// Satu titik data pada grafik batang kehadiran (@tanstack/charts)
+export interface DashboardAttendanceChartPointDto {
+  id: string
+  label: string
+  subLabel: string
+  attendancePercentage: number
+  presentCount: number
+  sickCount: number
+  excusedCount: number
+  absentCount: number
+  totalMeetings: number
+}
+
+// Satu baris jadwal mengajar hari ini untuk Dasbor Guru & Wali Kelas
+export interface DashboardTodayScheduleItemDto {
+  scheduleId: string
+  subjectAssignmentId: string
+  dayOfWeek: number
+  startTime: string
+  endTime: string
+  classId: string
+  className: string
+  subjectCode: string
+  subjectName: string
+  journalFilledToday: boolean
+  todayJournalId: string | null
+}
+
+// Ringkasan data Dasbor khusus Guru & Wali Kelas
+export interface TeacherDashboardDataDto {
+  totalAssignments: number
+  todaySchedules: DashboardTodayScheduleItemDto[]
+  homeroomClasses: Array<{ id: string; name: string }>
+  attendanceChart: DashboardAttendanceChartPointDto[]
+  averageAttendancePercentage: number | null
+}
+
+// Satu baris status kelengkapan administrasi per guru untuk Dasbor Kepala Sekolah
+export interface TeacherCompletenessRowDto {
+  teacherId: string
+  teacherName: string
+  teacherEmail: string
+  teacherNip: string | null
+  assignmentCount: number
+  journalCount: number
+  attendanceEntryCount: number
+  assessmentCount: number
+  scoreEntryCount: number
+  hasJournal: boolean
+  hasAttendance: boolean
+  hasGrades: boolean
+  isComplete: boolean
+}
+
+// Ringkasan data Dasbor khusus Kepala Sekolah
+export interface HeadmasterDashboardDataDto {
+  totalTeachers: number
+  completeTeacherCount: number
+  incompleteTeacherCount: number
+  teacherCompleteness: {
+    items: TeacherCompletenessRowDto[]
+    total: number
+  }
+  attendanceChart: DashboardAttendanceChartPointDto[]
+  averageAttendancePercentage: number | null
+}
+
+// Ringkasan data Dasbor khusus Admin
+export interface AdminDashboardDataDto {
+  totalClasses: number
+  activeStudents: number
+  activeTeachers: number
+  totalAssignments: number
+  schoolProfileConfigured: boolean
+  attendanceRuleConfigured: boolean
+  gradingRuleConfigured: boolean
+}
+
+// Ringkasan data Dasbor khusus Siswa (hanya data milik siswa tersebut)
+export interface StudentDashboardDataDto {
+  studentId: string
+  nisn: string
+  studentName: string
+  className: string | null
+  attendancePercentage: number | null
+  totalAttendanceMeetings: number
+  presentCount: number
+  sickCount: number
+  excusedCount: number
+  absentCount: number
+  gradedSubjectCount: number
+  totalSubjectCount: number
+  averageFinalScore: number | null
+}
+
+// Respons utama endpoint GET /api/dasbor (berisi data sesuai peran pengguna yang sedang login)
+export interface DashboardResponse {
+  role: UserRole
+  isHomeroomTeacher: boolean
+  activeAcademicYear: ActiveAcademicYearSummary | null
+  schoolName: string | null
+  educationLevel: string | null
+  period: 'semester' | 'month'
+  month: string
+  todayDate: string
+  todayWeekday: number
+  attendanceRule: AttendanceRuleSummaryDto
+  gradingRule: GradingRuleSummaryDto
+  teacher?: TeacherDashboardDataDto
+  headmaster?: HeadmasterDashboardDataDto
+  admin?: AdminDashboardDataDto
+  student?: StudentDashboardDataDto
+}

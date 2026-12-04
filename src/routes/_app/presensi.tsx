@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { AttendanceRecapView } from '@/features/attendance/components/attendance-recap-view'
 import { attendanceRecapQueryOptions } from '@/features/attendance/queries/attendance-queries'
+import { ExportButtons } from '@/features/export/components/export-buttons'
+import { useExportAttendanceMutation } from '@/features/export/queries/export-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
@@ -29,6 +31,7 @@ function AttendanceRecapRoute() {
   const { session } = Route.useRouteContext()
   const searchState = Route.useSearch()
   const navigate = Route.useNavigate()
+  const exportMutation = useExportAttendanceMutation()
 
   const handleSearchStateChange = (next: AttendanceRecapSearchParams) => {
     void navigate({
@@ -42,6 +45,22 @@ function AttendanceRecapRoute() {
       role={session.user.role}
       searchState={searchState}
       onSearchStateChange={handleSearchStateChange}
+      exportActions={
+        <ExportButtons
+          onExport={(format) =>
+            exportMutation.mutateAsync({
+              format,
+              search: searchState.search,
+              sortBy: searchState.sortBy,
+              sortDir: searchState.sortDir,
+              period: searchState.period,
+              month: searchState.month,
+              classId: searchState.classId,
+              subjectAssignmentId: searchState.subjectAssignmentId,
+            })
+          }
+        />
+      }
     />
   )
 }

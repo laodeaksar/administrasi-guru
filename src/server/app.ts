@@ -9,6 +9,8 @@ import {
 } from '@/server/modules/assessment/routes'
 import { attendanceRoutes } from '@/server/modules/attendance/routes'
 import { authRoutes } from '@/server/modules/auth/routes'
+import { dashboardRoutes } from '@/server/modules/dashboard/routes'
+import { exportRoutes } from '@/server/modules/export/routes'
 import { journalRoutes } from '@/server/modules/journal/routes'
 import { masterDataRoutes } from '@/server/modules/master-data/routes'
 import { scheduleRoutes } from '@/server/modules/schedule/routes'
@@ -66,6 +68,10 @@ apiApp.route('/jurnal-mengajar', journalRoutes)
 apiApp.route('/presensi', attendanceRoutes)
 apiApp.route('/nilai', assessmentRoutes)
 apiApp.route('/kelas-perwalian', homeroomRoutes)
+
+// Modul Dasbor & Ekspor Laporan (PDF dan Excel)
+apiApp.route('/dasbor', dashboardRoutes)
+apiApp.route('/ekspor', exportRoutes)
 
 // Penanganan endpoint API yang tidak ditemukan
 apiApp.notFound((c) => {

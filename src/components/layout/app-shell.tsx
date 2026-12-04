@@ -6,7 +6,6 @@ import {
   BookOpenText,
   CalendarClock,
   ClipboardCheck,
-  FlaskConical,
   GraduationCap,
   KeyRound,
   LayoutDashboard,
@@ -141,14 +140,6 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
       icon: KeyRound,
     },
   ]
-
-  if (import.meta.env.DEV) {
-    accountItems.push({
-      to: '/uji-komponen',
-      label: 'Uji Komponen',
-      icon: FlaskConical,
-    })
-  }
 
   sections.push({
     title: 'Akun & Pengaturan',

@@ -1,4 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { ExportButtons } from '@/features/export/components/export-buttons'
+import { useExportJournalsMutation } from '@/features/export/queries/export-queries'
 import { JournalsView } from '@/features/journal/components/journals-view'
 import {
   journalOptionsQueryOptions,
@@ -27,6 +29,7 @@ function TeachingJournalsRoute() {
   const { session } = Route.useRouteContext()
   const searchState = Route.useSearch()
   const navigate = Route.useNavigate()
+  const exportMutation = useExportJournalsMutation()
 
   const handleSearchStateChange = (next: JournalSearchParams) => {
     void navigate({
@@ -40,6 +43,23 @@ function TeachingJournalsRoute() {
       role={session.user.role}
       searchState={searchState}
       onSearchStateChange={handleSearchStateChange}
+      exportActions={
+        <ExportButtons
+          onExport={(format) =>
+            exportMutation.mutateAsync({
+              format,
+              search: searchState.search,
+              sortBy: searchState.sortBy,
+              sortDir: searchState.sortDir,
+              subjectAssignmentId: searchState.subjectAssignmentId,
+              classId: searchState.classId,
+              teacherId: searchState.teacherId,
+              dateFrom: searchState.dateFrom,
+              dateTo: searchState.dateTo,
+            })
+          }
+        />
+      }
     />
   )
 }

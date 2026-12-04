@@ -12,7 +12,7 @@ import {
   Settings,
   UserCheck,
 } from 'lucide-react'
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -34,6 +34,7 @@ export interface AttendanceRecapViewProps {
   role: UserRole
   searchState: AttendanceRecapSearchParams
   onSearchStateChange: (next: AttendanceRecapSearchParams) => void
+  exportActions?: ReactNode
 }
 
 function getAttendanceBadgeVariant(percentage: number, totalMeetings: number): BadgeVariant {
@@ -60,6 +61,7 @@ export function AttendanceRecapView({
   role,
   searchState,
   onSearchStateChange,
+  exportActions,
 }: AttendanceRecapViewProps) {
   const navigate = useNavigate()
   const currentHref = useRouterState({ select: (state) => state.location.href })
@@ -254,6 +256,7 @@ export function AttendanceRecapView({
                   {activeAcademicYear.semester === 'ganjil' ? 'Ganjil' : 'Genap'}
                 </Badge>
               ) : null}
+              {activeAcademicYear && attendanceRule?.configured ? exportActions : null}
               {isTeacher && activeAcademicYear && attendanceRule?.configured ? (
                 <HeaderButton
                   icon={Plus}

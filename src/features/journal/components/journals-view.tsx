@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -35,10 +35,16 @@ export interface JournalsViewProps {
   role: UserRole
   searchState: JournalSearchParams
   onSearchStateChange: (next: JournalSearchParams) => void
+  exportActions?: ReactNode
 }
 
 // Halaman daftar Jurnal Mengajar (/jurnal-mengajar) dengan pencarian, rentang tanggal, dan filter di URL
-export function JournalsView({ role, searchState, onSearchStateChange }: JournalsViewProps) {
+export function JournalsView({
+  role,
+  searchState,
+  onSearchStateChange,
+  exportActions,
+}: JournalsViewProps) {
   const navigate = useNavigate()
   const currentHref = useRouterState({ select: (state) => state.location.href })
   const confirm = useConfirm()
@@ -275,6 +281,7 @@ export function JournalsView({ role, searchState, onSearchStateChange }: Journal
                 {activeAcademicYear.name} · Semester{' '}
                 {activeAcademicYear.semester === 'ganjil' ? 'Ganjil' : 'Genap'}
               </Badge>
+              {exportActions}
               {isTeacher ? (
                 <HeaderButton icon={Plus} onClick={openCreateForm}>
                   Catat Jurnal &amp; Presensi

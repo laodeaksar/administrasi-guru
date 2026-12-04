@@ -43,10 +43,12 @@ export function getDb(): AppDatabase {
 
   const ssl = resolveSslOption(databaseUrl)
 
-  // prepare: false direkomendasikan untuk Supabase Transaction Pooler (port 6543)
+  // prepare: false dan batas koneksi singkat direkomendasikan untuk Supabase Transaction Pooler (port 6543) di Vercel Serverless
   cachedSqlClient = postgres(databaseUrl, {
     prepare: false,
     max: 5,
+    idle_timeout: 20,
+    connect_timeout: 15,
     ...(ssl !== undefined ? { ssl } : {}),
   })
 

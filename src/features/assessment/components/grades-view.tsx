@@ -14,7 +14,7 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -47,10 +47,16 @@ export interface GradesViewProps {
   role: UserRole
   searchState: GradePageSearchParams
   onSearchStateChange: (next: GradePageSearchParams) => void
+  exportActions?: ReactNode
 }
 
 // Halaman utama Penilaian (/nilai): daftar asesmen, input nilai, dan rekap nilai berbobot
-export function GradesView({ role, searchState, onSearchStateChange }: GradesViewProps) {
+export function GradesView({
+  role,
+  searchState,
+  onSearchStateChange,
+  exportActions,
+}: GradesViewProps) {
   const navigate = useNavigate()
   const currentHref = useRouterState({ select: (state) => state.location.href })
   const confirm = useConfirm()
@@ -504,6 +510,8 @@ export function GradesView({ role, searchState, onSearchStateChange }: GradesVie
                   {activeAcademicYear.semester === 'ganjil' ? 'Ganjil' : 'Genap'}
                 </Badge>
               ) : null}
+
+              {activeAcademicYear && gradingRule?.configured ? exportActions : null}
 
               {isTeacher && activeAcademicYear ? (
                 <HeaderButton

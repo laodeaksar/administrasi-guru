@@ -1,0 +1,114 @@
+import { Hono } from 'hono'
+import {
+  type AuthMiddlewareEnv,
+  requireAuth,
+  requirePasswordReady,
+  requireRole,
+} from '@/server/middleware/auth'
+import { USER_ROLES } from '@/shared/constants/roles'
+import {
+  attendanceExportQuerySchema,
+  gradeExportQuerySchema,
+  journalExportQuerySchema,
+} from '@/shared/schemas/export'
+import {
+  type ExportBinaryPayload,
+  exportAttendanceRecap,
+  exportGrades,
+  exportJournals,
+} from './service'
+
+// Modul API Ekspor (/api/ekspor/*) untuk mengunduh laporan PDF dan Excel dengan pemeriksaan hak akses di server
+export const exportRoutes = new Hono<AuthMiddlewareEnv>()
+
+exportRoutes.use('*', requireAuth, requirePasswordReady)
+
+function buildBinaryResponse(payload: ExportBinaryPayload): Response {
+  return new Response(new Uint8Array(payload.buffer), {
+    status: 200,
+    headers: {
+      'Content-Type': payload.contentType,
+      'Content-Disposition': `attachment; filename="${payload.filename}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
+// GET /api/ekspor/jurnal-mengajar — Admin, Kepala Sekolah, Guru (hanya milik sendiri)
+exportRoutes.get(
+  '/jurnal-mengajar',
+  requireRole(USER_ROLES.ADMIN, USER_ROLES.HEADMASTER, USER_ROLES.TEACHER),
+  async (c) => {
+    const parsed = journalExportQuerySchema.safeParse(c.req.query())
+    if (!parsed.success) {
+      return c.json(
+        {
+          code: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor jurnal tidak valid.',
+        },
+        400,
+      )
+    }
+
+    const { user } = c.get('session')
+    const result = await exportJournals(parsed.data, user)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+
+    return buildBinaryResponse(result.data)
+  },
+)
+
+// GET /api/ekspor/presensi — Admin, Kepala Sekolah, Guru/Wali Kelas, Siswa (milik sendiri)
+exportRoutes.get(
+  '/presensi',
+  requireRole(USER_ROLES.ADMIN, USER_ROLES.HEADMASTER, USER_ROLES.TEACHER, USER_ROLES.STUDENT),
+  async (c) => {
+    const parsed = attendanceExportQuerySchema.safeParse(c.req.query())
+    if (!parsed.success) {
+      return c.json(
+        {
+          code: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor presensi tidak valid.',
+        },
+        400,
+      )
+    }
+
+    const { user } = c.get('session')
+    const result = await exportAttendanceRecap(parsed.data, user)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+
+    return buildBinaryResponse(result.data)
+  },
+)
+
+// GET /api/ekspor/nilai — Admin, Kepala Sekolah, Guru (milik sendiri), Siswa (milik sendiri)
+exportRoutes.get(
+  '/nilai',
+  requireRole(USER_ROLES.ADMIN, USER_ROLES.HEADMASTER, USER_ROLES.TEACHER, USER_ROLES.STUDENT),
+  async (c) => {
+    const parsed = gradeExportQuerySchema.safeParse(c.req.query())
+    if (!parsed.success) {
+      return c.json(
+        {
+          code: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor nilai tidak valid.',
+        },
+        400,
+      )
+    }
+
+    const { user } = c.get('session')
+    const result = await exportGrades(parsed.data, user)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+
+    return buildBinaryResponse(result.data)
+  },
+)

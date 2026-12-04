@@ -33,18 +33,45 @@ function resolveAuthSecret(): string {
   return ephemeralDevSecret
 }
 
-function resolveBaseUrl(): string {
+const SAFE_HOST_REGEX = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/
+
+function parseValidHttpUrl(raw?: string): string | undefined {
+  const trimmed = raw?.trim()
+  if (!trimmed) return undefined
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin
+    }
+  } catch {
+    // Abaikan nilai lingkungan yang bukan URL valid (misalnya placeholder)
+  }
+  return undefined
+}
+
+function resolveVercelUrl(): string | undefined {
+  const vercelHost = process.env.VERCEL_URL?.trim()
+  if (!vercelHost) return undefined
+  const candidate =
+    vercelHost.startsWith('http://') || vercelHost.startsWith('https://')
+      ? vercelHost
+      : `https://${vercelHost}`
+  return parseValidHttpUrl(candidate)
+}
+
+export function resolveBaseUrl(): string {
   return (
-    process.env.BETTER_AUTH_URL?.trim() ||
-    process.env.APP_URL?.trim() ||
+    parseValidHttpUrl(process.env.BETTER_AUTH_URL) ||
+    parseValidHttpUrl(process.env.APP_URL) ||
+    resolveVercelUrl() ||
     'http://localhost:3000'
   )
 }
 
-function buildTrustedOrigins(request?: Request): string[] {
+export function buildTrustedOrigins(request?: Request): string[] {
   const origins = new Set<string>(['http://localhost:3000', 'http://127.0.0.1:3000'])
 
-  for (const rawUrl of [process.env.BETTER_AUTH_URL, process.env.APP_URL]) {
+  for (const rawUrl of [process.env.BETTER_AUTH_URL, process.env.APP_URL, resolveVercelUrl()]) {
     if (!rawUrl?.trim()) continue
     try {
       origins.add(new URL(rawUrl.trim()).origin)
@@ -53,12 +80,18 @@ function buildTrustedOrigins(request?: Request): string[] {
     }
   }
 
-  // Izinkan origin yang cocok persis dengan host permintaan saat berjalan di balik reverse proxy (Vercel / Cloud Run)
+  // Izinkan origin yang cocok dengan host reverse proxy (Vercel / Cloud Run) setelah validasi ketat
   if (request) {
-    const forwardedHost = request.headers.get('x-forwarded-host') || request.headers.get('host')
-    const forwardedProto = request.headers.get('x-forwarded-proto') || 'https'
-    if (forwardedHost) {
-      origins.add(`${forwardedProto}://${forwardedHost}`)
+    const rawHost = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+      .split(',')[0]
+      ?.trim()
+    const rawProto = (request.headers.get('x-forwarded-proto') || 'https')
+      .split(',')[0]
+      ?.trim()
+      .toLowerCase()
+    const safeProto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https'
+    if (rawHost && SAFE_HOST_REGEX.test(rawHost)) {
+      origins.add(`${safeProto}://${rawHost}`)
     }
   }
 

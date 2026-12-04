@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { GradesView } from '@/features/assessment/components/grades-view'
 import { gradesOverviewQueryOptions } from '@/features/assessment/queries/assessment-queries'
+import { ExportButtons } from '@/features/export/components/export-buttons'
+import { useExportGradesMutation } from '@/features/export/queries/export-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { type GradePageSearchParams, gradePageSearchSchema } from '@/shared/schemas/assessment'
@@ -26,6 +28,7 @@ function GradesIndexRoute() {
   const { session } = Route.useRouteContext()
   const searchState = Route.useSearch()
   const navigate = Route.useNavigate()
+  const exportMutation = useExportGradesMutation()
 
   const handleSearchStateChange = (next: GradePageSearchParams) => {
     void navigate({
@@ -39,6 +42,22 @@ function GradesIndexRoute() {
       role={session.user.role}
       searchState={searchState}
       onSearchStateChange={handleSearchStateChange}
+      exportActions={
+        <ExportButtons
+          onExport={(format) =>
+            exportMutation.mutateAsync({
+              format,
+              tab: searchState.tab,
+              search: searchState.search,
+              sortBy: searchState.sortBy,
+              sortDir: searchState.sortDir,
+              classId: searchState.classId,
+              subjectAssignmentId: searchState.subjectAssignmentId,
+              categoryId: searchState.categoryId,
+            })
+          }
+        />
+      }
     />
   )
 }

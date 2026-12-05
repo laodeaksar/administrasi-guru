@@ -2,7 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
-import { extractFieldError, FieldError, SubmitButton } from '@/components/form'
+import { RadioField, SubmitButton } from '@/components/form'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -193,107 +193,41 @@ function AttendanceSettingsFormContent({
           {(hasSubmitted) => (
             <>
               <form.Field name="sickCountsAsPresent">
-                {(field) => {
-                  const rawError = extractFieldError(field.state.meta.errors)
-                  const errorMessage =
-                    hasSubmitted || field.state.meta.isTouched ? rawError : undefined
-
-                  return (
-                    <fieldset className="space-y-2.5">
-                      <legend className="text-sm font-medium text-base-content">
-                        Apakah status <span className="font-semibold">Sakit (S)</span> dihitung hadir?
-                        <span className="ml-1 text-error" aria-hidden="true">
-                          *
-                        </span>
-                      </legend>
-
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {ATTENDANCE_CHOICE_OPTIONS.map((option) => {
-                          const checked = field.state.value === option.value
-                          return (
-                            <label
-                              key={option.value}
-                              className={`flex cursor-pointer items-start gap-3 rounded-field border p-3.5 transition-colors ${
-                                checked
-                                  ? 'border-primary bg-primary/5'
-                                  : errorMessage
-                                    ? 'border-error/60 bg-base-100 hover:bg-base-200/40'
-                                    : 'border-base-300 bg-base-100 hover:bg-base-200/40'
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name={field.name}
-                                value={option.value}
-                                checked={checked}
-                                onChange={() => field.handleChange(option.value)}
-                                onBlur={field.handleBlur}
-                                className="radio radio-primary radio-sm mt-0.5 shrink-0"
-                              />
-                              <span className="text-sm leading-snug text-base-content">
-                                {option.label}
-                              </span>
-                            </label>
-                          )
-                        })}
-                      </div>
-
-                      {errorMessage ? <FieldError message={errorMessage} /> : null}
-                    </fieldset>
-                  )
-                }}
+                {(field) => (
+                  <RadioField
+                    field={field}
+                    label={
+                      <>
+                        Apakah status <span className="font-semibold">Sakit (S)</span> dihitung
+                        hadir?
+                      </>
+                    }
+                    options={ATTENDANCE_CHOICE_OPTIONS}
+                    columns={2}
+                    required
+                    validatorHint="Pilih aturan untuk status Sakit (S)"
+                    showErrorAlways={hasSubmitted}
+                  />
+                )}
               </form.Field>
 
               <form.Field name="excusedCountsAsPresent">
-                {(field) => {
-                  const rawError = extractFieldError(field.state.meta.errors)
-                  const errorMessage =
-                    hasSubmitted || field.state.meta.isTouched ? rawError : undefined
-
-                  return (
-                    <fieldset className="space-y-2.5">
-                      <legend className="text-sm font-medium text-base-content">
-                        Apakah status <span className="font-semibold">Izin (I)</span> dihitung hadir?
-                        <span className="ml-1 text-error" aria-hidden="true">
-                          *
-                        </span>
-                      </legend>
-
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {ATTENDANCE_CHOICE_OPTIONS.map((option) => {
-                          const checked = field.state.value === option.value
-                          return (
-                            <label
-                              key={option.value}
-                              className={`flex cursor-pointer items-start gap-3 rounded-field border p-3.5 transition-colors ${
-                                checked
-                                  ? 'border-primary bg-primary/5'
-                                  : errorMessage
-                                    ? 'border-error/60 bg-base-100 hover:bg-base-200/40'
-                                    : 'border-base-300 bg-base-100 hover:bg-base-200/40'
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name={field.name}
-                                value={option.value}
-                                checked={checked}
-                                onChange={() => field.handleChange(option.value)}
-                                onBlur={field.handleBlur}
-                                className="radio radio-primary radio-sm mt-0.5 shrink-0"
-                              />
-                              <span className="text-sm leading-snug text-base-content">
-                                {option.label}
-                              </span>
-                            </label>
-                          )
-                        })}
-                      </div>
-
-                      {errorMessage ? <FieldError message={errorMessage} /> : null}
-                    </fieldset>
-                  )
-                }}
+                {(field) => (
+                  <RadioField
+                    field={field}
+                    label={
+                      <>
+                        Apakah status <span className="font-semibold">Izin (I)</span> dihitung
+                        hadir?
+                      </>
+                    }
+                    options={ATTENDANCE_CHOICE_OPTIONS}
+                    columns={2}
+                    required
+                    validatorHint="Pilih aturan untuk status Izin (I)"
+                    showErrorAlways={hasSubmitted}
+                  />
+                )}
               </form.Field>
             </>
           )}

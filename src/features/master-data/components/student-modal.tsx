@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SelectField, SubmitButton, TextField } from '@/components/form'
+import { CheckboxField, SelectField, SubmitButton, TextField } from '@/components/form'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -231,22 +231,12 @@ function StudentModalBody({
 
             <form.Field name="isActive">
               {(field) => (
-                <label className="flex cursor-pointer items-start gap-3 rounded-field border border-base-300 bg-base-200/40 p-3.5">
-                  <input
-                    type="checkbox"
-                    checked={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.checked)}
-                    onBlur={field.handleBlur}
-                    className="checkbox checkbox-primary checkbox-sm mt-0.5 shrink-0"
-                  />
-                  <span className="space-y-0.5 text-sm">
-                    <span className="block font-medium text-base-content">Siswa berstatus aktif</span>
-                    <span className="block text-xs text-base-content/70">
-                      Hapus centang jika siswa sudah pindah atau lulus agar data riwayatnya tetap
-                      tersimpan.
-                    </span>
-                  </span>
-                </label>
+                <CheckboxField
+                  field={field}
+                  label="Siswa berstatus aktif"
+                  description="Hapus centang jika siswa sudah pindah atau lulus agar data riwayatnya tetap tersimpan."
+                  showErrorAlways={hasSubmitted}
+                />
               )}
             </form.Field>
           </>

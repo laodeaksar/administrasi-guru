@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useState } from 'react'
-import { DateField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { CheckboxField, DateField, SelectField, SubmitButton, TextField } from '@/components/form'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -196,24 +196,12 @@ function AcademicYearModalBody({
 
             <form.Field name="isActive">
               {(field) => (
-                <label className="flex cursor-pointer items-start gap-3 rounded-field border border-base-300 bg-base-200/40 p-3.5">
-                  <input
-                    type="checkbox"
-                    checked={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.checked)}
-                    onBlur={field.handleBlur}
-                    className="checkbox checkbox-primary checkbox-sm mt-0.5 shrink-0"
-                  />
-                  <span className="space-y-0.5 text-sm">
-                    <span className="block font-medium text-base-content">
-                      Tandai sebagai tahun ajaran aktif
-                    </span>
-                    <span className="block text-xs text-base-content/70">
-                      Jika dicentang, tahun ajaran aktif sebelumnya otomatis dinonaktifkan agar
-                      tetap hanya ada satu yang aktif.
-                    </span>
-                  </span>
-                </label>
+                <CheckboxField
+                  field={field}
+                  label="Tandai sebagai tahun ajaran aktif"
+                  description="Jika dicentang, tahun ajaran aktif sebelumnya otomatis dinonaktifkan agar tetap hanya ada satu yang aktif."
+                  showErrorAlways={hasSubmitted}
+                />
               )}
             </form.Field>
           </>

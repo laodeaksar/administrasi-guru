@@ -2,7 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
-import { extractFieldError, FieldError, NumberField, SubmitButton } from '@/components/form'
+import { NumberField, RadioField, SubmitButton } from '@/components/form'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -243,60 +243,21 @@ function GradingSettingsFormContent({
               </form.Field>
 
               <form.Field name="remedialRule">
-                {(field) => {
-                  const rawError = extractFieldError(field.state.meta.errors)
-                  const errorMessage =
-                    hasSubmitted || field.state.meta.isTouched ? rawError : undefined
-
-                  return (
-                    <fieldset className="space-y-2.5">
-                      <legend className="text-sm font-medium text-base-content">
-                        Aturan Nilai Remedial
-                        <span className="ml-1 text-error" aria-hidden="true">
-                          *
-                        </span>
-                      </legend>
-
-                      <div className="space-y-2.5">
-                        {REMEDIAL_RULE_OPTIONS.map((option) => {
-                          const checked = field.state.value === option.value
-                          return (
-                            <label
-                              key={option.value}
-                              className={`flex cursor-pointer items-start gap-3 rounded-field border p-3.5 transition-colors ${
-                                checked
-                                  ? 'border-primary bg-primary/5'
-                                  : errorMessage
-                                    ? 'border-error/60 bg-base-100 hover:bg-base-200/40'
-                                    : 'border-base-300 bg-base-100 hover:bg-base-200/40'
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name={field.name}
-                                value={option.value}
-                                checked={checked}
-                                onChange={() => {
-                                  field.handleChange(option.value)
-                                  if (option.value !== 'batas_maksimal') {
-                                    form.setFieldValue('remedialMaxScore', '')
-                                  }
-                                }}
-                                onBlur={field.handleBlur}
-                                className="radio radio-primary radio-sm mt-0.5 shrink-0"
-                              />
-                              <span className="text-sm leading-relaxed text-base-content">
-                                {option.label}
-                              </span>
-                            </label>
-                          )
-                        })}
-                      </div>
-
-                      {errorMessage ? <FieldError message={errorMessage} /> : null}
-                    </fieldset>
-                  )
-                }}
+                {(field) => (
+                  <RadioField
+                    field={field}
+                    label="Aturan Nilai Remedial"
+                    options={REMEDIAL_RULE_OPTIONS}
+                    required
+                    validatorHint="Pilih salah satu aturan nilai remedial"
+                    showErrorAlways={hasSubmitted}
+                    onValueChange={(value) => {
+                      if (value !== 'batas_maksimal') {
+                        form.setFieldValue('remedialMaxScore', '')
+                      }
+                    }}
+                  />
+                )}
               </form.Field>
 
               <form.Subscribe selector={(state) => state.values.remedialRule}>

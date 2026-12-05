@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { extractFieldError, FieldError } from './field-error'
+import { extractFieldError } from './field-error'
 
 export interface DateFieldApi {
   name: string
@@ -18,6 +18,7 @@ export interface DateFieldProps {
   field: DateFieldApi
   label: string
   helperText?: string
+  validatorHint?: string
   min?: string
   max?: string
   required?: boolean
@@ -25,11 +26,12 @@ export interface DateFieldProps {
   showErrorAlways?: boolean
 }
 
-// Kolom isian tanggal standar yang terhubung ke TanStack React Form
+// Kolom isian tanggal standar berbasis DaisyUI validator yang terhubung ke TanStack React Form
 export function DateField({
   field,
   label,
   helperText,
+  validatorHint,
   min,
   max,
   required = false,
@@ -41,6 +43,8 @@ export function DateField({
 
   const rawError = extractFieldError(field.state.meta.errors)
   const errorMessage = showErrorAlways || field.state.meta.isTouched ? rawError : undefined
+  const defaultHint = required ? `${label} wajib diisi` : `${label} tidak valid`
+  const hintMessage = errorMessage ?? validatorHint ?? defaultHint
 
   return (
     <div className="w-full">
@@ -59,20 +63,25 @@ export function DateField({
         type="date"
         min={min}
         max={max}
+        required={required}
         value={field.state.value ?? ''}
         disabled={disabled}
         aria-invalid={Boolean(errorMessage)}
         aria-describedby={errorMessage ? errorId : undefined}
         onChange={(event) => field.handleChange(event.target.value)}
         onBlur={field.handleBlur}
-        className={`input w-full min-h-11 bg-base-100 tabular-nums text-base-content sm:min-h-10 ${
-          errorMessage ? 'input-error' : 'border-base-300 focus:border-primary'
-        }`}
+        className="input validator w-full min-h-11 bg-base-100 tabular-nums text-base-content sm:min-h-10"
       />
 
-      {errorMessage ? (
-        <FieldError id={errorId} message={errorMessage} />
-      ) : helperText ? (
+      <p
+        id={errorId}
+        role={errorMessage ? 'alert' : undefined}
+        className="validator-hint mt-1.5 hidden font-medium"
+      >
+        {hintMessage}
+      </p>
+
+      {!errorMessage && helperText ? (
         <p className="mt-1.5 text-xs text-base-content/65">{helperText}</p>
       ) : null}
     </div>

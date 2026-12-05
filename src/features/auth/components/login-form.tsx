@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { AlertCircle, BookOpen, Eye, EyeOff, LogIn } from 'lucide-react'
+import { AlertCircle, BookOpen, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { SubmitButton, TextField } from '@/components/form'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
@@ -20,7 +20,6 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
   const navigate = useNavigate()
   const toast = useToast()
   const loginMutation = useLoginMutation()
-  const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
   const form = useForm({
@@ -109,61 +108,22 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
                   placeholder="Contoh: admin@sekolah.sch.id atau 0081234567"
                   autoComplete="username"
                   required
+                  validatorHint="Email atau NISN wajib diisi"
                 />
               )}
             </form.Field>
 
             <form.Field name="password">
               {(field) => (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label
-                      htmlFor="login-password"
-                      className="text-sm font-medium text-base-content"
-                    >
-                      Kata Sandi
-                      <span className="ml-1 text-error" aria-hidden="true">
-                        *
-                      </span>
-                    </label>
-                  </div>
-                  <div className="relative">
-                    <input
-                      id="login-password"
-                      name={field.name}
-                      type={showPassword ? 'text' : 'password'}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                      placeholder="Masukkan kata sandi"
-                      autoComplete="current-password"
-                      className={`input input-bordered min-h-11 w-full pr-11 text-sm ${
-                        field.state.meta.errors.length > 0
-                          ? 'input-error border-error'
-                          : 'border-base-300 bg-base-100 text-base-content focus:border-primary'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      className="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2 text-base-content/60 hover:text-base-content"
-                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                  {field.state.meta.errors.length > 0 ? (
-                    <p className="text-xs text-error" role="alert">
-                      {typeof field.state.meta.errors[0] === 'string'
-                        ? field.state.meta.errors[0]
-                        : (field.state.meta.errors[0] as { message?: string })?.message}
-                    </p>
-                  ) : null}
-                </div>
+                <TextField
+                  field={field}
+                  type="password"
+                  label="Kata Sandi"
+                  placeholder="Masukkan kata sandi"
+                  autoComplete="current-password"
+                  required
+                  validatorHint="Kata sandi wajib diisi"
+                />
               )}
             </form.Field>
 

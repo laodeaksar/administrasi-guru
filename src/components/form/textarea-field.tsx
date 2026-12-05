@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { extractFieldError, FieldError } from './field-error'
+import { extractFieldError } from './field-error'
 
 // Kontrak minimal field TanStack React Form untuk kolom teks banyak baris
 export interface TextareaFieldApi {
@@ -20,20 +20,24 @@ export interface TextareaFieldProps {
   label: string
   placeholder?: string
   helperText?: string
+  validatorHint?: string
   rows?: number
+  minLength?: number
   maxLength?: number
   required?: boolean
   disabled?: boolean
   showErrorAlways?: boolean
 }
 
-// Kolom isian teks panjang standar yang terhubung ke TanStack React Form
+// Kolom isian teks panjang standar berbasis DaisyUI validator yang terhubung ke TanStack React Form
 export function TextareaField({
   field,
   label,
   placeholder,
   helperText,
+  validatorHint,
   rows = 3,
+  minLength,
   maxLength,
   required = false,
   disabled = false,
@@ -44,6 +48,8 @@ export function TextareaField({
 
   const rawError = extractFieldError(field.state.meta.errors)
   const errorMessage = showErrorAlways || field.state.meta.isTouched ? rawError : undefined
+  const defaultHint = required ? `${label} wajib diisi` : `${label} belum sesuai format`
+  const hintMessage = errorMessage ?? validatorHint ?? defaultHint
 
   return (
     <div className="w-full">
@@ -60,7 +66,9 @@ export function TextareaField({
         id={inputId}
         name={field.name}
         rows={rows}
+        minLength={minLength}
         maxLength={maxLength}
+        required={required}
         value={field.state.value ?? ''}
         placeholder={placeholder}
         disabled={disabled}
@@ -68,14 +76,18 @@ export function TextareaField({
         aria-describedby={errorMessage ? errorId : undefined}
         onChange={(event) => field.handleChange(event.target.value)}
         onBlur={field.handleBlur}
-        className={`textarea w-full bg-base-100 text-sm leading-relaxed text-base-content ${
-          errorMessage ? 'textarea-error' : 'border-base-300 focus:border-primary'
-        }`}
+        className="textarea validator w-full bg-base-100 text-sm leading-relaxed text-base-content"
       />
 
-      {errorMessage ? (
-        <FieldError id={errorId} message={errorMessage} />
-      ) : helperText ? (
+      <p
+        id={errorId}
+        role={errorMessage ? 'alert' : undefined}
+        className="validator-hint mt-1.5 hidden font-medium"
+      >
+        {hintMessage}
+      </p>
+
+      {!errorMessage && helperText ? (
         <p className="mt-1.5 text-xs text-base-content/65">{helperText}</p>
       ) : null}
     </div>

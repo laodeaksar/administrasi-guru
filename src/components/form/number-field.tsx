@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { extractFieldError, FieldError } from './field-error'
+import { extractFieldError } from './field-error'
 
 export interface NumberFieldApi {
   name: string
@@ -19,6 +19,7 @@ export interface NumberFieldProps {
   label: string
   placeholder?: string
   helperText?: string
+  validatorHint?: string
   min?: number
   max?: number
   step?: number | 'any'
@@ -27,12 +28,13 @@ export interface NumberFieldProps {
   showErrorAlways?: boolean
 }
 
-// Kolom isian angka standar yang terhubung ke TanStack React Form
+// Kolom isian angka standar berbasis DaisyUI validator yang terhubung ke TanStack React Form
 export function NumberField({
   field,
   label,
   placeholder,
   helperText,
+  validatorHint,
   min,
   max,
   step = 'any',
@@ -45,6 +47,16 @@ export function NumberField({
 
   const rawError = extractFieldError(field.state.meta.errors)
   const errorMessage = showErrorAlways || field.state.meta.isTouched ? rawError : undefined
+
+  const defaultHint =
+    min !== undefined && max !== undefined
+      ? `${label} harus di antara ${min} sampai ${max}`
+      : min !== undefined
+        ? `${label} minimal ${min}`
+        : max !== undefined
+          ? `${label} maksimal ${max}`
+          : `${label} wajib diisi angka yang valid`
+  const hintMessage = errorMessage ?? validatorHint ?? defaultHint
 
   return (
     <div className="w-full">
@@ -65,6 +77,7 @@ export function NumberField({
         min={min}
         max={max}
         step={step}
+        required={required}
         value={field.state.value === '' || Number.isNaN(field.state.value) ? '' : field.state.value}
         placeholder={placeholder}
         disabled={disabled}
@@ -80,14 +93,18 @@ export function NumberField({
           field.handleChange(Number.isNaN(parsed) ? '' : parsed)
         }}
         onBlur={field.handleBlur}
-        className={`input w-full min-h-11 bg-base-100 tabular-nums text-base-content sm:min-h-10 ${
-          errorMessage ? 'input-error' : 'border-base-300 focus:border-primary'
-        }`}
+        className="input validator w-full min-h-11 bg-base-100 tabular-nums text-base-content sm:min-h-10"
       />
 
-      {errorMessage ? (
-        <FieldError id={errorId} message={errorMessage} />
-      ) : helperText ? (
+      <p
+        id={errorId}
+        role={errorMessage ? 'alert' : undefined}
+        className="validator-hint mt-1.5 hidden font-medium"
+      >
+        {hintMessage}
+      </p>
+
+      {!errorMessage && helperText ? (
         <p className="mt-1.5 text-xs text-base-content/65">{helperText}</p>
       ) : null}
     </div>

@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react'
-import { type FocusEventHandler, useId, useState } from 'react'
-import { extractFieldError, FieldError } from './field-error'
+import { type ChangeEvent, type FocusEvent, type FocusEventHandler, useId, useState } from 'react'
+import { extractFieldError } from './field-error'
 
 // Kontrak minimal field TanStack React Form agar tidak tergantung pada generik form tertentu
 export interface TextFieldApi {
@@ -22,6 +22,10 @@ export interface TextFieldProps {
   type?: 'text' | 'email' | 'password' | 'tel' | 'search' | 'time'
   placeholder?: string
   helperText?: string
+  validatorHint?: string
+  minLength?: number
+  maxLength?: number
+  pattern?: string
   required?: boolean
   disabled?: boolean
   autoComplete?: string
@@ -30,13 +34,17 @@ export interface TextFieldProps {
   onBlur?: FocusEventHandler<HTMLInputElement>
 }
 
-// Kolom isian teks/email/kata sandi standar yang terhubung ke TanStack React Form
+// Kolom isian teks/email/kata sandi standar berbasis DaisyUI validator yang terhubung ke TanStack React Form
 export function TextField({
   field,
   label,
   type = 'text',
   placeholder,
   helperText,
+  validatorHint,
+  minLength,
+  maxLength,
+  pattern,
   required = false,
   disabled = false,
   autoComplete,
@@ -53,6 +61,36 @@ export function TextField({
   const isPassword = type === 'password'
   const effectiveType = isPassword ? (showPassword ? 'text' : 'password') : type
 
+  const defaultHint =
+    type === 'email'
+      ? 'Masukkan alamat email yang valid'
+      : required
+        ? `${label} wajib diisi`
+        : `${label} belum sesuai format`
+  const hintMessage = errorMessage ?? validatorHint ?? defaultHint
+
+  const inputProps = {
+    id: inputId,
+    name: field.name,
+    type: effectiveType,
+    value: field.state.value ?? '',
+    placeholder,
+    required,
+    minLength,
+    maxLength,
+    pattern,
+    disabled,
+    autoComplete,
+    'aria-invalid': Boolean(errorMessage),
+    'aria-describedby': errorMessage ? errorId : undefined,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => field.handleChange(event.target.value),
+    onFocus,
+    onBlur: (event: FocusEvent<HTMLInputElement>) => {
+      field.handleBlur()
+      onBlur?.(event)
+    },
+  }
+
   return (
     <div className="w-full">
       <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-base-content">
@@ -64,34 +102,15 @@ export function TextField({
         ) : null}
       </label>
 
-      <div className="relative">
-        <input
-          id={inputId}
-          name={field.name}
-          type={effectiveType}
-          value={field.state.value ?? ''}
-          placeholder={placeholder}
-          disabled={disabled}
-          autoComplete={autoComplete}
-          aria-invalid={Boolean(errorMessage)}
-          aria-describedby={errorMessage ? errorId : undefined}
-          onChange={(event) => field.handleChange(event.target.value)}
-          onFocus={onFocus}
-          onBlur={(event) => {
-            field.handleBlur()
-            onBlur?.(event)
-          }}
-          className={`input w-full min-h-11 bg-base-100 text-base-content sm:min-h-10 ${
-            isPassword ? 'pr-11' : ''
-          } ${errorMessage ? 'input-error' : 'border-base-300 focus:border-primary'}`}
-        />
-
-        {isPassword ? (
+      {isPassword ? (
+        <div className="input validator w-full min-h-11 bg-base-100 text-base-content sm:min-h-10">
+          <input {...inputProps} className="grow" />
           <button
             type="button"
             tabIndex={-1}
+            disabled={disabled}
             onClick={() => setShowPassword((prev) => !prev)}
-            className="btn btn-ghost btn-xs btn-square absolute top-1/2 right-2 -translate-y-1/2 text-base-content/60 hover:text-base-content"
+            className="btn btn-ghost btn-xs btn-square -mr-1 text-base-content/60 hover:text-base-content"
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
           >
             {showPassword ? (
@@ -100,12 +119,23 @@ export function TextField({
               <Eye className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : (
+        <input
+          {...inputProps}
+          className="input validator w-full min-h-11 bg-base-100 text-base-content sm:min-h-10"
+        />
+      )}
 
-      {errorMessage ? (
-        <FieldError id={errorId} message={errorMessage} />
-      ) : helperText ? (
+      <p
+        id={errorId}
+        role={errorMessage ? 'alert' : undefined}
+        className="validator-hint mt-1.5 hidden font-medium"
+      >
+        {hintMessage}
+      </p>
+
+      {!errorMessage && helperText ? (
         <p className="mt-1.5 text-xs text-base-content/65">{helperText}</p>
       ) : null}
     </div>

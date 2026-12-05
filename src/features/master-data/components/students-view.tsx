@@ -1,21 +1,12 @@
 import { useNavigate } from '@tanstack/react-router'
-import {
-  CheckCircle2,
-  Clock,
-  GraduationCap,
-  KeyRound,
-  Pencil,
-  Plus,
-  Trash2,
-  UserPlus,
-} from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { GraduationCap, Plus } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { GeneratedPasswordModal } from '@/components/feedback/generated-password-modal'
-import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
+import { createStudentColumns } from '@/features/master-data/columns/students-columns'
 import {
   useCreateStudentAccountMutation,
   useDeleteStudentMutation,
@@ -27,7 +18,6 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   STUDENT_ACCOUNT_FILTER_OPTIONS,
-  STUDENT_GENDER_LABELS,
   STUDENT_STATUS_FILTER_OPTIONS,
 } from '@/shared/constants/academic'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
@@ -72,10 +62,87 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
     setModalOpen(true)
   }
 
-  const handleOpenEdit = (item: StudentDto) => {
+  const handleOpenEdit = useCallback((item: StudentDto) => {
     setEditingItem(item)
     setModalOpen(true)
-  }
+  }, [])
+
+  const handleCreateAccount = useCallback(
+    async (item: StudentDto) => {
+      const accepted = await confirm({
+        variant: 'info',
+        title: `Buat akun login untuk ${item.name}?`,
+        description: `Siswa akan login memakai NISN ${item.nisn} dan kata sandi acak yang dibuat server (tampil satu kali dan wajib diganti saat masuk pertama).`,
+        confirmLabel: 'Ya, Buat Akun',
+        cancelLabel: 'Batal',
+      })
+      if (!accepted) return
+
+      setBusyRowId(item.id)
+      try {
+        const result = await createAccountMutation.mutateAsync(item.id)
+        toast.success(result.message, 'Akun Siswa Dibuat')
+        setPasswordModalState({ result, mode: 'created' })
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal membuat akun siswa.'), 'Gagal')
+      } finally {
+        setBusyRowId(null)
+      }
+    },
+    [confirm, createAccountMutation, toast],
+  )
+
+  const handleRegeneratePassword = useCallback(
+    async (item: StudentDto) => {
+      const accepted = await confirm({
+        variant: 'warning',
+        title: `Generate ulang kata sandi ${item.name}?`,
+        description:
+          'Kata sandi lama siswa akan langsung tidak berlaku dan siswa wajib mengganti kata sandi saat masuk kembali.',
+        confirmLabel: 'Ya, Generate Ulang',
+        cancelLabel: 'Batal',
+      })
+      if (!accepted) return
+
+      setBusyRowId(item.id)
+      try {
+        const result = await regeneratePasswordMutation.mutateAsync(item.id)
+        toast.success(result.message, 'Kata Sandi Diperbarui')
+        setPasswordModalState({ result, mode: 'regenerated' })
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal meng-generate ulang kata sandi.'), 'Gagal')
+      } finally {
+        setBusyRowId(null)
+      }
+    },
+    [confirm, regeneratePasswordMutation, toast],
+  )
+
+  const handleDelete = useCallback(
+    async (item: StudentDto) => {
+      const accepted = await confirm({
+        variant: 'danger',
+        title: `Hapus siswa ${item.name}?`,
+        description: item.hasAccount
+          ? 'Data siswa beserta akun login NISN yang terhubung akan dihapus permanen.'
+          : 'Data siswa yang dihapus tidak dapat dikembalikan.',
+        confirmLabel: 'Ya, Hapus',
+        cancelLabel: 'Batal',
+      })
+      if (!accepted) return
+
+      setBusyRowId(item.id)
+      try {
+        const result = await deleteMutation.mutateAsync(item.id)
+        toast.success(result.message, 'Terhapus')
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal menghapus data siswa.'), 'Gagal')
+      } finally {
+        setBusyRowId(null)
+      }
+    },
+    [confirm, deleteMutation, toast],
+  )
 
   const handleTableSearchChange = (next: TableSearchParams) => {
     onSearchStateChange({
@@ -84,225 +151,25 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
     })
   }
 
-  const columns = useMemo<DataTableColumnDef<StudentDto>[]>(() => {
-    const baseColumns: DataTableColumnDef<StudentDto>[] = [
-      {
-        accessorKey: 'nisn',
-        header: 'NISN',
-        meta: { numeric: true },
-        cell: (info) => (
-          <span className="font-mono text-xs font-semibold tabular-nums text-base-content sm:text-sm">
-            {String(info.getValue())}
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'name',
-        header: 'Nama Siswa',
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <p className="font-semibold text-base-content">{row.original.name}</p>
-            <p className="text-xs text-base-content/65 sm:hidden">
-              {STUDENT_GENDER_LABELS[row.original.gender]} ·{' '}
-              {row.original.className ?? 'Belum ada kelas'}
-            </p>
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'gender',
-        header: 'L/P',
-        cell: ({ row }) => (
-          <span className="text-base-content">{STUDENT_GENDER_LABELS[row.original.gender]}</span>
-        ),
-      },
-      {
-        accessorKey: 'className',
-        header: 'Kelas Aktif',
-        cell: ({ row }) =>
-          row.original.className ? (
-            <Badge variant="primary" size="xs">
-              {row.original.className}
-            </Badge>
-          ) : (
-            <span className="text-xs text-base-content/50">Belum ditempatkan</span>
-          ),
-      },
-      {
-        accessorKey: 'isActive',
-        header: 'Status',
-        cell: ({ row }) =>
-          row.original.isActive ? (
-            <Badge variant="success" size="xs">
-              Aktif
-            </Badge>
-          ) : (
-            <Badge variant="neutral" size="xs">
-              Nonaktif
-            </Badge>
-          ),
-      },
-      {
-        id: 'accountStatus',
-        header: 'Akun Login',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const item = row.original
-          if (!item.hasAccount) {
-            return <Badge variant="neutral" size="xs">Belum Ada</Badge>
-          }
-          return item.mustChangePassword ? (
-            <Badge variant="warning" size="xs" icon={Clock}>
-              Wajib Ganti Sandi
-            </Badge>
-          ) : (
-            <Badge variant="success" size="xs" icon={CheckCircle2}>
-              Aktif (NISN)
-            </Badge>
-          )
-        },
-      },
-    ]
-
-    if (canEdit) {
-      baseColumns.push({
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const item = row.original
-          const isRowBusy = busyRowId === item.id
-
-          const handleCreateAccount = async () => {
-            const accepted = await confirm({
-              variant: 'info',
-              title: `Buat akun login untuk ${item.name}?`,
-              description: `Siswa akan login memakai NISN ${item.nisn} dan kata sandi acak yang dibuat server (tampil satu kali dan wajib diganti saat masuk pertama).`,
-              confirmLabel: 'Ya, Buat Akun',
-              cancelLabel: 'Batal',
-            })
-            if (!accepted) return
-
-            setBusyRowId(item.id)
-            try {
-              const result = await createAccountMutation.mutateAsync(item.id)
-              toast.success(result.message, 'Akun Siswa Dibuat')
-              setPasswordModalState({ result, mode: 'created' })
-            } catch (err) {
-              toast.error(getErrorMessage(err, 'Gagal membuat akun siswa.'), 'Gagal')
-            } finally {
-              setBusyRowId(null)
-            }
-          }
-
-          const handleRegeneratePassword = async () => {
-            const accepted = await confirm({
-              variant: 'warning',
-              title: `Generate ulang kata sandi ${item.name}?`,
-              description:
-                'Kata sandi lama siswa akan langsung tidak berlaku dan siswa wajib mengganti kata sandi saat masuk kembali.',
-              confirmLabel: 'Ya, Generate Ulang',
-              cancelLabel: 'Batal',
-            })
-            if (!accepted) return
-
-            setBusyRowId(item.id)
-            try {
-              const result = await regeneratePasswordMutation.mutateAsync(item.id)
-              toast.success(result.message, 'Kata Sandi Diperbarui')
-              setPasswordModalState({ result, mode: 'regenerated' })
-            } catch (err) {
-              toast.error(getErrorMessage(err, 'Gagal meng-generate ulang kata sandi.'), 'Gagal')
-            } finally {
-              setBusyRowId(null)
-            }
-          }
-
-          const handleDelete = async () => {
-            const accepted = await confirm({
-              variant: 'danger',
-              title: `Hapus siswa ${item.name}?`,
-              description: item.hasAccount
-                ? 'Data siswa beserta akun login NISN yang terhubung akan dihapus permanen.'
-                : 'Data siswa yang dihapus tidak dapat dikembalikan.',
-              confirmLabel: 'Ya, Hapus',
-              cancelLabel: 'Batal',
-            })
-            if (!accepted) return
-
-            setBusyRowId(item.id)
-            try {
-              const result = await deleteMutation.mutateAsync(item.id)
-              toast.success(result.message, 'Terhapus')
-            } catch (err) {
-              toast.error(getErrorMessage(err, 'Gagal menghapus data siswa.'), 'Gagal')
-            } finally {
-              setBusyRowId(null)
-            }
-          }
-
-          return (
-            <div className="inline-flex flex-wrap items-center justify-end gap-1">
-              {!item.hasAccount ? (
-                <button
-                  type="button"
-                  disabled={isRowBusy}
-                  onClick={() => void handleCreateAccount()}
-                  className="btn btn-outline btn-xs min-h-8 gap-1 border-primary/40 text-primary hover:border-primary hover:bg-primary hover:text-primary-content whitespace-nowrap"
-                >
-                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{isRowBusy ? 'Memproses...' : 'Buat Akun'}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isRowBusy}
-                  onClick={() => void handleRegeneratePassword()}
-                  className="btn btn-outline btn-xs min-h-8 gap-1 border-base-300 text-base-content hover:border-primary hover:bg-primary/10 hover:text-primary whitespace-nowrap"
-                >
-                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{isRowBusy ? 'Memproses...' : 'Reset Sandi'}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => handleOpenEdit(item)}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
-                aria-label={`Ubah siswa ${item.name}`}
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ubah</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => void handleDelete()}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
-                aria-label={`Hapus siswa ${item.name}`}
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Hapus</span>
-              </button>
-            </div>
-          )
-        },
-      })
-    }
-
-    return baseColumns
-  }, [
-    busyRowId,
-    canEdit,
-    confirm,
-    createAccountMutation,
-    deleteMutation,
-    regeneratePasswordMutation,
-    toast,
-  ])
+  const columns = useMemo(
+    () =>
+      createStudentColumns({
+        canEdit,
+        busyRowId,
+        onCreateAccount: (item) => void handleCreateAccount(item),
+        onRegeneratePassword: (item) => void handleRegeneratePassword(item),
+        onEdit: handleOpenEdit,
+        onDelete: (item) => void handleDelete(item),
+      }),
+    [
+      busyRowId,
+      canEdit,
+      handleCreateAccount,
+      handleDelete,
+      handleOpenEdit,
+      handleRegeneratePassword,
+    ],
+  )
 
   return (
     <div className="space-y-6">

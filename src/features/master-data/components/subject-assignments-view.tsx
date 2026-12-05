@@ -1,12 +1,12 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarRange, Pencil, Plus, Trash2, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { CalendarRange, Plus, Users } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
+import { createSubjectAssignmentColumns } from '@/features/master-data/columns/subject-assignments-columns'
 import {
   useDeleteSubjectAssignmentMutation,
   useMasterDataOptionsQuery,
@@ -55,10 +55,34 @@ export function SubjectAssignmentsView({
     setModalOpen(true)
   }
 
-  const handleOpenEdit = (item: SubjectAssignmentDto) => {
+  const handleOpenEdit = useCallback((item: SubjectAssignmentDto) => {
     setEditingItem(item)
     setModalOpen(true)
-  }
+  }, [])
+
+  const handleDelete = useCallback(
+    async (item: SubjectAssignmentDto) => {
+      const accepted = await confirm({
+        variant: 'danger',
+        title: `Hapus penugasan ${item.subjectName} di ${item.className}?`,
+        description: `Guru ${item.teacherName} tidak lagi mengampu mata pelajaran ini di kelas ${item.className}. Penugasan yang masih memiliki jadwal, jurnal, atau kategori penilaian tidak bisa dihapus.`,
+        confirmLabel: 'Ya, Hapus',
+        cancelLabel: 'Batal',
+      })
+      if (!accepted) return
+
+      setBusyRowId(item.id)
+      try {
+        const result = await deleteMutation.mutateAsync(item.id)
+        toast.success(result.message, 'Terhapus')
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal menghapus penugasan mengajar.'), 'Gagal')
+      } finally {
+        setBusyRowId(null)
+      }
+    },
+    [confirm, deleteMutation, toast],
+  )
 
   const handleTableSearchChange = (next: TableSearchParams) => {
     onSearchStateChange({
@@ -67,120 +91,16 @@ export function SubjectAssignmentsView({
     })
   }
 
-  const columns = useMemo<DataTableColumnDef<SubjectAssignmentDto>[]>(() => {
-    const baseColumns: DataTableColumnDef<SubjectAssignmentDto>[] = [
-      {
-        accessorKey: 'className',
-        header: 'Kelas',
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <span className="font-semibold text-base-content">{row.original.className}</span>
-            <p className="text-xs text-base-content/65 sm:hidden">
-              {row.original.subjectName} · {row.original.teacherName}
-            </p>
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'subjectName',
-        header: 'Mata Pelajaran',
-        cell: ({ row }) => (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="primary" size="xs">
-              {row.original.subjectCode}
-            </Badge>
-            <span className="font-medium text-base-content">{row.original.subjectName}</span>
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'teacherName',
-        header: 'Guru Pengampu',
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <p className="font-medium text-base-content">{row.original.teacherName}</p>
-            {row.original.teacherNip ? (
-              <p className="text-xs tabular-nums text-base-content/65">
-                NIP {row.original.teacherNip}
-              </p>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'scheduleCount',
-        header: 'Slot Jadwal',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <Badge variant={row.original.scheduleCount > 0 ? 'success' : 'neutral'} size="xs">
-            {row.original.scheduleCount} sesi/minggu
-          </Badge>
-        ),
-      },
-    ]
-
-    if (canEdit) {
-      baseColumns.push({
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const item = row.original
-          const isRowBusy = busyRowId === item.id
-
-          const handleDelete = async () => {
-            const accepted = await confirm({
-              variant: 'danger',
-              title: `Hapus penugasan ${item.subjectName} di ${item.className}?`,
-              description: `Guru ${item.teacherName} tidak lagi mengampu mata pelajaran ini di kelas ${item.className}. Penugasan yang masih memiliki jadwal, jurnal, atau kategori penilaian tidak bisa dihapus.`,
-              confirmLabel: 'Ya, Hapus',
-              cancelLabel: 'Batal',
-            })
-            if (!accepted) return
-
-            setBusyRowId(item.id)
-            try {
-              const result = await deleteMutation.mutateAsync(item.id)
-              toast.success(result.message, 'Terhapus')
-            } catch (err) {
-              toast.error(getErrorMessage(err, 'Gagal menghapus penugasan mengajar.'), 'Gagal')
-            } finally {
-              setBusyRowId(null)
-            }
-          }
-
-          return (
-            <div className="inline-flex items-center justify-end gap-1">
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => handleOpenEdit(item)}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
-                aria-label={`Ubah penugasan ${item.subjectName}`}
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ubah</span>
-              </button>
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => void handleDelete()}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
-                aria-label={`Hapus penugasan ${item.subjectName}`}
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Hapus</span>
-              </button>
-            </div>
-          )
-        },
-      })
-    }
-
-    return baseColumns
-  }, [busyRowId, canEdit, confirm, deleteMutation, toast])
+  const columns = useMemo(
+    () =>
+      createSubjectAssignmentColumns({
+        canEdit,
+        busyRowId,
+        onEdit: handleOpenEdit,
+        onDelete: (item) => void handleDelete(item),
+      }),
+    [busyRowId, canEdit, handleDelete, handleOpenEdit],
+  )
 
   const noActiveAcademicYear = !isLoading && activeAcademicYear === null
 

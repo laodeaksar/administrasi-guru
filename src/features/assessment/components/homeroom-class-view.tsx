@@ -15,12 +15,16 @@ import {
   Users,
 } from 'lucide-react'
 import { useMemo } from 'react'
-import { Badge, type BadgeVariant } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { Badge } from '@/components/ui/badge'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs } from '@/components/ui/tabs'
+import {
+  createHomeroomAttendanceColumns,
+  createHomeroomGradeColumns,
+} from '@/features/assessment/columns/homeroom-columns'
 import { useHomeroomClassQuery } from '@/features/assessment/queries/assessment-queries'
 import { getErrorMessage } from '@/lib/api-error'
 import {
@@ -29,20 +33,10 @@ import {
 } from '@/shared/constants/academic'
 import type { HomeroomClassSearchParams } from '@/shared/schemas/assessment'
 import { getCurrentYearMonth } from '@/shared/schemas/attendance'
-import type { GradeRecapRowDto } from '@/shared/types/assessment'
-import type { AttendanceRecapRowDto } from '@/shared/types/attendance'
-import { formatScoreValue } from '../utils/assessment-format'
 
 export interface HomeroomClassViewProps {
   searchState: HomeroomClassSearchParams
   onSearchStateChange: (next: HomeroomClassSearchParams) => void
-}
-
-function getAttendanceBadgeVariant(percentage: number, totalMeetings: number): BadgeVariant {
-  if (totalMeetings === 0) return 'neutral'
-  if (percentage >= 90) return 'success'
-  if (percentage >= 75) return 'warning'
-  return 'error'
 }
 
 function formatMonthLabel(yearMonth: string): string {
@@ -93,188 +87,8 @@ export function HomeroomClassView({
     [],
   )
 
-  const gradeColumns = useMemo<DataTableColumnDef<GradeRecapRowDto>[]>(
-    () => [
-      {
-        id: 'studentName',
-        accessorKey: 'studentName',
-        header: 'Siswa',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <p className="font-medium text-base-content">{row.original.studentName}</p>
-            <p className="text-xs text-base-content/60 tabular-nums">NISN {row.original.nisn}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'subjectName',
-        accessorKey: 'subjectName',
-        header: 'Mata Pelajaran',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <p className="font-medium text-base-content">{row.original.subjectName}</p>
-            <p className="text-xs text-base-content/60">
-              {row.original.subjectCode} · {row.original.teacherName}
-            </p>
-          </div>
-        ),
-      },
-      {
-        id: 'components',
-        header: 'Rincian Komponen & Bobot',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const cats = row.original.categoryScores
-          if (cats.length === 0) {
-            return <span className="text-xs text-base-content/50">Kategori belum diatur</span>
-          }
-          return (
-            <div className="flex flex-wrap gap-1.5">
-              {cats.map((cat) => (
-                <Badge
-                  key={cat.categoryId}
-                  variant={cat.averageScore !== null ? 'neutral' : 'warning'}
-                  size="xs"
-                  className="tabular-nums"
-                >
-                  {cat.categoryName} ({cat.weight}%): {formatScoreValue(cat.averageScore)}
-                </Badge>
-              ))}
-            </div>
-          )
-        },
-      },
-      {
-        id: 'finalScore',
-        accessorKey: 'finalScore',
-        header: 'Nilai Akhir',
-        enableSorting: true,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => {
-          const { finalScore, isPassed } = row.original
-          if (finalScore === null) {
-            return <Badge variant="neutral" size="sm">Belum ada nilai</Badge>
-          }
-          return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Badge variant={isPassed === false ? 'error' : 'success'} size="sm">
-                {formatScoreValue(finalScore)}
-              </Badge>
-              {isPassed !== null ? (
-                <span
-                  className={`text-xs font-medium ${isPassed ? 'text-success' : 'text-error'}`}
-                >
-                  {isPassed ? 'Tuntas' : 'Belum Tuntas'}
-                </span>
-              ) : null}
-            </div>
-          )
-        },
-      },
-    ],
-    [],
-  )
-
-  const attendanceColumns = useMemo<DataTableColumnDef<AttendanceRecapRowDto>[]>(
-    () => [
-      {
-        id: 'studentName',
-        accessorKey: 'studentName',
-        header: 'Siswa',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <p className="font-medium text-base-content">{row.original.studentName}</p>
-            <p className="text-xs text-base-content/60 tabular-nums">NISN {row.original.nisn}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'subjectName',
-        accessorKey: 'subjectName',
-        header: 'Mata Pelajaran',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <p className="font-medium text-base-content">{row.original.subjectName}</p>
-            {row.original.teacherName ? (
-              <p className="text-xs text-base-content/60">{row.original.teacherName}</p>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        id: 'presentCount',
-        accessorKey: 'presentCount',
-        header: 'Hadir',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-success">{row.original.presentCount}</span>
-        ),
-      },
-      {
-        id: 'sickCount',
-        accessorKey: 'sickCount',
-        header: 'Sakit',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-warning">{row.original.sickCount}</span>
-        ),
-      },
-      {
-        id: 'excusedCount',
-        accessorKey: 'excusedCount',
-        header: 'Izin',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => <span className="font-medium text-info">{row.original.excusedCount}</span>,
-      },
-      {
-        id: 'absentCount',
-        accessorKey: 'absentCount',
-        header: 'Alpa',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-error">{row.original.absentCount}</span>
-        ),
-      },
-      {
-        id: 'totalMeetings',
-        accessorKey: 'totalMeetings',
-        header: 'Total',
-        enableSorting: true,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-base-content">{row.original.totalMeetings}</span>
-        ),
-      },
-      {
-        id: 'attendancePercentage',
-        accessorKey: 'attendancePercentage',
-        header: 'Kehadiran',
-        enableSorting: true,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => {
-          const pct = row.original.attendancePercentage
-          return (
-            <Badge
-              variant={getAttendanceBadgeVariant(pct, row.original.totalMeetings)}
-              size="sm"
-              className="tabular-nums"
-            >
-              {row.original.totalMeetings > 0 ? `${pct.toFixed(1)}%` : '—'}
-            </Badge>
-          )
-        },
-      },
-    ],
-    [],
-  )
+  const gradeColumns = useMemo(() => createHomeroomGradeColumns(), [])
+  const attendanceColumns = useMemo(() => createHomeroomAttendanceColumns(), [])
 
   const resetSubjectFilter = () => {
     onSearchStateChange({

@@ -1,11 +1,11 @@
 import { useNavigate } from '@tanstack/react-router'
-import { BookMarked, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { BookMarked, Plus } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { DataTable } from '@/components/ui/data-table'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
+import { createSubjectColumns } from '@/features/master-data/columns/subjects-columns'
 import {
   useDeleteSubjectMutation,
   useSubjectsQuery,
@@ -43,10 +43,35 @@ export function SubjectsView({ role, searchState, onSearchStateChange }: Subject
     setModalOpen(true)
   }
 
-  const handleOpenEdit = (item: SubjectDto) => {
+  const handleOpenEdit = useCallback((item: SubjectDto) => {
     setEditingItem(item)
     setModalOpen(true)
-  }
+  }, [])
+
+  const handleDelete = useCallback(
+    async (item: SubjectDto) => {
+      const accepted = await confirm({
+        variant: 'danger',
+        title: `Hapus mata pelajaran ${item.name}?`,
+        description:
+          'Mata pelajaran yang sudah dipakai pada penugasan mengajar tidak dapat dihapus sebelum penugasannya dihapus.',
+        confirmLabel: 'Ya, Hapus',
+        cancelLabel: 'Batal',
+      })
+      if (!accepted) return
+
+      setBusyRowId(item.id)
+      try {
+        const result = await deleteMutation.mutateAsync(item.id)
+        toast.success(result.message, 'Terhapus')
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal menghapus mata pelajaran.'), 'Gagal')
+      } finally {
+        setBusyRowId(null)
+      }
+    },
+    [confirm, deleteMutation, toast],
+  )
 
   const handleTableSearchChange = (next: TableSearchParams) => {
     onSearchStateChange({
@@ -55,97 +80,16 @@ export function SubjectsView({ role, searchState, onSearchStateChange }: Subject
     })
   }
 
-  const columns = useMemo<DataTableColumnDef<SubjectDto>[]>(() => {
-    const baseColumns: DataTableColumnDef<SubjectDto>[] = [
-      {
-        accessorKey: 'code',
-        header: 'Kode',
-        cell: (info) => (
-          <Badge variant="primary" size="xs">
-            {String(info.getValue())}
-          </Badge>
-        ),
-      },
-      {
-        accessorKey: 'name',
-        header: 'Nama Mata Pelajaran',
-        cell: (info) => <span className="font-semibold text-base-content">{String(info.getValue())}</span>,
-      },
-      {
-        accessorKey: 'assignmentCount',
-        header: 'Penugasan',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <Badge variant="neutral" size="xs">
-            {row.original.assignmentCount} kelas
-          </Badge>
-        ),
-      },
-    ]
-
-    if (canEdit) {
-      baseColumns.push({
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const item = row.original
-          const isRowBusy = busyRowId === item.id
-
-          const handleDelete = async () => {
-            const accepted = await confirm({
-              variant: 'danger',
-              title: `Hapus mata pelajaran ${item.name}?`,
-              description:
-                'Mata pelajaran yang sudah dipakai pada penugasan mengajar tidak dapat dihapus sebelum penugasannya dihapus.',
-              confirmLabel: 'Ya, Hapus',
-              cancelLabel: 'Batal',
-            })
-            if (!accepted) return
-
-            setBusyRowId(item.id)
-            try {
-              const result = await deleteMutation.mutateAsync(item.id)
-              toast.success(result.message, 'Terhapus')
-            } catch (err) {
-              toast.error(getErrorMessage(err, 'Gagal menghapus mata pelajaran.'), 'Gagal')
-            } finally {
-              setBusyRowId(null)
-            }
-          }
-
-          return (
-            <div className="inline-flex items-center justify-end gap-1">
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => handleOpenEdit(item)}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
-                aria-label={`Ubah mata pelajaran ${item.name}`}
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ubah</span>
-              </button>
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => void handleDelete()}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
-                aria-label={`Hapus mata pelajaran ${item.name}`}
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Hapus</span>
-              </button>
-            </div>
-          )
-        },
-      })
-    }
-
-    return baseColumns
-  }, [busyRowId, canEdit, confirm, deleteMutation, toast])
+  const columns = useMemo(
+    () =>
+      createSubjectColumns({
+        canEdit,
+        busyRowId,
+        onEdit: handleOpenEdit,
+        onDelete: (item) => void handleDelete(item),
+      }),
+    [busyRowId, canEdit, handleDelete, handleOpenEdit],
+  )
 
   return (
     <div className="space-y-6">

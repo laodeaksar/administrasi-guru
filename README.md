@@ -88,6 +88,9 @@ Buka browser lalu kunjungi `http://localhost:3000`.
 - `npm run lint` — memeriksa kualitas dan potensi kesalahan kode dengan Oxlint
 - `npm run format:check` — memeriksa kerapian format kode dengan Oxfmt
 
+### Dokumentasi Pemeriksaan Keamanan
+- **[Daftar Periksa Verifikasi Hak Akses Peran API](docs/checklist-verifikasi-hak-akses-api.md)** — matriks lengkap verifikasi validasi peran di server (*Admin*, *Kepala Sekolah*, *Guru*, *Wali Kelas*, *Siswa*) dan skenario isolasi kepemilikan data untuk seluruh 63 *endpoint* API.
+
 ---
 
 ## Panduan Persiapan Penayangan ke Vercel & Supabase

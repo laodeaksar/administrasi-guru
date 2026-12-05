@@ -6,20 +6,16 @@ import {
   ClipboardCheck,
   RotateCcw,
   Users,
-  XCircle,
 } from 'lucide-react'
 import { useMemo } from 'react'
-import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { Tabs } from '@/components/ui/tabs'
+import { createHeadmasterCompletenessColumns } from '@/features/dashboard/columns/headmaster-columns'
 import { ATTENDANCE_PERIOD_TABS } from '@/shared/constants/academic'
 import { getCurrentYearMonth } from '@/shared/schemas/attendance'
 import type { DashboardSearchParams } from '@/shared/schemas/dashboard'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
-import type {
-  HeadmasterDashboardDataDto,
-  TeacherCompletenessRowDto,
-} from '@/shared/types/dashboard'
+import type { HeadmasterDashboardDataDto } from '@/shared/types/dashboard'
 import { formatDashboardMonthLabel, formatMetricNumber } from '../utils/dashboard-format'
 import { AttendanceChartCard } from './attendance-chart-card'
 
@@ -54,94 +50,7 @@ export function HeadmasterDashboard({
       ? `Bulan ${formatDashboardMonthLabel(activeMonth)}`
       : 'Semester aktif berjalan'
 
-  const columns = useMemo<DataTableColumnDef<TeacherCompletenessRowDto>[]>(
-    () => [
-      {
-        id: 'teacherName',
-        accessorKey: 'teacherName',
-        header: 'Guru',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[170px]">
-            <p className="font-medium text-base-content">{row.original.teacherName}</p>
-            <p className="text-xs text-base-content/60">
-              {row.original.teacherNip ? `NIP ${row.original.teacherNip} · ` : ''}
-              {row.original.assignmentCount} penugasan
-            </p>
-          </div>
-        ),
-      },
-      {
-        id: 'journalCount',
-        accessorKey: 'journalCount',
-        header: 'Jurnal Mengajar',
-        enableSorting: true,
-        cell: ({ row }) =>
-          row.original.hasJournal ? (
-            <Badge variant="success" size="sm" icon={CheckCircle2} className="tabular-nums">
-              Sudah ({row.original.journalCount})
-            </Badge>
-          ) : (
-            <Badge variant="warning" size="sm" icon={XCircle}>
-              Belum
-            </Badge>
-          ),
-      },
-      {
-        id: 'attendanceEntryCount',
-        accessorKey: 'attendanceEntryCount',
-        header: 'Presensi',
-        enableSorting: false,
-        cell: ({ row }) =>
-          row.original.hasAttendance ? (
-            <Badge variant="success" size="sm" icon={CheckCircle2}>
-              Sudah
-            </Badge>
-          ) : (
-            <Badge variant="warning" size="sm" icon={XCircle}>
-              Belum
-            </Badge>
-          ),
-      },
-      {
-        id: 'assessmentCount',
-        accessorKey: 'assessmentCount',
-        header: 'Nilai Siswa',
-        enableSorting: true,
-        cell: ({ row }) =>
-          row.original.hasGrades ? (
-            <Badge variant="success" size="sm" icon={CheckCircle2} className="tabular-nums">
-              Sudah ({row.original.assessmentCount} asesmen)
-            </Badge>
-          ) : (
-            <Badge variant="warning" size="sm" icon={XCircle}>
-              Belum
-            </Badge>
-          ),
-      },
-      {
-        id: 'isComplete',
-        accessorKey: 'isComplete',
-        header: 'Status Periode',
-        enableSorting: true,
-        cell: ({ row }) =>
-          row.original.assignmentCount === 0 ? (
-            <Badge variant="neutral" size="sm">
-              Belum Ada Penugasan
-            </Badge>
-          ) : row.original.isComplete ? (
-            <Badge variant="success" size="sm" icon={CheckCircle2}>
-              Lengkap
-            </Badge>
-          ) : (
-            <Badge variant="error" size="sm" icon={AlertTriangle}>
-              Belum Lengkap
-            </Badge>
-          ),
-      },
-    ],
-    [],
-  )
+  const columns = useMemo(() => createHeadmasterCompletenessColumns(), [])
 
   return (
     <div className="space-y-6">

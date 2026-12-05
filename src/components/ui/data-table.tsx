@@ -1,6 +1,8 @@
 import {
   type ColumnDef,
+  type ColumnHelper,
   columnFilteringFeature,
+  createColumnHelper,
   createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
@@ -57,11 +59,20 @@ export const dataTableFeatures = tableFeatures({
   },
 })
 
+export type DataTableFeatures = typeof dataTableFeatures
+
+// TValue menggunakan any agar kompatibel dengan inferensi tuple dari helper.columns([...]) TanStack Table v9
 export type DataTableColumnDef<TData extends RowData> = ColumnDef<
-  typeof dataTableFeatures,
+  DataTableFeatures,
   TData,
-  unknown
+  // biome-ignore lint/suspicious/noExplicitAny: Diperlukan oleh definisi ColumnHelper.columns di TanStack Table v9
+  any
 >
+
+// Pembantu pembuatan definisi kolom DataTable dengan inferensi tipe otomatis terhadap dataTableFeatures
+export function columnHelperFor<TData extends RowData>(): ColumnHelper<DataTableFeatures, TData> {
+  return createColumnHelper<DataTableFeatures, TData>()
+}
 
 export interface DataTableProps<TData extends RowData> {
   data: TData[]

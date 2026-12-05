@@ -3,21 +3,19 @@ import {
   AlertCircle,
   BookOpenText,
   Calendar,
-  Eye,
-  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
-  Trash2,
 } from 'lucide-react'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
+import { createJournalColumns } from '@/features/journal/columns/journals-columns'
 import {
   useDeleteJournalMutation,
   useJournalOptionsQuery,
@@ -28,7 +26,7 @@ import { getErrorMessage } from '@/lib/api-error'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import type { JournalSearchParams } from '@/shared/schemas/journal'
 import type { TeachingJournalDetailDto, TeachingJournalListItemDto } from '@/shared/types/journal'
-import { formatIndonesianDate, formatShortIndonesianDate } from '../utils/date-format'
+import { formatIndonesianDate } from '../utils/date-format'
 import { JournalDetailModal } from './journal-detail-modal'
 
 export interface JournalsViewProps {
@@ -129,129 +127,18 @@ export function JournalsView({
     openEditForm(journal)
   }
 
-  const columns = useMemo<DataTableColumnDef<TeachingJournalListItemDto>[]>(() => {
-    const baseColumns: DataTableColumnDef<TeachingJournalListItemDto>[] = [
-      {
-        id: 'date',
-        accessorKey: 'date',
-        header: 'Tanggal',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="whitespace-nowrap">
-            <p className="font-medium text-base-content tabular-nums">
-              {formatShortIndonesianDate(row.original.date)}
-            </p>
-            <p className="text-xs text-base-content/60">Pertemuan ke-{row.original.meetingNumber}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'className',
-        accessorKey: 'className',
-        header: 'Kelas & Mapel',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="primary" size="xs">
-                {row.original.className}
-              </Badge>
-              <span className="font-medium text-base-content">{row.original.subjectName}</span>
-            </div>
-            <p className="mt-0.5 text-xs text-base-content/60">
-              {canFilterTeacher ? `${row.original.teacherName} · ` : ''}
-              Kode {row.original.subjectCode}
-            </p>
-          </div>
-        ),
-      },
-      {
-        id: 'topic',
-        accessorKey: 'topic',
-        header: 'Materi',
-        enableSorting: false,
-        cell: ({ row }) => (
-          <div className="max-w-xs">
-            <p className="line-clamp-2 text-sm text-base-content">{row.original.topic}</p>
-            {row.original.incidentNotes ? (
-              <p className="mt-0.5 line-clamp-1 text-xs text-warning">
-                Catatan: {row.original.incidentNotes}
-              </p>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        id: 'attendanceSummary',
-        header: 'Presensi (H/S/I/A)',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const sum = row.original.attendanceSummary
-          return (
-            <div className="flex flex-wrap items-center gap-1 whitespace-nowrap tabular-nums">
-              <Badge variant="success" size="xs" title="Hadir">
-                H:{sum.present}
-              </Badge>
-              <Badge variant="warning" size="xs" title="Sakit">
-                S:{sum.sick}
-              </Badge>
-              <Badge variant="info" size="xs" title="Izin">
-                I:{sum.excused}
-              </Badge>
-              <Badge variant="error" size="xs" title="Alpa">
-                A:{sum.absent}
-              </Badge>
-            </div>
-          )
-        },
-      },
-      {
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const item = row.original
-          return (
-            <div className="flex items-center justify-end gap-1">
-              <button
-                type="button"
-                onClick={() => setDetailJournalId(item.id)}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-primary"
-              >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Detail</span>
-              </button>
-
-              {isTeacher ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => openEditForm(item)}
-                    className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-primary"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Ubah</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDelete(item)}
-                    disabled={deleteMutation.isPending}
-                    className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Hapus</span>
-                  </button>
-                </>
-              ) : null}
-            </div>
-          )
-        },
-      },
-    ]
-
-    return baseColumns
-  }, [canFilterTeacher, isTeacher, deleteMutation.isPending, openEditForm, handleDelete])
+  const columns = useMemo(
+    () =>
+      createJournalColumns({
+        canFilterTeacher,
+        isTeacher,
+        isDeleting: deleteMutation.isPending,
+        onViewDetail: setDetailJournalId,
+        onEdit: openEditForm,
+        onDelete: (item) => void handleDelete(item),
+      }),
+    [canFilterTeacher, isTeacher, deleteMutation.isPending, openEditForm, handleDelete],
+  )
 
   const resetFilters = () => {
     onSearchStateChange({

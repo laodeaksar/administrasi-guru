@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router'
-import { CalendarClock, CalendarRange, Clock, Pencil, Plus, Trash2, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { CalendarClock, CalendarRange, Plus, Users } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
+import { createTeachingScheduleColumns } from '@/features/schedule/columns/schedule-columns'
 import {
   useDeleteTeachingScheduleMutation,
   useScheduleOptionsQuery,
@@ -56,10 +57,35 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
     setModalOpen(true)
   }
 
-  const handleOpenEdit = (item: TeachingScheduleDto) => {
+  const handleOpenEdit = useCallback((item: TeachingScheduleDto) => {
     setEditingItem(item)
     setModalOpen(true)
-  }
+  }, [])
+
+  const handleDelete = useCallback(
+    async (item: TeachingScheduleDto) => {
+      const dayLabel = DAY_OF_WEEK_LABELS[item.dayOfWeek] ?? `Hari ${item.dayOfWeek}`
+      const accepted = await confirm({
+        variant: 'danger',
+        title: `Hapus jadwal ${item.subjectName} (${item.className})?`,
+        description: `Slot hari ${dayLabel} pukul ${item.startTime}–${item.endTime} akan dihapus dari jadwal mengajar.`,
+        confirmLabel: 'Ya, Hapus',
+        cancelLabel: 'Batal',
+      })
+      if (!accepted) return
+
+      setBusyRowId(item.id)
+      try {
+        const result = await deleteMutation.mutateAsync(item.id)
+        toast.success(result.message, 'Terhapus')
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal menghapus jadwal mengajar.'), 'Gagal')
+      } finally {
+        setBusyRowId(null)
+      }
+    },
+    [confirm, deleteMutation, toast],
+  )
 
   const handleTableSearchChange = (next: TableSearchParams) => {
     onSearchStateChange({
@@ -68,122 +94,17 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
     })
   }
 
-  const columns = useMemo<DataTableColumnDef<TeachingScheduleDto>[]>(() => {
-    const baseColumns: DataTableColumnDef<TeachingScheduleDto>[] = [
-      {
-        accessorKey: 'dayOfWeek',
-        header: 'Hari',
-        cell: ({ row }) => (
-          <Badge variant="primary" size="xs">
-            {DAY_OF_WEEK_LABELS[row.original.dayOfWeek] ?? `Hari ${row.original.dayOfWeek}`}
-          </Badge>
-        ),
-      },
-      {
-        accessorKey: 'startTime',
-        header: 'Jam',
-        meta: { numeric: true },
-        cell: ({ row }) => (
-          <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-base-content whitespace-nowrap">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-base-content/55" aria-hidden="true" />
-            <span>
-              {row.original.startTime} – {row.original.endTime}
-            </span>
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'className',
-        header: 'Kelas',
-        cell: ({ row }) => (
-          <span className="font-semibold text-base-content">{row.original.className}</span>
-        ),
-      },
-      {
-        accessorKey: 'subjectName',
-        header: 'Mata Pelajaran',
-        cell: ({ row }) => (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="neutral" size="xs">
-              {row.original.subjectCode}
-            </Badge>
-            <span className="font-medium text-base-content">{row.original.subjectName}</span>
-          </div>
-        ),
-      },
-    ]
-
-    // Guru hanya melihat jadwal miliknya sendiri, jadi kolom Guru Pengampu cukup tampil untuk Admin & Kepala Sekolah
-    if (!isTeacher) {
-      baseColumns.push({
-        accessorKey: 'teacherName',
-        header: 'Guru Pengampu',
-        cell: (info) => <span className="text-base-content">{String(info.getValue())}</span>,
-      })
-    }
-
-    if (canEdit) {
-      baseColumns.push({
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const item = row.original
-          const isRowBusy = busyRowId === item.id
-          const dayLabel = DAY_OF_WEEK_LABELS[item.dayOfWeek] ?? `Hari ${item.dayOfWeek}`
-
-          const handleDelete = async () => {
-            const accepted = await confirm({
-              variant: 'danger',
-              title: `Hapus jadwal ${item.subjectName} (${item.className})?`,
-              description: `Slot hari ${dayLabel} pukul ${item.startTime}–${item.endTime} akan dihapus dari jadwal mengajar.`,
-              confirmLabel: 'Ya, Hapus',
-              cancelLabel: 'Batal',
-            })
-            if (!accepted) return
-
-            setBusyRowId(item.id)
-            try {
-              const result = await deleteMutation.mutateAsync(item.id)
-              toast.success(result.message, 'Terhapus')
-            } catch (err) {
-              toast.error(getErrorMessage(err, 'Gagal menghapus jadwal mengajar.'), 'Gagal')
-            } finally {
-              setBusyRowId(null)
-            }
-          }
-
-          return (
-            <div className="inline-flex items-center justify-end gap-1">
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => handleOpenEdit(item)}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
-                aria-label={`Ubah jadwal ${item.subjectName}`}
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ubah</span>
-              </button>
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => void handleDelete()}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
-                aria-label={`Hapus jadwal ${item.subjectName}`}
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Hapus</span>
-              </button>
-            </div>
-          )
-        },
-      })
-    }
-
-    return baseColumns
-  }, [busyRowId, canEdit, confirm, deleteMutation, isTeacher, toast])
+  const columns = useMemo(
+    () =>
+      createTeachingScheduleColumns({
+        isTeacher,
+        canEdit,
+        busyRowId,
+        onEdit: handleOpenEdit,
+        onDelete: (item) => void handleDelete(item),
+      }),
+    [busyRowId, canEdit, handleDelete, handleOpenEdit, isTeacher],
+  )
 
   const noActiveAcademicYear = !isLoading && activeAcademicYear === null
   const noAssignmentsForAdmin =

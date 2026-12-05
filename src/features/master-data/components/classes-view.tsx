@@ -1,12 +1,12 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarRange, Pencil, Plus, School, Trash2, UserCheck } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { CalendarRange, Plus, School } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
+import { createClassColumns } from '@/features/master-data/columns/classes-columns'
 import {
   useClassesQuery,
   useDeleteClassMutation,
@@ -51,10 +51,35 @@ export function ClassesView({ role, searchState, onSearchStateChange }: ClassesV
     setModalOpen(true)
   }
 
-  const handleOpenEdit = (item: ClassDto) => {
+  const handleOpenEdit = useCallback((item: ClassDto) => {
     setEditingItem(item)
     setModalOpen(true)
-  }
+  }, [])
+
+  const handleDelete = useCallback(
+    async (item: ClassDto) => {
+      const accepted = await confirm({
+        variant: 'danger',
+        title: `Hapus kelas ${item.name}?`,
+        description:
+          'Data kelas yang dihapus tidak dapat dikembalikan. Kelas yang masih memiliki siswa atau penugasan mengajar tidak bisa dihapus.',
+        confirmLabel: 'Ya, Hapus',
+        cancelLabel: 'Batal',
+      })
+      if (!accepted) return
+
+      setBusyRowId(item.id)
+      try {
+        const result = await deleteMutation.mutateAsync(item.id)
+        toast.success(result.message, 'Terhapus')
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal menghapus kelas.'), 'Gagal')
+      } finally {
+        setBusyRowId(null)
+      }
+    },
+    [confirm, deleteMutation, toast],
+  )
 
   const handleTableSearchChange = (next: TableSearchParams) => {
     onSearchStateChange({
@@ -63,130 +88,16 @@ export function ClassesView({ role, searchState, onSearchStateChange }: ClassesV
     })
   }
 
-  const columns = useMemo<DataTableColumnDef<ClassDto>[]>(() => {
-    const baseColumns: DataTableColumnDef<ClassDto>[] = [
-      {
-        accessorKey: 'name',
-        header: 'Nama Kelas',
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <p className="font-semibold text-base-content">{row.original.name}</p>
-            <p className="text-xs text-base-content/65 sm:hidden">
-              Tingkat {row.original.gradeLevel} · {row.original.academicYearName}
-            </p>
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'gradeLevel',
-        header: 'Tingkat',
-        cell: (info) => <span className="font-medium">{String(info.getValue())}</span>,
-      },
-      {
-        accessorKey: 'academicYearName',
-        header: 'Tahun Ajaran',
-        cell: ({ row }) => (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="tabular-nums text-base-content">
-              {row.original.academicYearName} (
-              {row.original.academicYearSemester === 'ganjil' ? 'Ganjil' : 'Genap'})
-            </span>
-            {row.original.academicYearIsActive ? (
-              <Badge variant="success" size="xs">
-                Aktif
-              </Badge>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'homeroomTeacherName',
-        header: 'Wali Kelas',
-        cell: ({ row }) =>
-          row.original.homeroomTeacherName ? (
-            <span className="inline-flex items-center gap-1.5 text-base-content">
-              <UserCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>{row.original.homeroomTeacherName}</span>
-            </span>
-          ) : (
-            <span className="text-base-content/50">Belum ditentukan</span>
-          ),
-      },
-      {
-        accessorKey: 'studentCount',
-        header: 'Siswa',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <Badge variant="neutral" size="xs">
-            {row.original.studentCount} siswa
-          </Badge>
-        ),
-      },
-    ]
-
-    if (canEdit) {
-      baseColumns.push({
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const item = row.original
-          const isRowBusy = busyRowId === item.id
-
-          const handleDelete = async () => {
-            const accepted = await confirm({
-              variant: 'danger',
-              title: `Hapus kelas ${item.name}?`,
-              description:
-                'Data kelas yang dihapus tidak dapat dikembalikan. Kelas yang masih memiliki siswa atau penugasan mengajar tidak bisa dihapus.',
-              confirmLabel: 'Ya, Hapus',
-              cancelLabel: 'Batal',
-            })
-            if (!accepted) return
-
-            setBusyRowId(item.id)
-            try {
-              const result = await deleteMutation.mutateAsync(item.id)
-              toast.success(result.message, 'Terhapus')
-            } catch (err) {
-              toast.error(getErrorMessage(err, 'Gagal menghapus kelas.'), 'Gagal')
-            } finally {
-              setBusyRowId(null)
-            }
-          }
-
-          return (
-            <div className="inline-flex items-center justify-end gap-1">
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => handleOpenEdit(item)}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
-                aria-label={`Ubah kelas ${item.name}`}
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ubah</span>
-              </button>
-              <button
-                type="button"
-                disabled={isRowBusy}
-                onClick={() => void handleDelete()}
-                className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
-                aria-label={`Hapus kelas ${item.name}`}
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Hapus</span>
-              </button>
-            </div>
-          )
-        },
-      })
-    }
-
-    return baseColumns
-  }, [busyRowId, canEdit, confirm, deleteMutation, toast])
+  const columns = useMemo(
+    () =>
+      createClassColumns({
+        canEdit,
+        busyRowId,
+        onEdit: handleOpenEdit,
+        onDelete: (item) => void handleDelete(item),
+      }),
+    [busyRowId, canEdit, handleDelete, handleOpenEdit],
+  )
 
   const hasNoAcademicYears = options !== undefined && academicYears.length === 0
 

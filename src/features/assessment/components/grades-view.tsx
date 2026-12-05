@@ -4,43 +4,35 @@ import {
   Award,
   Calendar,
   ClipboardList,
-  Eye,
   GraduationCap,
   Layers,
-  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Settings,
-  Trash2,
 } from 'lucide-react'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
+import { createAssessmentColumns } from '@/features/assessment/columns/assessments-columns'
+import { createGradeRecapColumns } from '@/features/assessment/columns/grade-recap-columns'
 import {
   useDeleteAssessmentMutation,
   useGradesOverviewQuery,
 } from '@/features/assessment/queries/assessment-queries'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
-import {
-  ASSESSMENT_TYPE_LABELS,
-  GRADE_VIEW_TABS,
-} from '@/shared/constants/academic'
+import { GRADE_VIEW_TABS } from '@/shared/constants/academic'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import type { GradePageSearchParams } from '@/shared/schemas/assessment'
-import type { AssessmentListItemDto, GradeRecapRowDto } from '@/shared/types/assessment'
-import {
-  formatAssessmentDate,
-  formatRemedialRuleLabel,
-  formatScoreValue,
-} from '../utils/assessment-format'
+import type { AssessmentListItemDto } from '@/shared/types/assessment'
+import { formatRemedialRuleLabel } from '../utils/assessment-format'
 import { AssessmentFormModal } from './assessment-form-modal'
 
 export interface GradesViewProps {
@@ -140,345 +132,34 @@ export function GradesView({
     [],
   )
 
+  const openEditModal = useCallback((item: AssessmentListItemDto) => {
+    setEditingAssessment(item)
+    setModalOpen(true)
+  }, [])
+
   // Kolom tabel Daftar Asesmen (berbeda untuk Siswa vs Guru/Admin/Kepsek)
-  const assessmentColumns = useMemo<DataTableColumnDef<AssessmentListItemDto>[]>(() => {
-    if (isStudent) {
-      return [
-        {
-          id: 'date',
-          accessorKey: 'date',
-          header: 'Tanggal',
-          enableSorting: true,
-          cell: ({ row }) => (
-            <span className="whitespace-nowrap tabular-nums">
-              {formatAssessmentDate(row.original.date)}
-            </span>
-          ),
-        },
-        {
-          id: 'subjectName',
-          accessorKey: 'subjectName',
-          header: 'Mata Pelajaran',
-          enableSorting: true,
-          cell: ({ row }) => (
-            <div className="min-w-[150px]">
-              <p className="font-medium text-base-content">{row.original.subjectName}</p>
-              <p className="text-xs text-base-content/60">{row.original.teacherName}</p>
-            </div>
-          ),
-        },
-        {
-          id: 'title',
-          accessorKey: 'title',
-          header: 'Asesmen & Kategori',
-          enableSorting: true,
-          cell: ({ row }) => (
-            <div className="min-w-[160px]">
-              <p className="font-medium text-base-content">{row.original.title}</p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                <Badge
-                  variant={row.original.categoryType === 'sumatif' ? 'info' : 'neutral'}
-                  size="xs"
-                >
-                  {row.original.categoryName} ({row.original.categoryWeight}%)
-                </Badge>
-              </div>
-            </div>
-          ),
-        },
-        {
-          id: 'studentInitialScore',
-          header: 'Awal',
-          enableSorting: false,
-          meta: { align: 'right', numeric: true },
-          cell: ({ row }) => <span>{formatScoreValue(row.original.studentInitialScore)}</span>,
-        },
-        {
-          id: 'studentRemedialScore',
-          header: 'Remedial',
-          enableSorting: false,
-          meta: { align: 'right', numeric: true },
-          cell: ({ row }) => (
-            <span className="text-base-content/75">
-              {formatScoreValue(row.original.studentRemedialScore)}
-            </span>
-          ),
-        },
-        {
-          id: 'studentFinalScore',
-          header: 'Nilai Akhir',
-          enableSorting: false,
-          meta: { align: 'right', numeric: true },
-          cell: ({ row }) => {
-            const score = row.original.studentFinalScore
-            const passed = row.original.studentIsPassed
-            if (score === null) {
-              return <Badge variant="neutral" size="sm">Belum dinilai</Badge>
-            }
-            return (
-              <Badge variant={passed === false ? 'error' : 'success'} size="sm">
-                {formatScoreValue(score)}
-              </Badge>
-            )
-          },
-        },
-        {
-          id: 'studentNotes',
-          header: 'Catatan',
-          enableSorting: false,
-          cell: ({ row }) => (
-            <span className="text-xs text-base-content/75">
-              {row.original.studentNotes || <span className="text-base-content/40">—</span>}
-            </span>
-          ),
-        },
-      ]
-    }
-
-    return [
-      {
-        id: 'date',
-        accessorKey: 'date',
-        header: 'Tanggal',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <span className="whitespace-nowrap tabular-nums">
-            {formatAssessmentDate(row.original.date)}
-          </span>
-        ),
-      },
-      {
-        id: 'title',
-        accessorKey: 'title',
-        header: 'Asesmen',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <p className="font-medium text-base-content">{row.original.title}</p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant={row.original.categoryType === 'sumatif' ? 'info' : 'neutral'}
-                size="xs"
-              >
-                {row.original.categoryName} · {ASSESSMENT_TYPE_LABELS[row.original.categoryType]} (
-                {row.original.categoryWeight}%)
-              </Badge>
-            </div>
-          </div>
-        ),
-      },
-      {
-        id: 'className',
-        accessorKey: 'className',
-        header: 'Kelas & Mapel',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="primary" size="xs">
-                {row.original.className}
-              </Badge>
-              <span className="font-medium text-base-content">{row.original.subjectName}</span>
-            </div>
-            {!isTeacher ? (
-              <p className="mt-0.5 text-xs text-base-content/60">{row.original.teacherName}</p>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        id: 'progress',
-        header: 'Terisi',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => {
-          const { scoredCount, totalStudents } = row.original
-          const complete = totalStudents > 0 && scoredCount >= totalStudents
-          return (
-            <Badge variant={complete ? 'success' : 'warning'} size="xs">
-              {scoredCount}/{totalStudents} siswa
-            </Badge>
-          )
-        },
-      },
-      {
-        id: 'averageScore',
-        header: 'Rata-rata',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-base-content">
-            {formatScoreValue(row.original.averageScore)}
-          </span>
-        ),
-      },
-      {
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const item = row.original
-          return (
-            <div className="flex items-center justify-end gap-1">
-              <button
-                type="button"
-                onClick={() => openScoresPage(item.id)}
-                className={`btn btn-xs min-h-8 gap-1 ${
-                  isTeacher
-                    ? 'btn-primary'
-                    : 'btn-ghost text-base-content/80 hover:text-primary'
-                }`}
-              >
-                {isTeacher ? (
-                  <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{isTeacher ? 'Input Nilai' : 'Lihat Nilai'}</span>
-              </button>
-
-              {isTeacher ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingAssessment(item)
-                      setModalOpen(true)
-                    }}
-                    className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-primary"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Ubah</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteAssessment(item)}
-                    disabled={deleteMutation.isPending}
-                    className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Hapus</span>
-                  </button>
-                </>
-              ) : null}
-            </div>
-          )
-        },
-      },
-    ]
-  }, [isStudent, isTeacher, deleteMutation.isPending, openScoresPage, handleDeleteAssessment])
+  const assessmentColumns = useMemo(
+    () =>
+      createAssessmentColumns({
+        isStudent,
+        isTeacher,
+        isDeleting: deleteMutation.isPending,
+        onOpenScores: openScoresPage,
+        onEdit: openEditModal,
+        onDelete: (item) => void handleDeleteAssessment(item),
+      }),
+    [
+      isStudent,
+      isTeacher,
+      deleteMutation.isPending,
+      openScoresPage,
+      openEditModal,
+      handleDeleteAssessment,
+    ],
+  )
 
   // Kolom tabel Rekap Nilai Akhir Berbobot
-  const recapColumns = useMemo<DataTableColumnDef<GradeRecapRowDto>[]>(() => {
-    const commonRightCols: DataTableColumnDef<GradeRecapRowDto>[] = [
-      {
-        id: 'components',
-        header: 'Rincian Komponen & Bobot',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const cats = row.original.categoryScores
-          if (cats.length === 0) {
-            return <span className="text-xs text-base-content/50">Kategori belum diatur</span>
-          }
-          return (
-            <div className="flex flex-wrap gap-1.5">
-              {cats.map((cat) => (
-                <Badge
-                  key={cat.categoryId}
-                  variant={cat.averageScore !== null ? 'neutral' : 'warning'}
-                  size="xs"
-                  className="tabular-nums"
-                >
-                  {cat.categoryName} ({cat.weight}%): {formatScoreValue(cat.averageScore)}
-                </Badge>
-              ))}
-            </div>
-          )
-        },
-      },
-      {
-        id: 'finalScore',
-        accessorKey: 'finalScore',
-        header: 'Nilai Akhir',
-        enableSorting: true,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => {
-          const { finalScore, isPassed } = row.original
-          if (finalScore === null) {
-            return <Badge variant="neutral" size="sm">Belum ada nilai</Badge>
-          }
-          return (
-            <div className="flex items-center justify-end gap-1.5">
-              <Badge variant={isPassed === false ? 'error' : 'success'} size="sm">
-                {formatScoreValue(finalScore)}
-              </Badge>
-              {isPassed !== null ? (
-                <span
-                  className={`text-xs font-medium ${isPassed ? 'text-success' : 'text-error'}`}
-                >
-                  {isPassed ? 'Tuntas' : 'Belum Tuntas'}
-                </span>
-              ) : null}
-            </div>
-          )
-        },
-      },
-    ]
-
-    if (isStudent) {
-      return [
-        {
-          id: 'subjectName',
-          accessorKey: 'subjectName',
-          header: 'Mata Pelajaran',
-          enableSorting: true,
-          cell: ({ row }) => (
-            <div className="min-w-[160px]">
-              <p className="font-medium text-base-content">{row.original.subjectName}</p>
-              <p className="text-xs text-base-content/60">
-                {row.original.subjectCode} · {row.original.teacherName}
-              </p>
-            </div>
-          ),
-        },
-        ...commonRightCols,
-      ]
-    }
-
-    return [
-      {
-        id: 'studentName',
-        accessorKey: 'studentName',
-        header: 'Siswa',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <p className="font-medium text-base-content">{row.original.studentName}</p>
-            <p className="text-xs text-base-content/60 tabular-nums">NISN {row.original.nisn}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'className',
-        accessorKey: 'className',
-        header: 'Kelas & Mapel',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="primary" size="xs">
-                {row.original.className}
-              </Badge>
-              <span className="font-medium text-base-content">{row.original.subjectName}</span>
-            </div>
-            <p className="mt-0.5 text-xs text-base-content/60">{row.original.teacherName}</p>
-          </div>
-        ),
-      },
-      ...commonRightCols,
-    ]
-  }, [isStudent])
+  const recapColumns = useMemo(() => createGradeRecapColumns({ isStudent }), [isStudent])
 
   const resetFilters = () => {
     onSearchStateChange({

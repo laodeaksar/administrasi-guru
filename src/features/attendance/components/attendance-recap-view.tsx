@@ -13,13 +13,14 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { type ReactNode, useMemo } from 'react'
-import { Badge, type BadgeVariant } from '@/components/ui/badge'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { Badge } from '@/components/ui/badge'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs } from '@/components/ui/tabs'
+import { createAttendanceRecapColumns } from '@/features/attendance/columns/attendance-recap-columns'
 import { useAttendanceRecapQuery } from '@/features/attendance/queries/attendance-queries'
 import { getErrorMessage } from '@/lib/api-error'
 import { ATTENDANCE_PERIOD_TABS } from '@/shared/constants/academic'
@@ -28,20 +29,12 @@ import {
   type AttendanceRecapSearchParams,
   getCurrentYearMonth,
 } from '@/shared/schemas/attendance'
-import type { AttendanceRecapRowDto } from '@/shared/types/attendance'
 
 export interface AttendanceRecapViewProps {
   role: UserRole
   searchState: AttendanceRecapSearchParams
   onSearchStateChange: (next: AttendanceRecapSearchParams) => void
   exportActions?: ReactNode
-}
-
-function getAttendanceBadgeVariant(percentage: number, totalMeetings: number): BadgeVariant {
-  if (totalMeetings === 0) return 'neutral'
-  if (percentage >= 90) return 'success'
-  if (percentage >= 75) return 'warning'
-  return 'error'
 }
 
 function formatMonthLabel(yearMonth: string): string {
@@ -99,135 +92,7 @@ export function AttendanceRecapView({
     [],
   )
 
-  const columns = useMemo<DataTableColumnDef<AttendanceRecapRowDto>[]>(() => {
-    const numericCols: DataTableColumnDef<AttendanceRecapRowDto>[] = [
-      {
-        id: 'presentCount',
-        accessorKey: 'presentCount',
-        header: 'Hadir',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-success">{row.original.presentCount}</span>
-        ),
-      },
-      {
-        id: 'sickCount',
-        accessorKey: 'sickCount',
-        header: 'Sakit',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-warning">{row.original.sickCount}</span>
-        ),
-      },
-      {
-        id: 'excusedCount',
-        accessorKey: 'excusedCount',
-        header: 'Izin',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-info">{row.original.excusedCount}</span>
-        ),
-      },
-      {
-        id: 'absentCount',
-        accessorKey: 'absentCount',
-        header: 'Alpa',
-        enableSorting: false,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-error">{row.original.absentCount}</span>
-        ),
-      },
-      {
-        id: 'totalMeetings',
-        accessorKey: 'totalMeetings',
-        header: 'Total',
-        enableSorting: true,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => (
-          <span className="font-medium text-base-content">{row.original.totalMeetings}</span>
-        ),
-      },
-      {
-        id: 'attendancePercentage',
-        accessorKey: 'attendancePercentage',
-        header: 'Kehadiran',
-        enableSorting: true,
-        meta: { align: 'right', numeric: true },
-        cell: ({ row }) => {
-          const pct = row.original.attendancePercentage
-          return (
-            <Badge
-              variant={getAttendanceBadgeVariant(pct, row.original.totalMeetings)}
-              size="sm"
-              className="tabular-nums"
-            >
-              {row.original.totalMeetings > 0 ? `${pct.toFixed(1)}%` : '—'}
-            </Badge>
-          )
-        },
-      },
-    ]
-
-    if (isStudent) {
-      return [
-        {
-          id: 'subjectName',
-          accessorKey: 'subjectName',
-          header: 'Mata Pelajaran',
-          enableSorting: true,
-          cell: ({ row }) => (
-            <div className="min-w-[160px]">
-              <p className="font-medium text-base-content">{row.original.subjectName}</p>
-              <p className="text-xs text-base-content/60">
-                {row.original.subjectCode ? `${row.original.subjectCode} · ` : ''}
-                {row.original.teacherName ?? 'Guru pengampu'}
-              </p>
-            </div>
-          ),
-        },
-        ...numericCols,
-      ]
-    }
-
-    return [
-      {
-        id: 'studentName',
-        accessorKey: 'studentName',
-        header: 'Siswa',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <p className="font-medium text-base-content">{row.original.studentName}</p>
-            <p className="text-xs text-base-content/60 tabular-nums">NISN {row.original.nisn}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'className',
-        accessorKey: 'className',
-        header: 'Kelas & Mapel',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div className="min-w-[160px]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="primary" size="xs">
-                {row.original.className}
-              </Badge>
-              <span className="font-medium text-base-content">{row.original.subjectName}</span>
-            </div>
-            {row.original.teacherName ? (
-              <p className="mt-0.5 text-xs text-base-content/60">{row.original.teacherName}</p>
-            ) : null}
-          </div>
-        ),
-      },
-      ...numericCols,
-    ]
-  }, [isStudent])
+  const columns = useMemo(() => createAttendanceRecapColumns({ isStudent }), [isStudent])
 
   const resetFilters = () => {
     onSearchStateChange({

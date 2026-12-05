@@ -61,6 +61,7 @@ export const classes = pgTable(
   (table) => [
     uniqueIndex('kelas_nama_tahun_ajaran_unik_idx').on(table.name, table.academicYearId),
     index('kelas_wali_kelas_idx').on(table.homeroomTeacherId),
+    index('kelas_tahun_wali_kelas_idx').on(table.academicYearId, table.homeroomTeacherId),
   ],
 )
 
@@ -88,7 +89,10 @@ export const students = pgTable(
     createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('siswa_nama_idx').on(table.name)],
+  (table) => [
+    index('siswa_nama_idx').on(table.name),
+    index('siswa_aktif_nama_idx').on(table.isActive, table.name),
+  ],
 )
 
 // Tabel anggota_kelas: memisahkan siswa dan kelas per tahun ajaran agar arsip nilai & absensi tetap utuh
@@ -110,6 +114,11 @@ export const classMembers = pgTable(
   (table) => [
     uniqueIndex('anggota_kelas_siswa_tahun_unik_idx').on(table.studentId, table.academicYearId),
     index('anggota_kelas_kelas_idx').on(table.classId),
+    index('anggota_kelas_tahun_kelas_siswa_idx').on(
+      table.academicYearId,
+      table.classId,
+      table.studentId,
+    ),
   ],
 )
 
@@ -140,6 +149,8 @@ export const subjectAssignments = pgTable(
       table.academicYearId,
     ),
     index('pengampu_mapel_guru_idx').on(table.teacherId),
+    index('pengampu_mapel_tahun_guru_idx').on(table.academicYearId, table.teacherId),
+    index('pengampu_mapel_tahun_kelas_idx').on(table.academicYearId, table.classId),
   ],
 )
 

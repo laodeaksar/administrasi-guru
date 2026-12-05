@@ -8,6 +8,13 @@
       "when": 1796334809857,
       "tag": "0000_init_mvp_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796473056363,
+      "tag": "0001_add_attendance_grade_recap_indexes",
+      "breakpoints": true
     }
   ]
 }

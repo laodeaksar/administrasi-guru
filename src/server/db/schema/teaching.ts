@@ -60,6 +60,7 @@ export const teachingJournals = pgTable(
   },
   (table) => [
     index('jurnal_mengajar_pengampu_tanggal_idx').on(table.subjectAssignmentId, table.date),
+    index('jurnal_mengajar_tanggal_idx').on(table.date),
   ],
 )
 
@@ -86,6 +87,8 @@ export const studentAttendances = pgTable(
       table.studentId,
     ),
     index('presensi_siswa_siswa_idx').on(table.studentId),
+    index('presensi_siswa_jurnal_status_idx').on(table.teachingJournalId, table.status),
+    index('presensi_siswa_siswa_status_idx').on(table.studentId, table.status),
   ],
 )
 
@@ -103,7 +106,14 @@ export const assessmentCategories = pgTable(
     createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('kategori_penilaian_pengampu_idx').on(table.subjectAssignmentId)],
+  (table) => [
+    index('kategori_penilaian_pengampu_idx').on(table.subjectAssignmentId),
+    index('kategori_penilaian_pengampu_jenis_nama_idx').on(
+      table.subjectAssignmentId,
+      table.type,
+      table.name,
+    ),
+  ],
 )
 
 // Tabel asesmen: sesi tugas atau ulangan di bawah kategori_penilaian
@@ -120,7 +130,11 @@ export const assessments = pgTable(
     createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index('asesmen_kategori_idx').on(table.categoryId)],
+  (table) => [
+    index('asesmen_kategori_idx').on(table.categoryId),
+    index('asesmen_kategori_tanggal_idx').on(table.categoryId, table.date),
+    index('asesmen_tanggal_idx').on(table.date),
+  ],
 )
 
 // Tabel nilai_siswa: nilai awal, nilai remedial, nilai akhir, dan catatan per siswa
@@ -144,5 +158,7 @@ export const studentScores = pgTable(
   (table) => [
     uniqueIndex('nilai_siswa_asesmen_siswa_unik_idx').on(table.assessmentId, table.studentId),
     index('nilai_siswa_siswa_idx').on(table.studentId),
+    index('nilai_siswa_siswa_asesmen_idx').on(table.studentId, table.assessmentId),
+    index('nilai_siswa_asesmen_nilai_akhir_idx').on(table.assessmentId, table.finalScore),
   ],
 )

@@ -37,8 +37,10 @@ export function ClassesView({ role, searchState, onSearchStateChange }: ClassesV
   const { data: options } = useMasterDataOptionsQuery()
   const deleteMutation = useDeleteClassMutation()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<ClassDto | null>(null)
+  const [modal, setModal] = useState<{
+    open: boolean
+    row: ClassDto | null
+  }>({ open: false, row: null })
   const [busyRowId, setBusyRowId] = useState<string | null>(null)
 
   const academicYears = options?.academicYears ?? []
@@ -47,13 +49,11 @@ export function ClassesView({ role, searchState, onSearchStateChange }: ClassesV
   const defaultAcademicYearId = activeAcademicYear?.id ?? academicYears[0]?.id ?? ''
 
   const handleOpenCreate = () => {
-    setEditingItem(null)
-    setModalOpen(true)
+    setModal({ open: true, row: null })
   }
 
   const handleOpenEdit = useCallback((item: ClassDto) => {
-    setEditingItem(item)
-    setModalOpen(true)
+    setModal({ open: true, row: item })
   }, [])
 
   const handleDelete = useCallback(
@@ -196,15 +196,12 @@ export function ClassesView({ role, searchState, onSearchStateChange }: ClassesV
 
       {canEdit ? (
         <ClassModal
-          open={modalOpen}
-          initialData={editingItem}
+          open={modal.open}
+          initialData={modal.row}
           academicYears={academicYears}
           defaultAcademicYearId={defaultAcademicYearId}
           teachers={teachers}
-          onClose={() => {
-            setModalOpen(false)
-            setEditingItem(null)
-          }}
+          onClose={() => setModal({ open: false, row: null })}
         />
       ) : null}
     </div>

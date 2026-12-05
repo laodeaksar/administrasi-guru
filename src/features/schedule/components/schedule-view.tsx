@@ -43,8 +43,10 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
   const { data: options } = useScheduleOptionsQuery()
   const deleteMutation = useDeleteTeachingScheduleMutation()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<TeachingScheduleDto | null>(null)
+  const [modal, setModal] = useState<{
+    open: boolean
+    row: TeachingScheduleDto | null
+  }>({ open: false, row: null })
   const [busyRowId, setBusyRowId] = useState<string | null>(null)
 
   const activeAcademicYear = data?.activeAcademicYear ?? options?.activeAcademicYear ?? null
@@ -53,13 +55,11 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
   const teachers = options?.teachers ?? []
 
   const handleOpenCreate = () => {
-    setEditingItem(null)
-    setModalOpen(true)
+    setModal({ open: true, row: null })
   }
 
   const handleOpenEdit = useCallback((item: TeachingScheduleDto) => {
-    setEditingItem(item)
-    setModalOpen(true)
+    setModal({ open: true, row: item })
   }, [])
 
   const handleDelete = useCallback(
@@ -275,15 +275,12 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
 
       {canEdit ? (
         <ScheduleModal
-          open={modalOpen}
-          initialData={editingItem}
+          open={modal.open}
+          initialData={modal.row}
           defaultDayOfWeek={searchState.day > 0 ? searchState.day : 1}
           activeAcademicYear={activeAcademicYear}
           assignments={assignments}
-          onClose={() => {
-            setModalOpen(false)
-            setEditingItem(null)
-          }}
+          onClose={() => setModal({ open: false, row: null })}
         />
       ) : null}
     </div>

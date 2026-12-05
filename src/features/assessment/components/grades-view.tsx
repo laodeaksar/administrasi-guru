@@ -58,8 +58,10 @@ export function GradesView({
   const isTeacher = role === USER_ROLES.TEACHER
   const isStudent = role === USER_ROLES.STUDENT
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingAssessment, setEditingAssessment] = useState<AssessmentListItemDto | null>(null)
+  const [modal, setModal] = useState<{
+    open: boolean
+    row: AssessmentListItemDto | null
+  }>({ open: false, row: null })
 
   const overviewQuery = useGradesOverviewQuery(searchState)
   const deleteMutation = useDeleteAssessmentMutation()
@@ -133,8 +135,7 @@ export function GradesView({
   )
 
   const openEditModal = useCallback((item: AssessmentListItemDto) => {
-    setEditingAssessment(item)
-    setModalOpen(true)
+    setModal({ open: true, row: item })
   }, [])
 
   // Kolom tabel Daftar Asesmen (berbeda untuk Siswa vs Guru/Admin/Kepsek)
@@ -216,13 +217,7 @@ export function GradesView({
               ) : null}
 
               {isTeacher && activeAcademicYear && gradingRule?.configured ? (
-                <HeaderButton
-                  icon={Plus}
-                  onClick={() => {
-                    setEditingAssessment(null)
-                    setModalOpen(true)
-                  }}
-                >
+                <HeaderButton icon={Plus} onClick={() => setModal({ open: true, row: null })}>
                   Buat Asesmen
                 </HeaderButton>
               ) : isAdmin && gradingRule?.configured ? (
@@ -406,10 +401,7 @@ export function GradesView({
                 ) : isTeacher ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingAssessment(null)
-                      setModalOpen(true)
-                    }}
+                    onClick={() => setModal({ open: true, row: null })}
                     className="btn btn-primary btn-sm min-h-10 gap-1.5"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
@@ -612,12 +604,9 @@ export function GradesView({
 
       {isTeacher && data?.gradingRule.configured ? (
         <AssessmentFormModal
-          open={modalOpen}
-          onClose={() => {
-            setModalOpen(false)
-            setEditingAssessment(null)
-          }}
-          editingAssessment={editingAssessment}
+          open={modal.open}
+          onClose={() => setModal({ open: false, row: null })}
+          editingAssessment={modal.row}
           defaultAssignmentId={searchState.subjectAssignmentId}
           assignments={data.assignments}
           categories={data.categories}

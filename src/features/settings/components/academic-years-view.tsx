@@ -36,18 +36,18 @@ export function AcademicYearsView({
   const activateMutation = useActivateAcademicYearMutation()
   const deleteMutation = useDeleteAcademicYearMutation()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<AcademicYearDto | null>(null)
+  const [modal, setModal] = useState<{
+    open: boolean
+    row: AcademicYearDto | null
+  }>({ open: false, row: null })
   const [busyRowId, setBusyRowId] = useState<string | null>(null)
 
   const handleOpenCreate = () => {
-    setEditingItem(null)
-    setModalOpen(true)
+    setModal({ open: true, row: null })
   }
 
   const handleOpenEdit = useCallback((item: AcademicYearDto) => {
-    setEditingItem(item)
-    setModalOpen(true)
+    setModal({ open: true, row: item })
   }, [])
 
   const handleActivate = useCallback(
@@ -142,12 +142,9 @@ export function AcademicYearsView({
       />
 
       <AcademicYearModal
-        open={modalOpen}
-        initialData={editingItem}
-        onClose={() => {
-          setModalOpen(false)
-          setEditingItem(null)
-        }}
+        open={modal.open}
+        initialData={modal.row}
+        onClose={() => setModal({ open: false, row: null })}
       />
     </div>
   )

@@ -41,8 +41,10 @@ export function SubjectAssignmentsView({
   const { data: options } = useMasterDataOptionsQuery()
   const deleteMutation = useDeleteSubjectAssignmentMutation()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SubjectAssignmentDto | null>(null)
+  const [modal, setModal] = useState<{
+    open: boolean
+    row: SubjectAssignmentDto | null
+  }>({ open: false, row: null })
   const [busyRowId, setBusyRowId] = useState<string | null>(null)
 
   const activeAcademicYear = data?.activeAcademicYear ?? options?.activeAcademicYear ?? null
@@ -51,13 +53,11 @@ export function SubjectAssignmentsView({
   const subjects = options?.subjects ?? []
 
   const handleOpenCreate = () => {
-    setEditingItem(null)
-    setModalOpen(true)
+    setModal({ open: true, row: null })
   }
 
   const handleOpenEdit = useCallback((item: SubjectAssignmentDto) => {
-    setEditingItem(item)
-    setModalOpen(true)
+    setModal({ open: true, row: item })
   }, [])
 
   const handleDelete = useCallback(
@@ -237,16 +237,13 @@ export function SubjectAssignmentsView({
 
       {canEdit ? (
         <SubjectAssignmentModal
-          open={modalOpen}
-          initialData={editingItem}
+          open={modal.open}
+          initialData={modal.row}
           activeAcademicYear={activeAcademicYear}
           teachers={teachers}
           activeClasses={activeClasses}
           subjects={subjects}
-          onClose={() => {
-            setModalOpen(false)
-            setEditingItem(null)
-          }}
+          onClose={() => setModal({ open: false, row: null })}
         />
       ) : null}
     </div>

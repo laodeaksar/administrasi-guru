@@ -46,8 +46,10 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
   const createAccountMutation = useCreateStudentAccountMutation()
   const regeneratePasswordMutation = useRegenerateStudentPasswordMutation()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<StudentDto | null>(null)
+  const [modal, setModal] = useState<{
+    open: boolean
+    row: StudentDto | null
+  }>({ open: false, row: null })
   const [busyRowId, setBusyRowId] = useState<string | null>(null)
   const [passwordModalState, setPasswordModalState] = useState<{
     result: GeneratedUserPasswordResult | null
@@ -58,13 +60,11 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
   const activeClasses = options?.activeClasses ?? []
 
   const handleOpenCreate = () => {
-    setEditingItem(null)
-    setModalOpen(true)
+    setModal({ open: true, row: null })
   }
 
   const handleOpenEdit = useCallback((item: StudentDto) => {
-    setEditingItem(item)
-    setModalOpen(true)
+    setModal({ open: true, row: item })
   }, [])
 
   const handleCreateAccount = useCallback(
@@ -279,14 +279,11 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
       {canEdit ? (
         <>
           <StudentModal
-            open={modalOpen}
-            initialData={editingItem}
+            open={modal.open}
+            initialData={modal.row}
             activeAcademicYear={activeAcademicYear}
             activeClasses={activeClasses}
-            onClose={() => {
-              setModalOpen(false)
-              setEditingItem(null)
-            }}
+            onClose={() => setModal({ open: false, row: null })}
           />
 
           <GeneratedPasswordModal

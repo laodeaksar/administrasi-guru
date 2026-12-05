@@ -34,18 +34,18 @@ export function SubjectsView({ role, searchState, onSearchStateChange }: Subject
   const { data, isLoading } = useSubjectsQuery(searchState)
   const deleteMutation = useDeleteSubjectMutation()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SubjectDto | null>(null)
+  const [modal, setModal] = useState<{
+    open: boolean
+    row: SubjectDto | null
+  }>({ open: false, row: null })
   const [busyRowId, setBusyRowId] = useState<string | null>(null)
 
   const handleOpenCreate = () => {
-    setEditingItem(null)
-    setModalOpen(true)
+    setModal({ open: true, row: null })
   }
 
   const handleOpenEdit = useCallback((item: SubjectDto) => {
-    setEditingItem(item)
-    setModalOpen(true)
+    setModal({ open: true, row: item })
   }, [])
 
   const handleDelete = useCallback(
@@ -132,12 +132,9 @@ export function SubjectsView({ role, searchState, onSearchStateChange }: Subject
 
       {canEdit ? (
         <SubjectModal
-          open={modalOpen}
-          initialData={editingItem}
-          onClose={() => {
-            setModalOpen(false)
-            setEditingItem(null)
-          }}
+          open={modal.open}
+          initialData={modal.row}
+          onClose={() => setModal({ open: false, row: null })}
         />
       ) : null}
     </div>

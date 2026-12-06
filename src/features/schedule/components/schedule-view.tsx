@@ -80,9 +80,8 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
         toast.success(result.message, 'Terhapus')
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal menghapus jadwal mengajar.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [confirm, deleteMutation, toast],
   )

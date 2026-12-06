@@ -77,9 +77,8 @@ export function SubjectAssignmentsView({
         toast.success(result.message, 'Terhapus')
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal menghapus penugasan mengajar.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [confirm, deleteMutation, toast],
   )

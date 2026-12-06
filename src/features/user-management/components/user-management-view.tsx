@@ -76,9 +76,8 @@ export function UserManagementView({
         setPasswordModalState({ result, mode: 'regenerated' })
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal meng-generate ulang kata sandi.'), 'Gagal')
-      } finally {
-        setBusyUserId(null)
       }
+      setBusyUserId(null)
     },
     [confirm, regenerateMutation, toast],
   )

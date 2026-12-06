@@ -66,9 +66,8 @@ export function SubjectsView({ role, searchState, onSearchStateChange }: Subject
         toast.success(result.message, 'Terhapus')
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal menghapus mata pelajaran.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [confirm, deleteMutation, toast],
   )

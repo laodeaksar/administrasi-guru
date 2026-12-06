@@ -58,9 +58,8 @@ export function AcademicYearsView({
         toast.success(result.message, 'Tahun Ajaran Aktif')
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal mengaktifkan tahun ajaran.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [activateMutation, toast],
   )
@@ -84,9 +83,8 @@ export function AcademicYearsView({
         toast.success(result.message, 'Terhapus')
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal menghapus tahun ajaran.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [confirm, deleteMutation, toast],
   )

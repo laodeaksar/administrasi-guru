@@ -28,9 +28,8 @@ export function ExportButtons({ onExport, disabled = false }: ExportButtonsProps
         getErrorMessage(error, 'Laporan gagal diekspor. Pastikan pengaturan dan hak akses sudah sesuai.'),
         'Gagal Ekspor',
       )
-    } finally {
-      setActiveFormat(null)
     }
+    setActiveFormat(null)
   }
 
   return (

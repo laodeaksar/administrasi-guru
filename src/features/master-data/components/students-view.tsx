@@ -85,9 +85,8 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
         setPasswordModalState({ result, mode: 'created' })
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal membuat akun siswa.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [confirm, createAccountMutation, toast],
   )
@@ -111,9 +110,8 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
         setPasswordModalState({ result, mode: 'regenerated' })
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal meng-generate ulang kata sandi.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [confirm, regeneratePasswordMutation, toast],
   )
@@ -137,9 +135,8 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
         toast.success(result.message, 'Terhapus')
       } catch (err) {
         toast.error(getErrorMessage(err, 'Gagal menghapus data siswa.'), 'Gagal')
-      } finally {
-        setBusyRowId(null)
       }
+      setBusyRowId(null)
     },
     [confirm, deleteMutation, toast],
   )

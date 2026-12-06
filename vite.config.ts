@@ -5,9 +5,19 @@ import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
-// Konfigurasi Vite dengan TanStack Start, Nitro, Tailwind CSS v4, dan React
+// Konfigurasi Vite dengan TanStack Start, Nitro, Tailwind CSS v4, dan React (Oxc React Compiler)
 export default defineConfig({
-  plugins: [tailwindcss(), tanstackStart(), nitro(), react()],
+  plugins: [
+    tailwindcss(),
+    tanstackStart(),
+    nitro(),
+    react({
+      compiler: {
+        compilationMode: 'infer',
+        reportDiagnostics: true,
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

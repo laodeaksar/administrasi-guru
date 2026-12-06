@@ -1,8 +1,9 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { getAuth, getAuthUserById } from '@/server/auth'
-import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
+import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import { users } from '@/server/db/schema'
+import { inspectSeedAdminEnv } from '@/server/db/seed-service'
 import type { AuthUser } from '@/shared/types/auth'
 
 const INVALID_CREDENTIALS_MESSAGE = 'Email/NISN atau kata sandi salah'
@@ -20,6 +21,18 @@ function extractSetCookies(response: Response): string[] {
   return singleCookie ? [singleCookie] : []
 }
 
+async function readSafeErrorCode(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.clone().json()) as { code?: unknown } | null
+    if (body && typeof body.code === 'string' && body.code.trim()) {
+      return body.code.trim()
+    }
+  } catch {
+    // Abaikan bila body bukan JSON
+  }
+  return undefined
+}
+
 export interface SignInResult {
   ok: true
   user: AuthUser
@@ -28,7 +41,7 @@ export interface SignInResult {
 
 export interface AuthServiceError {
   ok: false
-  status: 400 | 401 | 503
+  status: 400 | 401 | 403 | 500 | 503
   code: string
   message: string
 }
@@ -44,7 +57,8 @@ export async function signInWithIdentifier(params: {
       ok: false,
       status: 503,
       code: 'DATABASE_NOT_CONFIGURED',
-      message: 'Koneksi database belum diatur. Silakan lengkapi DATABASE_URL di pengaturan lingkungan.',
+      message:
+        'Koneksi database belum diatur. Silakan lengkapi DATABASE_URL di pengaturan lingkungan.',
     }
   }
 
@@ -57,7 +71,54 @@ export async function signInWithIdentifier(params: {
 
   if (trimmedIdentifier.includes('@')) {
     // Pengenal berupa alamat email (staf: Admin, Kepala Sekolah, Guru)
-    resolvedEmail = trimmedIdentifier.toLowerCase()
+    const normalizedEmail = trimmedIdentifier.toLowerCase()
+    const emailMatches = await db
+      .select({
+        id: users.id,
+        email: users.email,
+      })
+      .from(users)
+      .where(sql`lower(${users.email}) = ${normalizedEmail}`)
+      .limit(1)
+
+    if (emailMatches[0]) {
+      // Pastikan email di tabel users ternormalisasi ke huruf kecil agar pencarian Better Auth konsisten
+      if (emailMatches[0].email !== normalizedEmail) {
+        await db
+          .update(users)
+          .set({ email: normalizedEmail, updatedAt: new Date() })
+          .where(eq(users.id, emailMatches[0].id))
+      }
+      resolvedEmail = normalizedEmail
+      expectedUserId = emailMatches[0].id
+    } else {
+      // Periksa apakah database belum memiliki satu pun akun Admin agar pesan lebih jelas pada deployment baru
+      const adminExists = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.role, 'admin'))
+        .limit(1)
+
+      if (!adminExists[0]) {
+        const seedDiag = inspectSeedAdminEnv()
+        console.warn('[Auth] Upaya masuk ditolak karena belum ada akun Admin di database.', {
+          seedEnvConfigured: seedDiag.configured,
+          seedEnvValid: seedDiag.valid,
+        })
+        return {
+          ok: false,
+          status: 503,
+          code: 'ADMIN_NOT_SEEDED',
+          message: !seedDiag.configured
+            ? 'Akun Admin awal belum tersedia. Lengkapi SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD di pengaturan lingkungan server lalu muat ulang.'
+            : !seedDiag.valid
+              ? 'Akun Admin awal belum terbentuk karena SEED_ADMIN_EMAIL atau SEED_ADMIN_PASSWORD belum memenuhi 5 syarat keamanan kata sandi. Periksa /api/kesehatan.'
+              : 'Akun Admin awal belum tersedia di database. Periksa /api/kesehatan untuk status koneksi dan seed.',
+        }
+      }
+
+      resolvedEmail = normalizedEmail
+    }
   } else {
     // Pengenal berupa NISN (Siswa): cari email internal yang terhubung ke NISN tersebut
     const studentMatches = await db
@@ -93,16 +154,56 @@ export async function signInWithIdentifier(params: {
       headers: params.headers,
       asResponse: true,
     })
-  } catch {
+  } catch (error) {
+    console.error('[Auth] Pengecualian saat memproses masuk Better Auth:', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    })
     return {
       ok: false,
-      status: 401,
-      code: 'INVALID_CREDENTIALS',
-      message: INVALID_CREDENTIALS_MESSAGE,
+      status: 500,
+      code: 'AUTH_INTERNAL_ERROR',
+      message:
+        'Terjadi kendala pada layanan autentikasi server. Periksa log server dan koneksi database.',
     }
   }
 
   if (!signInResponse.ok) {
+    const errorCode = await readSafeErrorCode(signInResponse)
+    if (signInResponse.status === 403) {
+      console.error('[Auth] Permintaan masuk ditolak oleh validasi Origin/CSRF Better Auth:', {
+        status: signInResponse.status,
+        code: errorCode ?? 'FORBIDDEN',
+      })
+      return {
+        ok: false,
+        status: 403,
+        code: 'ORIGIN_NOT_ALLOWED',
+        message:
+          'Permintaan masuk ditolak karena konfigurasi alamat domain (BETTER_AUTH_URL) belum sesuai. Periksa pengaturan domain server.',
+      }
+    }
+
+    if (signInResponse.status >= 500) {
+      console.error('[Auth] Kesalahan internal Better Auth saat masuk:', {
+        status: signInResponse.status,
+        code: errorCode ?? 'INTERNAL_ERROR',
+      })
+      return {
+        ok: false,
+        status: 500,
+        code: 'AUTH_INTERNAL_ERROR',
+        message:
+          'Terjadi kendala pada layanan autentikasi server. Periksa log server dan koneksi database.',
+      }
+    }
+
+    // Catat kode non-sensitif (tanpa kredensial) untuk memudahkan pelacakan di Vercel Function Logs
+    console.info('[Auth] Gagal masuk karena kredensial tidak cocok:', {
+      status: signInResponse.status,
+      code: errorCode ?? 'INVALID_CREDENTIALS',
+    })
+
     return {
       ok: false,
       status: 401,

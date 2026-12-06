@@ -59,6 +59,7 @@ function AppLayoutRoute() {
       user={session.user}
       onLogout={() => void handleLogout()}
       isLoggingOut={logoutMutation.isPending}
+      adminResetFlagActive={session.adminResetFlagActive}
     >
       <Outlet />
     </AppShell>

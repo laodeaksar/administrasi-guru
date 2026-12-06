@@ -4,18 +4,24 @@ import { eq, sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import { users } from '@/server/db/schema'
-import { seedInitialAdmin } from '@/server/db/seed-service'
+import {
+  clearAdminForceResetMarker,
+  getAdminForceResetTrigger,
+  inspectSeedAdminEnv,
+  seedInitialAdmin,
+} from '@/server/db/seed-service'
 
 let bootstrapPromise: Promise<void> | null = null
-let bootstrapCompleted = false
+let migrationsCompleted = false
+let seedSyncCompleted = false
 
-// Menjalankan migrasi Drizzle dan seed Admin pertama sekali saja per proses server (idempoten)
+// Menjalankan migrasi Drizzle sekali per proses dan sinkronisasi/seed/reset Admin secara idempoten
 export async function ensureDatabaseBootstrapped(): Promise<void> {
   if (!isDatabaseConfigured()) {
     return
   }
 
-  if (bootstrapCompleted) {
+  if (migrationsCompleted && seedSyncCompleted) {
     return
   }
 
@@ -30,25 +36,28 @@ export async function ensureDatabaseBootstrapped(): Promise<void> {
 
 async function runBootstrap(): Promise<void> {
   const db = getDb()
-  const migrationsFolder = path.resolve(process.cwd(), 'drizzle')
 
-  // Jalankan migrasi Drizzle yang belum diterapkan ke database pengembangan
-  if (existsSync(migrationsFolder)) {
-    await migrate(db, { migrationsFolder })
-    console.info('[Kasiaar] Pemeriksaan dan migrasi database selesai.')
+  if (!migrationsCompleted) {
+    const migrationsFolder = path.resolve(process.cwd(), 'drizzle')
+    // Jalankan migrasi Drizzle yang belum diterapkan bila folder migrasi tersedia di runtime
+    if (existsSync(migrationsFolder)) {
+      await migrate(db, { migrationsFolder })
+      console.info('[Kasiaar] Pemeriksaan dan migrasi database selesai.')
+    }
+    migrationsCompleted = true
   }
 
-  // Jalankan seed akun Admin pertama jika belum ada akun admin dan variabel lingkungan sudah terisi
-  const existingAdmin = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.role, 'admin'))
-    .limit(1)
-
-  if (!existingAdmin[0] && process.env.SEED_ADMIN_EMAIL?.trim() && process.env.SEED_ADMIN_PASSWORD) {
-    const result = await seedInitialAdmin()
+  const resetTrigger = getAdminForceResetTrigger()
+  if (resetTrigger) {
+    const result = await seedInitialAdmin({ forceReset: true, resetTrigger })
     if (result.ok) {
       console.info(`[Seed] ${result.message}`)
+      if (result.resetApplied) {
+        console.warn(
+          '[Seed] PERINGATAN: SEED_ADMIN_FORCE_RESET sedang aktif. Hapus variabel ini dari pengaturan deployment setelah Admin berhasil masuk.',
+        )
+      }
+      seedSyncCompleted = true
     } else {
       console.error(`[Seed] ${result.message}`)
       if (result.issues) {
@@ -57,9 +66,41 @@ async function runBootstrap(): Promise<void> {
         }
       }
     }
+    return
   }
 
-  bootstrapCompleted = true
+  // Bersihkan penanda reset sekali jalan bila SEED_ADMIN_FORCE_RESET sudah dicabut
+  await clearAdminForceResetMarker().catch(() => {
+    // Abaikan bila tabel belum siap atau penanda tidak ada
+  })
+
+  // Jalankan seed akun Admin pertama jika belum ada akun admin dan variabel lingkungan sudah terisi
+  const existingAdmin = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.role, 'admin'))
+    .limit(1)
+
+  if (existingAdmin[0]) {
+    seedSyncCompleted = true
+    return
+  }
+
+  if (process.env.SEED_ADMIN_EMAIL?.trim() || process.env.SEED_ADMIN_PASSWORD) {
+    const result = await seedInitialAdmin()
+    if (result.ok) {
+      console.info(`[Seed] ${result.message}`)
+      seedSyncCompleted = true
+    } else {
+      // Jangan kunci seedSyncCompleted agar perbaikan env atau diagnosa tetap terdeteksi
+      console.error(`[Seed] ${result.message}`)
+      if (result.issues) {
+        for (const issue of result.issues) {
+          console.error(`  - ${issue}`)
+        }
+      }
+    }
+  }
 }
 
 export interface DatabaseHealthStatus {
@@ -68,12 +109,20 @@ export interface DatabaseHealthStatus {
   databaseConnected: boolean
   tablesReady: boolean
   adminSeeded: boolean
+  authSecretConfigured: boolean
+  seedEnvConfigured: boolean
+  seedEnvValid: boolean
+  seedIssues?: string[]
+  adminResetFlagActive: boolean
   errorMessage?: string
 }
 
-// Mengecek kesiapan database tanpa membocorkan informasi sensitif
+// Mengecek kesiapan database & seed Admin tanpa membocorkan informasi sensitif
 export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
   const configured = isDatabaseConfigured()
+  const authSecretConfigured = Boolean(process.env.BETTER_AUTH_SECRET?.trim())
+  const seedDiag = inspectSeedAdminEnv()
+
   if (!configured) {
     return {
       ok: false,
@@ -81,6 +130,11 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
       databaseConnected: false,
       tablesReady: false,
       adminSeeded: false,
+      authSecretConfigured,
+      seedEnvConfigured: seedDiag.configured,
+      seedEnvValid: seedDiag.valid,
+      ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
+      adminResetFlagActive: seedDiag.adminResetFlagActive,
       errorMessage: 'DATABASE_URL belum diatur.',
     }
   }
@@ -101,6 +155,11 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
       databaseConnected: true,
       tablesReady: true,
       adminSeeded: adminRows.length > 0,
+      authSecretConfigured,
+      seedEnvConfigured: seedDiag.configured,
+      seedEnvValid: seedDiag.valid,
+      ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
+      adminResetFlagActive: seedDiag.adminResetFlagActive,
     }
   } catch (error) {
     return {
@@ -109,6 +168,11 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
       databaseConnected: false,
       tablesReady: false,
       adminSeeded: false,
+      authSecretConfigured,
+      seedEnvConfigured: seedDiag.configured,
+      seedEnvValid: seedDiag.valid,
+      ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
+      adminResetFlagActive: seedDiag.adminResetFlagActive,
       errorMessage: error instanceof Error ? error.message : 'Gagal terhubung ke database.',
     }
   }

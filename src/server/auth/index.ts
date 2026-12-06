@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { and, eq } from 'drizzle-orm'
-import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
+import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import {
   academicYears,
   accounts,
@@ -12,12 +12,18 @@ import {
   users,
   verifications,
 } from '@/server/db/schema'
+import { isAdminForceResetEnabled } from '@/server/db/seed-service'
 import type { UserRole } from '@/shared/constants/roles'
 import { PASSWORD_MIN_LENGTH } from '@/shared/schemas/password'
 import type { AuthSession, AuthUser } from '@/shared/types/auth'
 
 // Fallback kunci sesi di memori jika BETTER_AUTH_SECRET belum disetel (hanya agar server bisa menyala di pengembangan)
 let ephemeralDevSecret: string | null = null
+let warnedLoopbackOnVercel = false
+
+export function isAuthSecretConfigured(): boolean {
+  return Boolean(process.env.BETTER_AUTH_SECRET?.trim())
+}
 
 function resolveAuthSecret(): string {
   const envSecret = process.env.BETTER_AUTH_SECRET?.trim()
@@ -27,7 +33,7 @@ function resolveAuthSecret(): string {
   if (!ephemeralDevSecret) {
     ephemeralDevSecret = randomBytes(32).toString('hex')
     console.warn(
-      '[Kasiaar] BETTER_AUTH_SECRET belum diatur di lingkungan. Memakai kunci sementara di memori.',
+      '[Kasiaar] BETTER_AUTH_SECRET belum diatur di lingkungan. Memakai kunci sementara di memori (sesi tidak bertahan antar cold start serverless).',
     )
   }
   return ephemeralDevSecret
@@ -49,58 +55,151 @@ function parseValidHttpUrl(raw?: string): string | undefined {
   return undefined
 }
 
-function resolveVercelUrl(): string | undefined {
-  const vercelHost = process.env.VERCEL_URL?.trim()
-  if (!vercelHost) return undefined
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    const hostname = new URL(origin).hostname.toLowerCase()
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1'
+  } catch {
+    return false
+  }
+}
+
+function isVercelRuntime(): boolean {
+  return Boolean(
+    process.env.VERCEL === '1' ||
+      process.env.VERCEL_ENV ||
+      process.env.VERCEL_URL ||
+      process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  )
+}
+
+function normalizeHostToHttpsOrigin(rawHost?: string): string | undefined {
+  const host = rawHost?.trim()
+  if (!host) return undefined
   const candidate =
-    vercelHost.startsWith('http://') || vercelHost.startsWith('https://')
-      ? vercelHost
-      : `https://${vercelHost}`
+    host.startsWith('http://') || host.startsWith('https://') ? host : `https://${host}`
   return parseValidHttpUrl(candidate)
 }
 
+// Mengumpulkan seluruh domain Vercel (domain produksi, branch, dan deployment)
+function resolveVercelOrigins(): string[] {
+  const origins = new Set<string>()
+  for (const rawHost of [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_URL,
+  ]) {
+    const normalized = normalizeHostToHttpsOrigin(rawHost)
+    if (normalized) {
+      origins.add(normalized)
+    }
+  }
+  return Array.from(origins)
+}
+
 export function resolveBaseUrl(): string {
-  return (
-    parseValidHttpUrl(process.env.BETTER_AUTH_URL) ||
-    parseValidHttpUrl(process.env.APP_URL) ||
-    resolveVercelUrl() ||
-    'http://localhost:3000'
-  )
+  const authUrl = parseValidHttpUrl(process.env.BETTER_AUTH_URL)
+  const appUrl = parseValidHttpUrl(process.env.APP_URL)
+  const vercelOrigins = resolveVercelOrigins()
+  const onVercel = isVercelRuntime()
+
+  // Di Vercel produksi/preview, abaikan BETTER_AUTH_URL yang masih berupa localhost agar cookie & origin tidak rusak
+  if (onVercel && authUrl && isLoopbackOrigin(authUrl)) {
+    if (!warnedLoopbackOnVercel) {
+      warnedLoopbackOnVercel = true
+      console.warn(
+        '[Kasiaar] BETTER_AUTH_URL masih menunjuk ke localhost di lingkungan Vercel. Menggunakan domain HTTPS Vercel secara otomatis.',
+      )
+    }
+  } else if (authUrl) {
+    return authUrl
+  }
+
+  if (appUrl && (!onVercel || !isLoopbackOrigin(appUrl))) {
+    return appUrl
+  }
+
+  if (vercelOrigins[0]) {
+    return vercelOrigins[0]
+  }
+
+  return authUrl || appUrl || 'http://localhost:3000'
+}
+
+function extractRequestOriginFromHeaders(headers: Headers): string | undefined {
+  const rawHost = (headers.get('x-forwarded-host') || headers.get('host') || '')
+    .split(',')[0]
+    ?.trim()
+  if (!rawHost || !SAFE_HOST_REGEX.test(rawHost)) {
+    return undefined
+  }
+  const rawProto = (headers.get('x-forwarded-proto') || (isVercelRuntime() ? 'https' : 'http'))
+    .split(',')[0]
+    ?.trim()
+    .toLowerCase()
+  const safeProto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https'
+  return `${safeProto}://${rawHost}`
 }
 
 export function buildTrustedOrigins(request?: Request): string[] {
   const origins = new Set<string>(['http://localhost:3000', 'http://127.0.0.1:3000'])
 
-  for (const rawUrl of [process.env.BETTER_AUTH_URL, process.env.APP_URL, resolveVercelUrl()]) {
-    if (!rawUrl?.trim()) continue
-    try {
-      origins.add(new URL(rawUrl.trim()).origin)
-    } catch {
-      // Abaikan URL lingkungan yang tidak valid
+  for (const candidate of [
+    parseValidHttpUrl(process.env.BETTER_AUTH_URL),
+    parseValidHttpUrl(process.env.APP_URL),
+    ...resolveVercelOrigins(),
+  ]) {
+    if (candidate) {
+      origins.add(candidate)
     }
   }
 
   // Izinkan origin yang cocok dengan host reverse proxy (Vercel / Cloud Run) setelah validasi ketat
   if (request) {
-    const rawHost = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
-      .split(',')[0]
-      ?.trim()
-    const rawProto = (request.headers.get('x-forwarded-proto') || 'https')
-      .split(',')[0]
-      ?.trim()
-      .toLowerCase()
-    const safeProto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https'
-    if (rawHost && SAFE_HOST_REGEX.test(rawHost)) {
-      origins.add(`${safeProto}://${rawHost}`)
+    const requestOrigin = extractRequestOriginFromHeaders(request.headers)
+    if (requestOrigin) {
+      origins.add(requestOrigin)
     }
   }
 
   return Array.from(origins)
 }
 
+// Memverifikasi header Origin pada rute mutasi berbasis cookie terhadap Host / X-Forwarded-Host dan trustedOrigins
+export function isRequestOriginTrusted(headers: Headers): boolean {
+  const originHeader = headers.get('origin')?.trim()
+  if (!originHeader) {
+    return true
+  }
+
+  const parsedOrigin = parseValidHttpUrl(originHeader)
+  if (!parsedOrigin) {
+    return false
+  }
+
+  const requestHostOrigin = extractRequestOriginFromHeaders(headers)
+  if (requestHostOrigin) {
+    if (parsedOrigin === requestHostOrigin) {
+      return true
+    }
+    // Izinkan kecocokan host yang sama jika reverse proxy meneruskan proto berbeda secara internal
+    try {
+      const originHost = new URL(parsedOrigin).host.toLowerCase()
+      const targetHost = new URL(requestHostOrigin).host.toLowerCase()
+      if (originHost === targetHost) {
+        return true
+      }
+    } catch {
+      // Lanjut cek daftar trustedOrigins
+    }
+  }
+
+  return buildTrustedOrigins().includes(parsedOrigin)
+}
+
 function createAuthInstance() {
   const baseURL = resolveBaseUrl()
-  const isSecureContext = baseURL.startsWith('https://')
+  const isSecureContext = baseURL.startsWith('https://') || isVercelRuntime()
 
   return betterAuth({
     secret: resolveAuthSecret(),
@@ -266,6 +365,7 @@ export async function getServerSessionFromHeaders(headers: Headers): Promise<Aut
           ? rawSession.session.expiresAt.toISOString()
           : String(rawSession.session.expiresAt),
       user,
+      adminResetFlagActive: user.role === 'admin' ? isAdminForceResetEnabled() : false,
     }
   } catch (error) {
     console.error('[Kasiaar] Gagal membaca sesi autentikasi:', error instanceof Error ? error.message : 'Unknown error')

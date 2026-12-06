@@ -1,6 +1,6 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
-import { getServerSessionFromHeaders } from '@/server/auth'
+import { getServerSessionFromHeaders, isRequestOriginTrusted } from '@/server/auth'
 import {
   type AuthMiddlewareEnv,
   requireAuth,
@@ -12,7 +12,9 @@ import { USER_ROLES } from '@/shared/constants/roles'
 import { changePasswordSchema, loginSchema } from '@/shared/schemas/auth'
 
 // Mengubah error validasi Zod menjadi format respons JSON seragam untuk form di layar
-function formatZodValidationResponse(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>) {
+function formatZodValidationResponse(
+  issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>,
+) {
   const fieldErrors: Record<string, string[]> = {}
   for (const issue of issues) {
     const fieldName = issue.path.map(String).join('.') || '_form'
@@ -30,6 +32,25 @@ function formatZodValidationResponse(issues: ReadonlyArray<{ path: PropertyKey[]
 }
 
 export const authRoutes = new Hono<AuthMiddlewareEnv>()
+
+// Validasi Origin pada seluruh rute mutasi autentikasi berbasis cookie terhadap Host / X-Forwarded-Host dan trustedOrigins
+authRoutes.use('*', async (c, next) => {
+  const method = c.req.method.toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    if (!isRequestOriginTrusted(c.req.raw.headers)) {
+      console.warn('[Auth] Permintaan mutasi autentikasi ditolak karena Origin tidak cocok.')
+      return c.json(
+        {
+          code: 'ORIGIN_NOT_ALLOWED',
+          message:
+            'Permintaan ditolak karena asal domain tidak dikenali. Periksa konfigurasi BETTER_AUTH_URL server.',
+        },
+        403,
+      )
+    }
+  }
+  await next()
+})
 
 // Membaca sesi aktif saat ini (mengembalikan session: null jika belum login)
 authRoutes.get('/sesi', async (c) => {

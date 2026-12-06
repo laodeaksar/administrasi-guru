@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import type { AdminDashboardDataDto } from '@/shared/types/dashboard'
 import type { ActiveAcademicYearSummary } from '@/shared/types/master-data'
 
@@ -168,14 +169,15 @@ export function AdminDashboard({ data, activeAcademicYear }: AdminDashboardProps
                     )}
                   </div>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  trailingIcon={ArrowRight}
                   onClick={() => void navigate({ to: item.to })}
-                  className="btn btn-ghost btn-xs min-h-8 shrink-0 gap-1 text-primary"
+                  className="text-primary"
                 >
-                  <span>{item.configured ? 'Ubah' : 'Atur'}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                  {item.configured ? 'Ubah' : 'Atur'}
+                </Button>
               </li>
             ))}
           </ul>

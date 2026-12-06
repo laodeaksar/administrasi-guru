@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { Button } from './button'
 
 const emptySubscribe = () => () => {}
 
@@ -378,14 +379,15 @@ function ModalDialogContent({
               </div>
 
               {!hideCloseButton ? (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  shape="square"
+                  icon={X}
                   onClick={onClose}
-                  className="btn btn-ghost btn-sm btn-square shrink-0 text-base-content/70 hover:text-base-content"
+                  className="text-base-content/70 hover:text-base-content"
                   aria-label="Tutup dialog"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
+                />
               ) : null}
             </div>
           ) : null}

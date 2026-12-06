@@ -15,6 +15,7 @@ import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { NumberField, SubmitButton, TextareaField } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -148,14 +149,14 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
           title="Gagal memuat data penugasan"
           description={getErrorMessage(optionsQuery.error, 'Data penugasan mengajar belum dapat diambil.')}
           action={
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
               onClick={() => void optionsQuery.refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Muat Ulang</span>
-            </button>
+              Coba Muat Ulang
+            </Button>
           }
         />
       ) : !activeAcademicYear ? (
@@ -276,14 +277,14 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
                 'Data kelas dan siswa belum dapat dimuat.',
               )}
               action={
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={RefreshCw}
                   onClick={() => void preparationQuery.refetch()}
-                  className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
                 >
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  <span>Coba Lagi</span>
-                </button>
+                  Coba Lagi
+                </Button>
               }
             />
           ) : (
@@ -553,14 +554,9 @@ function JournalEntryFormContent({
             </div>
 
             {attendances.length > 0 ? (
-              <button
-                type="button"
-                onClick={markAllPresent}
-                className="btn btn-outline btn-xs min-h-8 gap-1 border-base-300 text-base-content"
-              >
-                <CheckCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-                <span>Semua Hadir</span>
-              </button>
+              <Button variant="outline" size="xs" icon={CheckCheck} onClick={markAllPresent}>
+                Semua Hadir
+              </Button>
             ) : null}
           </div>
         </div>
@@ -636,14 +632,13 @@ function JournalEntryFormContent({
 
       {/* Tombol aksi simpan & batal */}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={() => void navigate({ href: backTarget })}
           disabled={saveMutation.isPending}
-          className="btn btn-outline min-h-11 border-base-300 text-base-content sm:min-h-10"
         >
           Batal
-        </button>
+        </Button>
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (

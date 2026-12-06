@@ -11,6 +11,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { TeacherDashboardDataDto } from '@/shared/types/dashboard'
@@ -110,14 +111,15 @@ export function TeacherDashboard({
               <h2 className="text-base font-semibold text-base-content">Jadwal Mengajar Hari Ini</h2>
               <p className="mt-0.5 text-sm text-base-content/70">{todayFormatted}</p>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
+              trailingIcon={ArrowRight}
               onClick={() => void navigate({ to: '/jadwal-mengajar' })}
-              className="btn btn-ghost btn-xs min-h-8 gap-1 text-primary"
+              className="text-primary"
             >
-              <span>Lihat Semua</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+              Lihat Semua
+            </Button>
           </div>
 
           {data.todaySchedules.length === 0 ? (
@@ -126,13 +128,13 @@ export function TeacherDashboard({
               title="Tidak ada jadwal mengajar hari ini"
               description="Anda tidak memiliki sesi terjadwal pada hari ini. Anda tetap bisa melihat jadwal mingguan atau mencatat jurnal secara manual."
               action={
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => void navigate({ to: '/jadwal-mengajar' })}
-                  className="btn btn-outline btn-sm min-h-10 border-base-300 text-base-content"
                 >
                   Lihat Jadwal Mingguan
-                </button>
+                </Button>
               }
             />
           ) : (
@@ -167,8 +169,10 @@ export function TeacherDashboard({
                     <p className="text-xs text-base-content/60">Kode {slot.subjectCode}</p>
                   </div>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant={slot.journalFilledToday ? 'outline' : 'primary'}
+                    size="xs"
+                    icon={slot.journalFilledToday ? Pencil : Plus}
                     onClick={() =>
                       void navigate({
                         to: '/jurnal-mengajar/catat',
@@ -180,24 +184,10 @@ export function TeacherDashboard({
                         },
                       })
                     }
-                    className={
-                      slot.journalFilledToday
-                        ? 'btn btn-outline btn-xs min-h-9 shrink-0 gap-1.5 border-base-300 text-base-content'
-                        : 'btn btn-primary btn-xs min-h-9 shrink-0 gap-1.5'
-                    }
+                    className="min-h-9! gap-1.5"
                   >
-                    {slot.journalFilledToday ? (
-                      <>
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Ubah Jurnal</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Catat Jurnal</span>
-                      </>
-                    )}
-                  </button>
+                    {slot.journalFilledToday ? 'Ubah Jurnal' : 'Catat Jurnal'}
+                  </Button>
                 </li>
               ))}
             </ul>

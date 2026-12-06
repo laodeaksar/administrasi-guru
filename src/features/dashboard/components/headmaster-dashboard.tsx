@@ -8,6 +8,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useMemo } from 'react'
+import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { Tabs } from '@/components/ui/tabs'
 import { createHeadmasterCompletenessColumns } from '@/features/dashboard/columns/headmaster-columns'
@@ -207,8 +208,10 @@ export function HeadmasterDashboard({
               </select>
 
               {searchState.status !== 'all' ? (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={RotateCcw}
                   onClick={() =>
                     onSearchStateChange({
                       ...searchState,
@@ -216,11 +219,10 @@ export function HeadmasterDashboard({
                       page: 1,
                     })
                   }
-                  className="btn btn-ghost btn-sm min-h-9 gap-1.5 text-base-content/70"
+                  className="min-h-9! text-base-content/70"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Reset Filter</span>
-                </button>
+                  Reset Filter
+                </Button>
               ) : null}
             </div>
           }

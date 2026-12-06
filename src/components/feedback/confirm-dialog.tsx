@@ -1,5 +1,6 @@
 import { AlertTriangle, Info, Trash2, type LucideIcon } from 'lucide-react'
 import { createContext, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { Button, type ButtonVariant } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import type { ConfirmVariant } from '@/shared/types/common'
 
@@ -20,7 +21,7 @@ export const ConfirmContext = createContext<ConfirmContextValue | null>(null)
 interface VariantStyle {
   icon: LucideIcon
   iconWrapperClass: string
-  confirmButtonClass: string
+  confirmButtonVariant: ButtonVariant
   defaultConfirmLabel: string
 }
 
@@ -28,19 +29,19 @@ const VARIANT_STYLES: Record<ConfirmVariant, VariantStyle> = {
   danger: {
     icon: Trash2,
     iconWrapperClass: 'bg-error/15 text-error',
-    confirmButtonClass: 'btn-error',
+    confirmButtonVariant: 'error',
     defaultConfirmLabel: 'Hapus',
   },
   warning: {
     icon: AlertTriangle,
     iconWrapperClass: 'bg-warning/20 text-warning',
-    confirmButtonClass: 'btn-warning',
+    confirmButtonVariant: 'warning',
     defaultConfirmLabel: 'Lanjutkan',
   },
   info: {
     icon: Info,
     iconWrapperClass: 'bg-info/15 text-info',
-    confirmButtonClass: 'btn-primary',
+    confirmButtonVariant: 'primary',
     defaultConfirmLabel: 'Ya, Lanjutkan',
   },
 }
@@ -68,20 +69,12 @@ export function ConfirmDialog({ open, options, onConfirm, onCancel }: ConfirmDia
       closeOnEscape
       footer={
         <>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="btn btn-outline min-h-11 border-base-300 text-base-content hover:border-base-300 hover:bg-base-200 sm:min-h-10"
-          >
+          <Button variant="outline" onClick={onCancel}>
             {options?.cancelLabel ?? 'Batal'}
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={`btn min-h-11 sm:min-h-10 ${style.confirmButtonClass}`}
-          >
+          </Button>
+          <Button variant={style.confirmButtonVariant} onClick={onConfirm}>
             {options?.confirmLabel ?? style.defaultConfirmLabel}
-          </button>
+          </Button>
         </>
       }
     >

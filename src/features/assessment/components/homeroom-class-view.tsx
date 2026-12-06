@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -129,14 +130,14 @@ export function HomeroomClassView({
             'Data kelas perwalian belum dapat diambil.',
           )}
           action={
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
               onClick={() => void homeroomQuery.refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Muat Ulang</span>
-            </button>
+              Coba Muat Ulang
+            </Button>
           }
         />
       ) : !activeAcademicYear ? (
@@ -312,14 +313,14 @@ export function HomeroomClassView({
                 }
                 emptyAction={
                   hasSubjectFilter ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      icon={RotateCcw}
                       onClick={resetSubjectFilter}
-                      className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Tampilkan Semua Mapel</span>
-                    </button>
+                      Tampilkan Semua Mapel
+                    </Button>
                   ) : undefined
                 }
                 toolbarExtra={
@@ -345,14 +346,15 @@ export function HomeroomClassView({
                         ))}
                       </select>
                       {hasSubjectFilter ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={RotateCcw}
                           onClick={resetSubjectFilter}
-                          className="btn btn-ghost btn-sm min-h-10 gap-1 text-base-content/75"
+                          className="text-base-content/75"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Reset</span>
-                        </button>
+                          Reset
+                        </Button>
                       ) : null}
                     </>
                   ) : undefined
@@ -445,14 +447,14 @@ export function HomeroomClassView({
                 }
                 emptyAction={
                   hasSubjectFilter ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      icon={RotateCcw}
                       onClick={resetSubjectFilter}
-                      className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Tampilkan Semua Mapel</span>
-                    </button>
+                      Tampilkan Semua Mapel
+                    </Button>
                   ) : undefined
                 }
                 toolbarExtra={
@@ -478,14 +480,15 @@ export function HomeroomClassView({
                         ))}
                       </select>
                       {hasSubjectFilter ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={RotateCcw}
                           onClick={resetSubjectFilter}
-                          className="btn btn-ghost btn-sm min-h-10 gap-1 text-base-content/75"
+                          className="text-base-content/75"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Reset</span>
-                        </button>
+                          Reset
+                        </Button>
                       ) : null}
                     </>
                   ) : undefined

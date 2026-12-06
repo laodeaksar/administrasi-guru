@@ -1,5 +1,6 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { formatShortIndonesianDate } from '@/features/journal/utils/date-format'
 import type { TeachingJournalListItemDto } from '@/shared/types/journal'
 
@@ -108,34 +109,36 @@ export function JournalActionsCell({
 }: JournalActionsCellProps) {
   return (
     <div className="flex items-center justify-end gap-1">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="xs"
+        icon={Eye}
         onClick={() => onViewDetail(item.id)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-primary"
+        className="text-base-content/80 hover:text-primary"
       >
-        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Detail</span>
-      </button>
+        Detail
+      </Button>
 
       {isTeacher ? (
         <>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
+            icon={Pencil}
             onClick={() => onEdit(item)}
-            className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-primary"
+            className="text-base-content/80 hover:text-primary"
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Ubah</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(item)}
+            Ubah
+          </Button>
+          <Button
+            variant="ghost-error"
+            size="xs"
+            icon={Trash2}
             disabled={isDeleting}
-            className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10"
+            onClick={() => onDelete(item)}
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Hapus</span>
-          </button>
+            Hapus
+          </Button>
         </>
       ) : null}
     </div>

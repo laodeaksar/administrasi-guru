@@ -31,6 +31,7 @@ import {
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { TABLE_PAGE_SIZE_OPTIONS } from '@/shared/schemas/table-search'
 import type { TableSearchParams } from '@/shared/types/common'
+import { Button } from './button'
 import { EmptyState } from './empty-state'
 import { LoadingState } from './loading-state'
 import { SearchInput } from './search-input'
@@ -233,16 +234,16 @@ export function DataTable<TData extends RowData>({
           }
           action={
             hasActiveSearch ? (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   setSearchInput('')
                   onSearchStateChange({ ...searchState, search: '', page: 1 })
                 }}
-                className="btn btn-outline btn-sm border-base-300 text-base-content"
               >
                 Reset Pencarian
-              </button>
+              </Button>
             ) : (
               emptyAction
             )
@@ -369,8 +370,10 @@ export function DataTable<TData extends RowData>({
                 Halaman <strong className="text-base-content">{currentPage}</strong> / {pageCount}
               </span>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="xs"
+                  icon={ChevronLeft}
                   disabled={currentPage <= 1}
                   onClick={() =>
                     onSearchStateChange({
@@ -378,14 +381,14 @@ export function DataTable<TData extends RowData>({
                       page: Math.max(1, currentPage - 1),
                     })
                   }
-                  className="btn btn-outline btn-xs min-h-8 gap-1 border-base-300 text-base-content"
                   aria-label="Halaman sebelumnya"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Sebelumnya</span>
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  trailingIcon={ChevronRight}
                   disabled={currentPage >= pageCount}
                   onClick={() =>
                     onSearchStateChange({
@@ -393,12 +396,10 @@ export function DataTable<TData extends RowData>({
                       page: Math.min(pageCount, currentPage + 1),
                     })
                   }
-                  className="btn btn-outline btn-xs min-h-8 gap-1 border-base-300 text-base-content"
                   aria-label="Halaman berikutnya"
                 >
                   <span className="hidden sm:inline">Berikutnya</span>
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </div>
           </div>

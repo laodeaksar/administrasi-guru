@@ -1,9 +1,10 @@
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { CalendarRange, Plus, Users } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
+import { LinkButton } from '@/components/ui/link-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
 import { createSubjectAssignmentColumns } from '@/features/master-data/columns/subject-assignments-columns'
@@ -138,10 +139,14 @@ export function SubjectAssignmentsView({
           }
           action={
             canEdit ? (
-              <Link to="/pengaturan/tahun-ajaran" className="btn btn-primary btn-sm min-h-10 gap-2">
-                <CalendarRange className="h-4 w-4" aria-hidden="true" />
-                <span>Aktifkan Tahun Ajaran</span>
-              </Link>
+              <LinkButton
+                to="/pengaturan/tahun-ajaran"
+                variant="primary"
+                size="sm"
+                icon={CalendarRange}
+              >
+                Aktifkan Tahun Ajaran
+              </LinkButton>
             ) : undefined
           }
         />

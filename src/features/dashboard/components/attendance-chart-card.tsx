@@ -6,6 +6,7 @@ import { tooltip } from '@tanstack/charts/tooltip'
 import { BarChart3, Settings } from 'lucide-react'
 import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { DashboardAttendanceChartPointDto } from '@/shared/types/dashboard'
@@ -102,13 +103,9 @@ export function AttendanceChartCard({
           description="Grafik persentase kehadiran membutuhkan aturan perhitungan Sakit dan Izin dari Admin sekolah."
           action={
             onOpenAttendanceSettings ? (
-              <button
-                type="button"
-                onClick={onOpenAttendanceSettings}
-                className="btn btn-primary btn-sm min-h-10"
-              >
+              <Button variant="primary" size="sm" onClick={onOpenAttendanceSettings}>
                 Atur Presensi
-              </button>
+              </Button>
             ) : undefined
           }
         />

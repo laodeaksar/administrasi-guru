@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { CheckCircle2, KeyRound, ShieldCheck, UserCheck } from 'lucide-react'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
@@ -118,19 +119,21 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
             <p className="text-sm leading-relaxed text-base-content/70">
               Ganti kata sandi secara berkala untuk menjaga keamanan akun Anda.
             </p>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              fullWidth
+              icon={KeyRound}
               onClick={() =>
                 void navigate({
                   to: '/ganti-kata-sandi',
                   search: { redirect: '/pengaturan/akun' },
                 })
               }
-              className="btn btn-outline btn-sm min-h-10 w-full justify-start gap-2 border-base-300 text-base-content hover:bg-base-200"
+              className="justify-start gap-2"
             >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              <span>Buka Halaman Ganti Kata Sandi</span>
-            </button>
+              Buka Halaman Ganti Kata Sandi
+            </Button>
           </section>
         </div>
       </div>

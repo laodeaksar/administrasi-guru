@@ -1,6 +1,7 @@
 import { useStore } from '@tanstack/react-store'
 import { Moon, Sun } from 'lucide-react'
 import { useContext, useSyncExternalStore } from 'react'
+import { Button } from '@/components/ui/button'
 import { InitialThemeContext, themeStore, toggleTheme } from '@/lib/theme-store'
 
 const emptySubscribe = () => () => {}
@@ -29,25 +30,17 @@ export function ThemeToggle({ showLabel = false, className = '' }: ThemeTogglePr
   const isDark = resolvedTheme === 'dark'
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
+      shape={showLabel ? 'default' : 'square'}
+      icon={isDark ? Sun : Moon}
       onClick={toggleTheme}
-      className={`btn btn-ghost min-h-10 gap-2 text-base-content hover:bg-base-200 ${
-        showLabel ? 'px-3' : 'btn-square'
-      } ${className}`}
+      className={`${showLabel ? 'px-3' : ''} ${className}`.trim()}
       aria-label={isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
       title={isDark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
     >
-      {isDark ? (
-        <Sun className="h-5 w-5 shrink-0" aria-hidden="true" />
-      ) : (
-        <Moon className="h-5 w-5 shrink-0" aria-hidden="true" />
-      )}
-      {showLabel ? (
-        <span className="whitespace-nowrap text-sm font-medium">
-          {isDark ? 'Tema Terang' : 'Tema Gelap'}
-        </span>
-      ) : null}
-    </button>
+      {showLabel ? (isDark ? 'Tema Terang' : 'Tema Gelap') : null}
+    </Button>
   )
 }

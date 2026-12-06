@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
 import type { AuthUser } from '@/shared/types/auth'
 import { ThemeToggle } from './theme-toggle'
@@ -225,18 +226,21 @@ export function AppShell({ children, user, onLogout, isLoggingOut = false }: App
         </div>
 
         {onLogout ? (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
+            fullWidth
+            icon={LogOut}
+            loading={isLoggingOut}
+            loadingLabel="Sedang keluar..."
             onClick={() => {
               setMobileMenuOpen(false)
               onLogout()
             }}
-            disabled={isLoggingOut}
-            className="btn btn-outline btn-sm min-h-10 w-full justify-start gap-2 border-base-300 text-base-content hover:border-error/40 hover:bg-error/10 hover:text-error"
+            className="justify-start hover:border-error/40 hover:bg-error/10 hover:text-error"
           >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>{isLoggingOut ? 'Sedang keluar...' : 'Keluar'}</span>
-          </button>
+            Keluar
+          </Button>
         ) : null}
       </div>
     )
@@ -283,14 +287,14 @@ export function AppShell({ children, user, onLogout, isLoggingOut = false }: App
                   Kasiaar
                 </span>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                shape="square"
+                icon={X}
                 onClick={() => setMobileMenuOpen(false)}
-                className="btn btn-ghost btn-sm btn-square text-base-content"
                 aria-label="Tutup menu"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+              />
             </div>
 
             <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
@@ -308,14 +312,15 @@ export function AppShell({ children, user, onLogout, isLoggingOut = false }: App
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-base-300 bg-base-100 px-4 lg:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              shape="square"
+              icon={Menu}
               onClick={() => setMobileMenuOpen(true)}
-              className="btn btn-ghost btn-square btn-sm min-h-10 min-w-10 text-base-content lg:hidden"
+              className="min-w-10 lg:hidden"
               aria-label="Buka menu navigasi"
-            >
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            </button>
+            />
 
             <Link
               to="/dasbor"
@@ -333,15 +338,16 @@ export function AppShell({ children, user, onLogout, isLoggingOut = false }: App
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
             {onLogout ? (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={LogOut}
+                loading={isLoggingOut}
                 onClick={onLogout}
-                disabled={isLoggingOut}
-                className="btn btn-ghost btn-sm min-h-9 gap-1.5 text-base-content/80 hover:text-error sm:inline-flex hidden"
+                className="hidden min-h-9! text-base-content/80 hover:text-error sm:inline-flex"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>Keluar</span>
-              </button>
+                Keluar
+              </Button>
             ) : null}
           </div>
         </header>

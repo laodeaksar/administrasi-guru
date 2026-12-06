@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { RadioField, SubmitButton } from '@/components/form'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -72,14 +73,9 @@ export function AttendanceSettingsForm({ returnTo }: AttendanceSettingsFormProps
           title="Gagal memuat pengaturan presensi"
           description={getErrorMessage(error, 'Data pengaturan presensi belum dapat diambil.')}
           action={
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Muat Ulang</span>
-            </button>
+            <Button variant="outline" size="sm" icon={RefreshCw} onClick={() => void refetch()}>
+              Coba Muat Ulang
+            </Button>
           }
         />
       ) : (
@@ -234,13 +230,9 @@ function AttendanceSettingsFormContent({
         </form.Subscribe>
 
         <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={() => void navigate({ href: backTarget })}
-            className="btn btn-outline min-h-11 border-base-300 text-base-content sm:min-h-10"
-          >
+          <Button variant="outline" onClick={() => void navigate({ href: backTarget })}>
             Batal
-          </button>
+          </Button>
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
               <SubmitButton

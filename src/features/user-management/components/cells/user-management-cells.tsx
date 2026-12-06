@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, KeyRound, UserCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
 import type { ManagedUserDto } from '@/shared/types/user-management'
 
@@ -58,19 +59,22 @@ export interface UserActionsCellProps {
 
 export function UserActionsCell({ user, isSelf, isBusy, onRegenerate }: UserActionsCellProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="xs"
+      icon={KeyRound}
       disabled={isSelf || isBusy}
+      loading={!isSelf && isBusy}
+      loadingLabel="Memproses..."
       title={
         isSelf
           ? 'Gunakan menu Akun untuk mengganti kata sandi Anda sendiri'
           : 'Generate kata sandi baru acak'
       }
       onClick={() => onRegenerate(user)}
-      className="btn btn-outline btn-xs min-h-8 gap-1.5 border-base-300 text-base-content hover:border-primary hover:bg-primary/10 hover:text-primary whitespace-nowrap"
+      className="hover:border-primary! hover:bg-primary/10! hover:text-primary!"
     >
-      <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>{isSelf ? 'Akun Anda' : isBusy ? 'Memproses...' : 'Generate Ulang Sandi'}</span>
-    </button>
+      {isSelf ? 'Akun Anda' : 'Generate Ulang Sandi'}
+    </Button>
   )
 }

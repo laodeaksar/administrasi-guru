@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, KeyRound, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { STUDENT_GENDER_LABELS } from '@/shared/constants/academic'
 import type { StudentDto } from '@/shared/types/master-data'
 
@@ -87,48 +88,53 @@ export function StudentActionsCell({
   return (
     <div className="inline-flex flex-wrap items-center justify-end gap-1">
       {!item.hasAccount ? (
-        <button
-          type="button"
-          disabled={isBusy}
+        <Button
+          variant="outline"
+          size="xs"
+          icon={UserPlus}
+          loading={isBusy}
+          loadingLabel="Memproses..."
           onClick={() => onCreateAccount(item)}
-          className="btn btn-outline btn-xs min-h-8 gap-1 border-primary/40 text-primary hover:border-primary hover:bg-primary hover:text-primary-content whitespace-nowrap"
+          className="border-primary/40 text-primary hover:border-primary hover:bg-primary hover:text-primary-content"
         >
-          <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{isBusy ? 'Memproses...' : 'Buat Akun'}</span>
-        </button>
+          Buat Akun
+        </Button>
       ) : (
-        <button
-          type="button"
-          disabled={isBusy}
+        <Button
+          variant="outline"
+          size="xs"
+          icon={KeyRound}
+          loading={isBusy}
+          loadingLabel="Memproses..."
           onClick={() => onRegeneratePassword(item)}
-          className="btn btn-outline btn-xs min-h-8 gap-1 border-base-300 text-base-content hover:border-primary hover:bg-primary/10 hover:text-primary whitespace-nowrap"
+          className="hover:border-primary hover:bg-primary/10 hover:text-primary"
         >
-          <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{isBusy ? 'Memproses...' : 'Reset Sandi'}</span>
-        </button>
+          Reset Sandi
+        </Button>
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="xs"
+        icon={Pencil}
         disabled={isBusy}
         onClick={() => onEdit(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
+        className="text-base-content/80 hover:text-base-content"
         aria-label={`Ubah siswa ${item.name}`}
       >
-        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Ubah</span>
-      </button>
+        Ubah
+      </Button>
 
-      <button
-        type="button"
+      <Button
+        variant="ghost-error"
+        size="xs"
+        icon={Trash2}
         disabled={isBusy}
         onClick={() => onDelete(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
         aria-label={`Hapus siswa ${item.name}`}
       >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Hapus</span>
-      </button>
+        Hapus
+      </Button>
     </div>
   )
 }

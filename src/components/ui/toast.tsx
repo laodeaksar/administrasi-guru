@@ -12,6 +12,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import type { ToastVariant } from '@/shared/types/common'
+import { Button } from './button'
 
 const emptySubscribe = () => () => {}
 
@@ -142,14 +143,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                       ) : null}
                       <p className="text-sm leading-snug">{toast.message}</p>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      shape="square"
+                      icon={X}
                       onClick={() => dismissToast(toast.id)}
-                      className="btn btn-ghost btn-xs btn-square shrink-0"
+                      className="h-7 min-h-0! w-7 text-current hover:bg-base-content/10"
                       aria-label="Tutup notifikasi"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    />
                   </div>
                 )
               })}

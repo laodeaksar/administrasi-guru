@@ -12,6 +12,7 @@ import {
 import { type FormEvent, useMemo, useState } from 'react'
 import { SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -105,14 +106,14 @@ export function AssessmentCategoriesView({
             'Data kategori penilaian belum dapat diambil.',
           )}
           action={
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
               onClick={() => void categoriesQuery.refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Muat Ulang</span>
-            </button>
+              Coba Muat Ulang
+            </Button>
           }
         />
       ) : !activeAcademicYear ? (
@@ -391,14 +392,15 @@ function CategoryEditorForm({
           </div>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
+          icon={Plus}
           onClick={handleAddRow}
-          className="btn btn-outline btn-sm min-h-9 gap-1.5 border-base-300 bg-base-100 text-base-content"
+          className="min-h-9! bg-base-100"
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Kategori</span>
-        </button>
+          Tambah Kategori
+        </Button>
       </div>
 
       {formError ? (
@@ -510,8 +512,11 @@ function CategoryEditorForm({
                         {row.assessmentCount} asesmen
                       </Badge>
                     ) : null}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost-error"
+                      size="sm"
+                      shape="square"
+                      icon={Trash2}
                       onClick={() => void handleRemoveRow(row)}
                       disabled={rows.length <= 1 || row.assessmentCount > 0}
                       title={
@@ -520,10 +525,8 @@ function CategoryEditorForm({
                           : 'Hapus kategori'
                       }
                       aria-label={`Hapus kategori ${row.name || index + 1}`}
-                      className="btn btn-ghost btn-sm btn-square min-h-10 text-error hover:bg-error/10 disabled:opacity-40"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                      className="disabled:opacity-40"
+                    />
                   </div>
                 </div>
 
@@ -538,14 +541,13 @@ function CategoryEditorForm({
 
       {/* Tombol aksi simpan & batal */}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={() => void navigate({ href: backTarget })}
           disabled={saveMutation.isPending}
-          className="btn btn-outline min-h-11 border-base-300 text-base-content sm:min-h-10"
         >
           Batal
-        </button>
+        </Button>
 
         <SubmitButton
           isSubmitting={saveMutation.isPending}

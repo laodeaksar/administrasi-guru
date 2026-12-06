@@ -1,5 +1,6 @@
 import { Clock, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { DAY_OF_WEEK_LABELS } from '@/shared/constants/academic'
 import type { TeachingScheduleDto } from '@/shared/types/schedule'
 
@@ -64,26 +65,27 @@ export function ScheduleActionsCell({
 }: ScheduleActionsCellProps) {
   return (
     <div className="inline-flex items-center justify-end gap-1">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="xs"
+        icon={Pencil}
         disabled={isBusy}
         onClick={() => onEdit(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
+        className="text-base-content/80 hover:text-base-content"
         aria-label={`Ubah jadwal ${item.subjectName}`}
       >
-        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Ubah</span>
-      </button>
-      <button
-        type="button"
+        Ubah
+      </Button>
+      <Button
+        variant="ghost-error"
+        size="xs"
+        icon={Trash2}
         disabled={isBusy}
         onClick={() => onDelete(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
         aria-label={`Hapus jadwal ${item.subjectName}`}
       >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Hapus</span>
-      </button>
+        Hapus
+      </Button>
     </div>
   )
 }

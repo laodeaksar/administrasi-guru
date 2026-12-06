@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useState } from 'react'
 import { CheckboxField, DateField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -209,14 +210,9 @@ function AcademicYearModalBody({
       </form.Subscribe>
 
       <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isPending}
-          className="btn btn-outline min-h-11 border-base-300 text-base-content sm:min-h-10"
-        >
+        <Button variant="outline" onClick={onClose} disabled={isPending}>
           Batal
-        </button>
+        </Button>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <SubmitButton

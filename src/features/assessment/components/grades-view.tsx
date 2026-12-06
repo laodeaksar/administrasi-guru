@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
@@ -247,14 +248,14 @@ export function GradesView({
           title="Gagal memuat data penilaian"
           description={getErrorMessage(overviewQuery.error, 'Data penilaian belum dapat diambil.')}
           action={
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
               onClick={() => void overviewQuery.refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Muat Ulang</span>
-            </button>
+              Coba Muat Ulang
+            </Button>
           }
         />
       ) : !activeAcademicYear ? (
@@ -268,13 +269,13 @@ export function GradesView({
           }
           action={
             isAdmin ? (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => void navigate({ to: '/pengaturan/tahun-ajaran' })}
-                className="btn btn-primary btn-sm min-h-10"
               >
                 Atur Tahun Ajaran
-              </button>
+              </Button>
             ) : undefined
           }
         />
@@ -289,19 +290,19 @@ export function GradesView({
           }
           action={
             isAdmin ? (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Settings}
                 onClick={() =>
                   void navigate({
                     to: '/pengaturan/penilaian',
                     search: { redirect: currentHref },
                   })
                 }
-                className="btn btn-primary btn-sm min-h-10 gap-1.5"
               >
-                <Settings className="h-4 w-4" aria-hidden="true" />
-                <span>Buka Pengaturan Penilaian</span>
-              </button>
+                Buka Pengaturan Penilaian
+              </Button>
             ) : undefined
           }
         />
@@ -390,23 +391,18 @@ export function GradesView({
               }
               emptyAction={
                 hasExtraFilters ? (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Reset Filter</span>
-                  </button>
+                  <Button variant="outline" size="sm" icon={RotateCcw} onClick={resetFilters}>
+                    Reset Filter
+                  </Button>
                 ) : isTeacher ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={Plus}
                     onClick={() => setModal({ open: true, row: null })}
-                    className="btn btn-primary btn-sm min-h-10 gap-1.5"
                   >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>Buat Asesmen Pertama</span>
-                  </button>
+                    Buat Asesmen Pertama
+                  </Button>
                 ) : undefined
               }
               toolbarExtra={
@@ -481,14 +477,15 @@ export function GradesView({
                   ) : null}
 
                   {hasExtraFilters ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={RotateCcw}
                       onClick={resetFilters}
-                      className="btn btn-ghost btn-sm min-h-10 gap-1 text-base-content/75"
+                      className="text-base-content/75"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Reset</span>
-                    </button>
+                      Reset
+                    </Button>
                   ) : null}
                 </>
               }
@@ -528,14 +525,9 @@ export function GradesView({
               }
               emptyAction={
                 hasExtraFilters ? (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Reset Filter</span>
-                  </button>
+                  <Button variant="outline" size="sm" icon={RotateCcw} onClick={resetFilters}>
+                    Reset Filter
+                  </Button>
                 ) : undefined
               }
               toolbarExtra={
@@ -586,14 +578,15 @@ export function GradesView({
                   ) : null}
 
                   {hasExtraFilters ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={RotateCcw}
                       onClick={resetFilters}
-                      className="btn btn-ghost btn-sm min-h-10 gap-1 text-base-content/75"
+                      className="text-base-content/75"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Reset</span>
-                    </button>
+                      Reset
+                    </Button>
                   ) : null}
                 </>
               }

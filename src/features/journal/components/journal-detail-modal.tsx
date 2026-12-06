@@ -1,5 +1,6 @@
 import { AlertCircle, Calendar, ClipboardList, Pencil, RefreshCw, Users } from 'lucide-react'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { Modal } from '@/components/ui/modal'
@@ -53,22 +54,13 @@ export function JournalDetailModal({
       }
       footer={
         <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn btn-outline btn-sm min-h-10 border-base-300 text-base-content"
-          >
+          <Button variant="outline" size="sm" onClick={onClose}>
             Tutup
-          </button>
+          </Button>
           {canEdit && data && onEdit ? (
-            <button
-              type="button"
-              onClick={() => onEdit(data)}
-              className="btn btn-primary btn-sm min-h-10 gap-1.5"
-            >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Ubah Jurnal</span>
-            </button>
+            <Button variant="primary" size="sm" icon={Pencil} onClick={() => onEdit(data)}>
+              Ubah Jurnal
+            </Button>
           ) : null}
         </>
       }
@@ -81,14 +73,9 @@ export function JournalDetailModal({
           title="Gagal memuat detail jurnal"
           description={getErrorMessage(error, 'Data jurnal tidak dapat diambil.')}
           action={
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Lagi</span>
-            </button>
+            <Button variant="outline" size="sm" icon={RefreshCw} onClick={() => void refetch()}>
+              Coba Lagi
+            </Button>
           }
         />
       ) : (

@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react'
 import { useRef } from 'react'
+import { Button } from './button'
 
 export interface SearchInputProps {
   value: string
@@ -62,15 +63,16 @@ export function SearchInput({
         className="w-full min-w-0 grow bg-transparent text-sm text-base-content placeholder:text-base-content/50 focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
       />
       {hasValue && !disabled ? (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="xs"
+          shape="circle"
+          icon={X}
           onClick={handleClear}
-          className="btn btn-ghost btn-xs btn-circle h-5 min-h-0 w-5 shrink-0 p-0 text-base-content/60 hover:text-base-content"
+          className="h-5 min-h-0! w-5 p-0 text-base-content/60 hover:text-base-content"
           aria-label="Hapus pencarian"
           title="Hapus pencarian"
-        >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        />
       ) : null}
     </label>
   )

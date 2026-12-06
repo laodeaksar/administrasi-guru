@@ -9,6 +9,7 @@ import {
   TextField,
 } from '@/components/form'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
+import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import {
   useChangePasswordMutation,
@@ -96,29 +97,31 @@ export function ChangePasswordForm({ user, returnTo }: ChangePasswordFormProps) 
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
+            icon={LogOut}
+            loading={logoutMutation.isPending}
             onClick={() => void handleLogout()}
-            disabled={logoutMutation.isPending}
-            className="btn btn-outline btn-sm min-h-9 gap-1.5 border-base-300 text-base-content whitespace-nowrap"
+            className="min-h-9!"
           >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>Keluar</span>
-          </button>
+            Keluar
+          </Button>
         </div>
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6">
         <div className="w-full max-w-md space-y-4">
           {!isForced ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={ArrowLeft}
               onClick={handleBack}
-              className="btn btn-ghost btn-sm gap-1.5 px-1 text-base-content/75 hover:text-base-content"
+              className="min-h-0! px-1 text-base-content/75 hover:text-base-content"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Kembali ke halaman sebelumnya</span>
-            </button>
+              Kembali ke halaman sebelumnya
+            </Button>
           ) : null}
 
           <div className="rounded-box border border-base-300 bg-base-100 p-6 sm:p-8">

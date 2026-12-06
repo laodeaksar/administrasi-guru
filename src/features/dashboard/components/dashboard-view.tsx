@@ -9,6 +9,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -133,14 +134,14 @@ export function DashboardView({ user, searchState, onSearchStateChange }: Dashbo
             'Data dasbor belum dapat diambil dari server.',
           )}
           action={
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
               onClick={() => void dashboardQuery.refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Muat Ulang</span>
-            </button>
+              Coba Muat Ulang
+            </Button>
           }
         />
       ) : user.role === USER_ROLES.ADMIN && data.admin ? (

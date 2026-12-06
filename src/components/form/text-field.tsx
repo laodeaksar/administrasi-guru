@@ -1,5 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { type ChangeEvent, type FocusEvent, type FocusEventHandler, useId, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { extractFieldError } from './field-error'
 
 // Kontrak minimal field TanStack React Form agar tidak tergantung pada generik form tertentu
@@ -105,20 +106,17 @@ export function TextField({
       {isPassword ? (
         <div className="input validator w-full min-h-11 bg-base-100 text-base-content sm:min-h-10">
           <input {...inputProps} className="grow" />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
+            shape="square"
             tabIndex={-1}
             disabled={disabled}
+            icon={showPassword ? EyeOff : Eye}
             onClick={() => setShowPassword((prev) => !prev)}
-            className="btn btn-ghost btn-xs btn-square -mr-1 text-base-content/60 hover:text-base-content"
+            className="-mr-1 h-7 min-h-0! w-7 text-base-content/60 hover:text-base-content"
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-          >
-            {showPassword ? (
-              <EyeOff className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
+          />
         </div>
       ) : (
         <input

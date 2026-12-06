@@ -1,5 +1,6 @@
 import { Pencil, Trash2, UserCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import type { ClassDto } from '@/shared/types/master-data'
 
 export function ClassNameCell({ item }: { item: ClassDto }) {
@@ -61,26 +62,27 @@ export interface ClassActionsCellProps {
 export function ClassActionsCell({ item, isBusy, onEdit, onDelete }: ClassActionsCellProps) {
   return (
     <div className="inline-flex items-center justify-end gap-1">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="xs"
+        icon={Pencil}
         disabled={isBusy}
         onClick={() => onEdit(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
+        className="text-base-content/80 hover:text-base-content"
         aria-label={`Ubah kelas ${item.name}`}
       >
-        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Ubah</span>
-      </button>
-      <button
-        type="button"
+        Ubah
+      </Button>
+      <Button
+        variant="ghost-error"
+        size="xs"
+        icon={Trash2}
         disabled={isBusy}
         onClick={() => onDelete(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
         aria-label={`Hapus kelas ${item.name}`}
       >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Hapus</span>
-      </button>
+        Hapus
+      </Button>
     </div>
   )
 }

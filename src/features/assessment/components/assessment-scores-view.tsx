@@ -3,6 +3,7 @@ import { AlertCircle, Calendar, Info, RefreshCw, Save, Users } from 'lucide-reac
 import { type FormEvent, useState } from 'react'
 import { SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -81,14 +82,14 @@ export function AssessmentScoresView({ assessmentId, returnTo }: AssessmentScore
           title="Gagal memuat detail asesmen"
           description={getErrorMessage(detailQuery.error, 'Data asesmen tidak dapat diambil.')}
           action={
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
               onClick={() => void detailQuery.refetch()}
-              className="btn btn-outline btn-sm min-h-10 gap-1.5 border-base-300 text-base-content"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Coba Lagi</span>
-            </button>
+              Coba Lagi
+            </Button>
           }
         />
       ) : (
@@ -421,14 +422,13 @@ function AssessmentScoresContent({
 
       {/* Tombol aksi */}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={() => void navigate({ href: backTarget })}
           disabled={saveMutation.isPending}
-          className="btn btn-outline min-h-11 border-base-300 text-base-content sm:min-h-10"
         >
           {canEdit ? 'Batal' : 'Kembali'}
-        </button>
+        </Button>
 
         {canEdit && rows.length > 0 ? (
           <SubmitButton

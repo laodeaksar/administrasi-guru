@@ -1,5 +1,6 @@
 import { CheckCircle2, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { formatDate } from '@/lib/format'
 import type { AcademicYearDto } from '@/shared/types/settings'
 
@@ -55,37 +56,41 @@ export function AcademicYearActionsCell({
   return (
     <div className="inline-flex items-center justify-end gap-1.5">
       {!item.isActive ? (
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="xs"
           disabled={isBusy}
+          loading={isBusy && isActivating}
+          loadingLabel="Mengaktifkan..."
           onClick={() => onActivate(item)}
-          className="btn btn-outline btn-xs min-h-8 border-primary/40 text-primary hover:border-primary hover:bg-primary hover:text-primary-content whitespace-nowrap"
+          className="border-primary/40! text-primary! hover:border-primary! hover:bg-primary! hover:text-primary-content!"
         >
-          {isBusy && isActivating ? 'Mengaktifkan...' : 'Aktifkan'}
-        </button>
+          Aktifkan
+        </Button>
       ) : null}
 
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="xs"
+        icon={Pencil}
         disabled={isBusy}
         onClick={() => onEdit(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-base-content whitespace-nowrap"
+        className="text-base-content/80 hover:text-base-content"
         aria-label={`Ubah ${item.name}`}
       >
-        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Ubah</span>
-      </button>
+        Ubah
+      </Button>
 
-      <button
-        type="button"
+      <Button
+        variant="ghost-error"
+        size="xs"
+        icon={Trash2}
         disabled={isBusy}
         onClick={() => onDelete(item)}
-        className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10 whitespace-nowrap"
         aria-label={`Hapus ${item.name}`}
       >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Hapus</span>
-      </button>
+        Hapus
+      </Button>
     </div>
   )
 }

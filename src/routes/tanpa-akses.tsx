@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { Home, LogIn, ShieldAlert } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
+import { LinkButton } from '@/components/ui/link-button'
 
 // Halaman standar ketika pengguna membuka halaman atau aksi yang bukan hak aksesnya (403)
 export const Route = createFileRoute('/tanpa-akses')({
@@ -19,21 +20,13 @@ function ForbiddenRoute() {
           description="Peran akun Anda tidak berhak membuka halaman atau melakukan tindakan ini."
           action={
             session ? (
-              <Link
-                to="/dasbor"
-                className="btn btn-primary btn-sm min-h-10 gap-1.5 whitespace-nowrap"
-              >
-                <Home className="h-4 w-4" aria-hidden="true" />
-                <span>Kembali ke Dasbor</span>
-              </Link>
+              <LinkButton to="/dasbor" variant="primary" size="sm" icon={Home}>
+                Kembali ke Dasbor
+              </LinkButton>
             ) : (
-              <Link
-                to="/masuk"
-                className="btn btn-primary btn-sm min-h-10 gap-1.5 whitespace-nowrap"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>Ke Halaman Masuk</span>
-              </Link>
+              <LinkButton to="/masuk" variant="primary" size="sm" icon={LogIn}>
+                Ke Halaman Masuk
+              </LinkButton>
             )
           }
         />

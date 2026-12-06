@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, Copy, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import { USER_ROLE_LABELS } from '@/shared/constants/roles'
@@ -78,9 +79,9 @@ export function GeneratedPasswordModal({
       description="Simpan dan bagikan kata sandi ini sekarang sebelum jendela ini ditutup."
       size="md"
       footer={
-        <button type="button" onClick={handleClose} className="btn btn-primary min-h-10">
+        <Button variant="primary" onClick={handleClose}>
           Saya Sudah Menyalin &amp; Tutup
-        </button>
+        </Button>
       }
     >
       {result ? (
@@ -130,27 +131,13 @@ export function GeneratedPasswordModal({
               <code className="flex-1 select-all rounded-field border border-base-300 bg-base-200 px-3.5 py-2.5 font-mono text-base font-semibold tracking-wide text-base-content">
                 {result.generatedPassword}
               </code>
-              <button
-                type="button"
+              <Button
+                variant={copied ? 'success' : 'outline'}
+                icon={copied ? Check : Copy}
                 onClick={() => void handleCopy()}
-                className={`btn min-h-10 gap-1.5 whitespace-nowrap ${
-                  copied
-                    ? 'btn-success'
-                    : 'btn-outline border-base-300 text-base-content hover:bg-base-200'
-                }`}
               >
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                    <span>Tersalin</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                    <span>Salin</span>
-                  </>
-                )}
-              </button>
+                {copied ? 'Tersalin' : 'Salin'}
+              </Button>
             </div>
           </div>
         </div>

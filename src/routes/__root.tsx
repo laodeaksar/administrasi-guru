@@ -2,7 +2,6 @@ import { type QueryClient } from '@tanstack/react-query'
 import {
   createRootRouteWithContext,
   HeadContent,
-  Link,
   Outlet,
   Scripts,
   useNavigate,
@@ -15,6 +14,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { ConfirmProvider } from '@/components/feedback/confirm-dialog'
 import { RootError } from '@/components/feedback/root-error'
 import { EmptyState } from '@/components/ui/empty-state'
+import { LinkButton } from '@/components/ui/link-button'
 import { ToastProvider, useToast } from '@/components/ui/toast'
 import { registerGlobalErrorHandlers } from '@/lib/query-client'
 import {
@@ -205,10 +205,9 @@ function RootNotFound() {
           title="Halaman tidak ditemukan"
           description="Alamat yang Anda buka tidak tersedia atau sedang tidak aktif."
           action={
-            <Link to="/" className="btn btn-primary btn-sm min-h-10 gap-1.5 whitespace-nowrap">
-              <Home className="h-4 w-4" aria-hidden="true" />
-              <span>Kembali ke Beranda</span>
-            </Link>
+            <LinkButton to="/" variant="primary" size="sm" icon={Home}>
+              Kembali ke Beranda
+            </LinkButton>
           }
         />
       </div>

@@ -1,10 +1,10 @@
-import { Link } from '@tanstack/react-router'
 import { CalendarClock, CalendarRange, Plus, Users } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
+import { LinkButton } from '@/components/ui/link-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
@@ -149,10 +149,14 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
           }
           action={
             canEdit ? (
-              <Link to="/pengaturan/tahun-ajaran" className="btn btn-primary btn-sm min-h-10 gap-2">
-                <CalendarRange className="h-4 w-4" aria-hidden="true" />
-                <span>Aktifkan Tahun Ajaran</span>
-              </Link>
+              <LinkButton
+                to="/pengaturan/tahun-ajaran"
+                variant="primary"
+                size="sm"
+                icon={CalendarRange}
+              >
+                Aktifkan Tahun Ajaran
+              </LinkButton>
             ) : undefined
           }
         />
@@ -162,13 +166,14 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
           title="Belum ada penugasan mengajar"
           description="Buat penugasan guru ke kelas dan mata pelajaran terlebih dahulu sebelum menyusun jadwal mengajar."
           action={
-            <Link
+            <LinkButton
               to="/data-dasar/penugasan-mengajar"
-              className="btn btn-primary btn-sm min-h-10 gap-2"
+              variant="primary"
+              size="sm"
+              icon={Users}
             >
-              <Users className="h-4 w-4" aria-hidden="true" />
-              <span>Buka Penugasan Mengajar</span>
-            </Link>
+              Buka Penugasan Mengajar
+            </LinkButton>
           }
         />
       ) : (

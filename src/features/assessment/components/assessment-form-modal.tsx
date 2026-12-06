@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Layers, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { DateField, NumberField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -251,8 +252,10 @@ function AssessmentFormModalContent({
                     Atur dulu kategori penilaian (Formatif/Sumatif) dengan total bobot 100% sebelum
                     membuat asesmen.
                   </p>
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    icon={Layers}
                     onClick={() => {
                       onClose()
                       void navigate({
@@ -263,11 +266,10 @@ function AssessmentFormModalContent({
                         },
                       })
                     }}
-                    className="btn btn-outline btn-xs mt-2.5 min-h-8 gap-1.5 border-base-300 bg-base-100 text-base-content"
+                    className="mt-2.5 bg-base-100"
                   >
-                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Atur Kategori &amp; Bobot</span>
-                  </button>
+                    Atur Kategori &amp; Bobot
+                  </Button>
                 </div>
               ) : (
                 <form.Field name="categoryId">
@@ -337,14 +339,9 @@ function AssessmentFormModalContent({
       </form.Subscribe>
 
       <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isPending}
-          className="btn btn-outline min-h-10 border-base-300 text-base-content"
-        >
+        <Button variant="outline" onClick={onClose} disabled={isPending}>
           Batal
-        </button>
+        </Button>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <SubmitButton

@@ -1,5 +1,6 @@
 import { ClipboardList, Eye, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { formatAssessmentDate, formatScoreValue } from '@/features/assessment/utils/assessment-format'
 import { ASSESSMENT_TYPE_LABELS, type AssessmentType } from '@/shared/constants/academic'
 import type { AssessmentListItemDto } from '@/shared/types/assessment'
@@ -176,40 +177,36 @@ export function AssessmentActionsCell({
 }: AssessmentActionsCellProps) {
   return (
     <div className="flex items-center justify-end gap-1">
-      <button
-        type="button"
+      <Button
+        variant={isTeacher ? 'primary' : 'ghost'}
+        size="xs"
+        icon={isTeacher ? ClipboardList : Eye}
         onClick={() => onOpenScores(item.id)}
-        className={`btn btn-xs min-h-8 gap-1 ${
-          isTeacher ? 'btn-primary' : 'btn-ghost text-base-content/80 hover:text-primary'
-        }`}
+        className={isTeacher ? '' : 'text-base-content/80 hover:text-primary'}
       >
-        {isTeacher ? (
-          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
-        ) : (
-          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-        )}
-        <span>{isTeacher ? 'Input Nilai' : 'Lihat Nilai'}</span>
-      </button>
+        {isTeacher ? 'Input Nilai' : 'Lihat Nilai'}
+      </Button>
 
       {isTeacher ? (
         <>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
+            icon={Pencil}
             onClick={() => onEdit(item)}
-            className="btn btn-ghost btn-xs min-h-8 gap-1 text-base-content/80 hover:text-primary"
+            className="text-base-content/80 hover:text-primary"
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Ubah</span>
-          </button>
-          <button
-            type="button"
+            Ubah
+          </Button>
+          <Button
+            variant="ghost-error"
+            size="xs"
+            icon={Trash2}
             onClick={() => onDelete(item)}
             disabled={isDeleting}
-            className="btn btn-ghost btn-xs min-h-8 gap-1 text-error hover:bg-error/10"
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Hapus</span>
-          </button>
+            Hapus
+          </Button>
         </>
       ) : null}
     </div>

@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { AlertCircle, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { SelectField, SubmitButton, TextField } from '@/components/form'
+import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import { useCreateManagedUserMutation } from '@/features/user-management/queries/user-management-queries'
@@ -179,14 +180,9 @@ function CreateUserModalBody({
       </form.Subscribe>
 
       <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={createMutation.isPending}
-          className="btn btn-outline min-h-11 border-base-300 text-base-content sm:min-h-10"
-        >
+        <Button variant="outline" onClick={onClose} disabled={createMutation.isPending}>
           Batal
-        </button>
+        </Button>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <SubmitButton

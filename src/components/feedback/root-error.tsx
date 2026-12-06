@@ -1,5 +1,7 @@
-import { Link, useRouter } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { LinkButton } from '@/components/ui/link-button'
 
 export interface RootErrorProps {
   reset?: () => void
@@ -29,22 +31,18 @@ export function RootError({ reset }: RootErrorProps) {
         </p>
 
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="btn btn-primary btn-sm min-h-10 gap-1.5 whitespace-nowrap"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Coba Lagi</span>
-          </button>
-          <Link
+          <Button variant="primary" size="sm" icon={RotateCcw} onClick={handleRetry}>
+            Coba Lagi
+          </Button>
+          <LinkButton
             to="/"
+            variant="outline"
+            size="sm"
+            icon={Home}
             onClick={() => reset?.()}
-            className="btn btn-outline btn-sm min-h-10 gap-1.5 whitespace-nowrap border-base-300 text-base-content hover:border-base-300 hover:bg-base-200"
           >
-            <Home className="h-4 w-4" aria-hidden="true" />
-            <span>Kembali ke Beranda</span>
-          </Link>
+            Kembali ke Beranda
+          </LinkButton>
         </div>
       </div>
     </div>

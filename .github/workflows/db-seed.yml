@@ -1,0 +1,130 @@
+name: Seed Database (Admin)
+
+# Dijalankan secara manual melalui tombol Run workflow untuk inisialisasi atau reset akun Admin
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Mode eksekusi (seed = buat Admin awal jika belum ada, reset-admin = reset kata sandi Admin & cabut sesi)'
+        required: true
+        default: 'seed'
+        type: choice
+        options:
+          - seed
+          - reset-admin
+      confirm_reset:
+        description: 'Wajib ketik RESET-ADMIN jika memilih mode reset-admin (kosongkan untuk mode seed)'
+        required: false
+        default: ''
+        type: string
+      run_migrate:
+        description: 'Jalankan migrasi tabel (db:migrate) terlebih dahulu sebelum seed'
+        required: false
+        default: false
+        type: boolean
+
+# Hak akses minimal: cukup membaca isi repository
+permissions:
+  contents: read
+
+# Antrean tunggal agar dua proses seed/reset tidak berjalan bersamaan ke database
+concurrency:
+  group: db-seed-main
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Seed / Reset Akun Admin Database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Ambil kode repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pasang dependensi proyek
+        run: npm ci
+
+      - name: Validasi mode dan konfirmasi keamanan
+        env:
+          SEED_MODE: ${{ inputs.mode }}
+          CONFIRM_RESET: ${{ inputs.confirm_reset }}
+        run: |
+          if [ "$SEED_MODE" != "seed" ] && [ "$SEED_MODE" != "reset-admin" ]; then
+            echo "::error::Mode eksekusi tidak dikenali. Pilih 'seed' atau 'reset-admin'."
+            exit 1
+          fi
+
+          if [ "$SEED_MODE" = "reset-admin" ] && [ "$CONFIRM_RESET" != "RESET-ADMIN" ]; then
+            echo "::error::Mode reset-admin memerlukan konfirmasi teks persis 'RESET-ADMIN' pada kolom confirm_reset."
+            exit 1
+          fi
+
+      - name: Pastikan rahasia GitHub Secrets tersedia
+        env:
+          HAS_DATABASE_URL: ${{ secrets.DATABASE_URL != '' }}
+          HAS_SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL != '' }}
+          HAS_SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD != '' }}
+        run: |
+          MISSING=0
+          if [ "$HAS_DATABASE_URL" != "true" ]; then
+            echo "::error::Secret DATABASE_URL belum diatur di GitHub (Settings -> Secrets and variables -> Actions)."
+            MISSING=1
+          fi
+          if [ "$HAS_SEED_ADMIN_EMAIL" != "true" ]; then
+            echo "::error::Secret SEED_ADMIN_EMAIL belum diatur di GitHub (Settings -> Secrets and variables -> Actions)."
+            MISSING=1
+          fi
+          if [ "$HAS_SEED_ADMIN_PASSWORD" != "true" ]; then
+            echo "::error::Secret SEED_ADMIN_PASSWORD belum diatur di GitHub (Settings -> Secrets and variables -> Actions)."
+            MISSING=1
+          fi
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Jalankan migrasi struktur tabel sebelum seed (opsional)
+        if: ${{ inputs.run_migrate }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
+
+      - name: Jalankan seed atau reset akun Admin
+        env:
+          SEED_MODE: ${{ inputs.mode }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_ADMIN_NAME: ${{ secrets.SEED_ADMIN_NAME }}
+        run: |
+          if [ "$SEED_MODE" = "reset-admin" ]; then
+            echo "Menjalankan reset kredensial akun Admin (db:reset-admin)..."
+            npm run db:reset-admin
+          else
+            echo "Menjalankan inisialisasi akun Admin awal (db:seed)..."
+            npm run db:seed
+          fi
+
+      - name: Tulis ringkasan hasil di GitHub Actions
+        if: always()
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          ACTOR_NAME: ${{ github.actor }}
+          SEED_MODE: ${{ inputs.mode }}
+          RUN_MIGRATE: ${{ inputs.run_migrate }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Ringkasan Seed Database (Admin)"
+            echo "- **Branch:** \`$REF_NAME\`"
+            echo "- **Mode:** \`$SEED_MODE\`"
+            echo "- **Migrasi sebelum seed:** \`$RUN_MIGRATE\`"
+            echo "- **Dipicu oleh:** \`$ACTOR_NAME\`"
+            echo "- **Status:** \`$JOB_STATUS\`"
+          } >> "$GITHUB_STEP_SUMMARY"

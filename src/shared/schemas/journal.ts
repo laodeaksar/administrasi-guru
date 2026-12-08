@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { optionalNullableText, optionalNullableUuid } from './nullable-fields'
 import { createTableSearchSchema } from './table-search'
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
@@ -16,28 +17,14 @@ export const attendanceEntrySchema = z.object({
   status: z.enum(['hadir', 'sakit', 'izin', 'alpa'], {
     error: 'Status presensi tidak valid',
   }),
-  notes: z
-    .string()
-    .trim()
-    .max(250, 'Keterangan maksimal 250 karakter')
-    .optional()
-    .default('')
-    .transform((val) => val || null),
+  notes: optionalNullableText(250, 'Keterangan maksimal 250 karakter'),
 })
 
 export type AttendanceEntryInput = z.infer<typeof attendanceEntrySchema>
 
 // Skema simpan atomik jurnal mengajar + presensi seluruh siswa dalam satu transaksi
 export const saveJournalWithAttendanceSchema = z.object({
-  journalId: z
-    .string()
-    .trim()
-    .optional()
-    .transform((val) => (val && val.length > 0 ? val : null))
-    .refine(
-      (val) => val === null || z.string().uuid().safeParse(val).success,
-      'ID jurnal tidak valid',
-    ),
+  journalId: optionalNullableUuid('ID jurnal tidak valid'),
   subjectAssignmentId: z.string().uuid('Penugasan mengajar wajib dipilih'),
   date: z
     .string()
@@ -53,20 +40,8 @@ export const saveJournalWithAttendanceSchema = z.object({
     .trim()
     .min(3, 'Materi yang diajarkan minimal 3 karakter')
     .max(2000, 'Materi maksimal 2000 karakter'),
-  incidentNotes: z
-    .string()
-    .trim()
-    .max(2000, 'Catatan kejadian maksimal 2000 karakter')
-    .optional()
-    .default('')
-    .transform((val) => val || null),
-  reflection: z
-    .string()
-    .trim()
-    .max(2000, 'Refleksi pembelajaran maksimal 2000 karakter')
-    .optional()
-    .default('')
-    .transform((val) => val || null),
+  incidentNotes: optionalNullableText(2000, 'Catatan kejadian maksimal 2000 karakter'),
+  reflection: optionalNullableText(2000, 'Refleksi pembelajaran maksimal 2000 karakter'),
   attendances: z.array(attendanceEntrySchema),
 })
 

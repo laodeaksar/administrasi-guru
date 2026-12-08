@@ -149,7 +149,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                       shape="square"
                       icon={X}
                       onClick={() => dismissToast(toast.id)}
-                      className="h-7 min-h-0! w-7 text-current hover:bg-base-content/10"
+                      className="size-7 text-current hover:bg-base-content/10"
                       aria-label="Tutup notifikasi"
                     />
                   </div>

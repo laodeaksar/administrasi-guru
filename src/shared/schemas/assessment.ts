@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { optionalNullableText, optionalNullableUuid } from './nullable-fields'
 import { createTableSearchSchema } from './table-search'
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
@@ -19,15 +20,7 @@ export function isTotalWeightExact100(weights: ReadonlyArray<number>): boolean {
 
 // Skema satu kategori penilaian pada halaman /pengaturan/kategori-penilaian
 export const assessmentCategoryItemSchema = z.object({
-  id: z
-    .string()
-    .trim()
-    .optional()
-    .transform((val) => (val && val.length > 0 ? val : null))
-    .refine(
-      (val) => val === null || z.string().uuid().safeParse(val).success,
-      'ID kategori tidak valid',
-    ),
+  id: optionalNullableUuid('ID kategori tidak valid'),
   name: z
     .string()
     .trim()
@@ -133,13 +126,7 @@ export const studentScoreEntrySchema = z.object({
         .refine((val) => Number.isFinite(val), 'Nilai remedial harus berupa angka yang valid'),
     ])
     .transform((val) => (val === '' || val === undefined ? null : val)),
-  notes: z
-    .string()
-    .trim()
-    .max(500, 'Catatan maksimal 500 karakter')
-    .optional()
-    .default('')
-    .transform((val) => val || null),
+  notes: optionalNullableText(500, 'Catatan maksimal 500 karakter'),
 })
 
 export type StudentScoreEntryInput = z.infer<typeof studentScoreEntrySchema>

@@ -69,7 +69,7 @@ export function SearchInput({
           shape="circle"
           icon={X}
           onClick={handleClear}
-          className="h-5 min-h-0! w-5 p-0 text-base-content/60 hover:text-base-content"
+          className="size-5 p-0 text-base-content/60 hover:text-base-content"
           aria-label="Hapus pencarian"
           title="Hapus pencarian"
         />

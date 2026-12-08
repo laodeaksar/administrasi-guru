@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { optionalNullableText, optionalNullableUuid } from './nullable-fields'
 import { createTableSearchSchema } from './table-search'
 
 // Skema validasi formulir kelas (dipakai di layar dan server)
@@ -14,11 +15,7 @@ export const classSchema = z.object({
     .min(1, 'Tingkat kelas wajib diisi')
     .max(20, 'Tingkat kelas maksimal 20 karakter'),
   academicYearId: z.string().uuid('Tahun ajaran wajib dipilih'),
-  homeroomTeacherId: z
-    .string()
-    .trim()
-    .optional()
-    .transform((val) => (val && val.length > 0 ? val : null)),
+  homeroomTeacherId: optionalNullableText(),
 })
 
 export type ClassFormValues = z.infer<typeof classSchema>
@@ -51,15 +48,7 @@ export const studentSchema = z.object({
     error: 'Jenis kelamin wajib dipilih',
   }),
   isActive: z.boolean(),
-  classId: z
-    .string()
-    .trim()
-    .optional()
-    .transform((val) => (val && val.length > 0 ? val : null))
-    .refine(
-      (val) => val === null || z.string().uuid().safeParse(val).success,
-      'Kelas yang dipilih tidak valid',
-    ),
+  classId: optionalNullableUuid('Kelas yang dipilih tidak valid'),
 })
 
 export type StudentFormValues = z.infer<typeof studentSchema>

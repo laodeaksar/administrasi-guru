@@ -42,6 +42,14 @@ export const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   lg: 'btn-lg min-h-12 gap-2',
 }
 
+// Tombol ikon square/circle memakai variabel --size DaisyUI agar width dan height selalu presisi 1:1
+export const BUTTON_ICON_ONLY_SIZE_CLASSES: Record<ButtonSize, string> = {
+  xs: 'btn-xs [--size:2rem]',
+  sm: 'btn-sm [--size:2.5rem]',
+  md: '[--size:2.75rem] sm:[--size:2.5rem]',
+  lg: 'btn-lg [--size:3rem]',
+}
+
 export const BUTTON_SHAPE_CLASSES: Record<ButtonShape, string> = {
   default: '',
   square: 'btn-square',
@@ -63,10 +71,12 @@ export function getButtonClasses({
   fullWidth = false,
   className = '',
 }: ButtonStyleOptions = {}): string {
+  const isIconOnlyShape = shape === 'square' || shape === 'circle'
+
   return [
     BASE_BUTTON_CLASSES,
     BUTTON_VARIANT_CLASSES[variant],
-    BUTTON_SIZE_CLASSES[size],
+    isIconOnlyShape ? BUTTON_ICON_ONLY_SIZE_CLASSES[size] : BUTTON_SIZE_CLASSES[size],
     BUTTON_SHAPE_CLASSES[shape],
     fullWidth ? 'w-full' : '',
     className,

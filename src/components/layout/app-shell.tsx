@@ -326,7 +326,7 @@ export function AppShell({
               shape="square"
               icon={Menu}
               onClick={() => setMobileMenuOpen(true)}
-              className="min-w-10 lg:hidden"
+              className="lg:hidden"
               aria-label="Buka menu navigasi"
             />
 

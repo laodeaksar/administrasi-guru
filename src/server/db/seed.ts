@@ -1,10 +1,12 @@
 import { closeDb } from '@/server/db/client'
-import { isAdminForceResetEnabled, seedInitialAdmin } from '@/server/db/seed-service'
+import { seedInitialAdmin } from '@/server/db/seed-service'
 
-// Skrip seed/reset sekali jalan: membuat atau mereset akun Admin pertama dari pengaturan lingkungan
+// Skrip seed/reset sekali jalan:
+// - `npm run db:seed` selalu idempoten (hanya membuat Admin pertama bila belum ada)
+// - `npm run db:reset-admin` (--force-reset) mereset kredensial Admin secara eksplisit
 // Kata sandi diperiksa dengan aturan passwordSchema yang sama dan tidak pernah dicetak di log.
 async function runSeed() {
-  const forceReset = process.argv.includes('--force-reset') || isAdminForceResetEnabled()
+  const forceReset = process.argv.includes('--force-reset')
   const result = await seedInitialAdmin({ forceReset })
 
   if (!result.ok) {

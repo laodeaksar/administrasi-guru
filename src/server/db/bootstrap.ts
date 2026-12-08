@@ -4,18 +4,13 @@ import { eq, sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import { users } from '@/server/db/schema'
-import {
-  clearAdminForceResetMarker,
-  getAdminForceResetTrigger,
-  inspectSeedAdminEnv,
-  seedInitialAdmin,
-} from '@/server/db/seed-service'
+import { inspectSeedAdminEnv, seedInitialAdmin } from '@/server/db/seed-service'
 
 let bootstrapPromise: Promise<void> | null = null
 let migrationsCompleted = false
 let seedSyncCompleted = false
 
-// Menjalankan migrasi Drizzle sekali per proses dan sinkronisasi/seed/reset Admin secara idempoten
+// Menjalankan migrasi Drizzle sekali per proses dan seed Admin awal secara idempoten (tanpa pernah mereset Admin yang sudah ada)
 export async function ensureDatabaseBootstrapped(): Promise<void> {
   if (!isDatabaseConfigured()) {
     return
@@ -47,34 +42,7 @@ async function runBootstrap(): Promise<void> {
     migrationsCompleted = true
   }
 
-  const resetTrigger = getAdminForceResetTrigger()
-  if (resetTrigger) {
-    const result = await seedInitialAdmin({ forceReset: true, resetTrigger })
-    if (result.ok) {
-      console.info(`[Seed] ${result.message}`)
-      if (result.resetApplied) {
-        console.warn(
-          '[Seed] PERINGATAN: SEED_ADMIN_FORCE_RESET sedang aktif. Hapus variabel ini dari pengaturan deployment setelah Admin berhasil masuk.',
-        )
-      }
-      seedSyncCompleted = true
-    } else {
-      console.error(`[Seed] ${result.message}`)
-      if (result.issues) {
-        for (const issue of result.issues) {
-          console.error(`  - ${issue}`)
-        }
-      }
-    }
-    return
-  }
-
-  // Bersihkan penanda reset sekali jalan bila SEED_ADMIN_FORCE_RESET sudah dicabut
-  await clearAdminForceResetMarker().catch(() => {
-    // Abaikan bila tabel belum siap atau penanda tidak ada
-  })
-
-  // Jalankan seed akun Admin pertama jika belum ada akun admin dan variabel lingkungan sudah terisi
+  // Jalankan seed akun Admin pertama HANYA jika belum ada satu pun akun admin di database
   const existingAdmin = await db
     .select({ id: users.id })
     .from(users)
@@ -113,7 +81,6 @@ export interface DatabaseHealthStatus {
   seedEnvConfigured: boolean
   seedEnvValid: boolean
   seedIssues?: string[]
-  adminResetFlagActive: boolean
   errorMessage?: string
 }
 
@@ -134,7 +101,6 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
       seedEnvConfigured: seedDiag.configured,
       seedEnvValid: seedDiag.valid,
       ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
-      adminResetFlagActive: seedDiag.adminResetFlagActive,
       errorMessage: 'DATABASE_URL belum diatur.',
     }
   }
@@ -159,7 +125,6 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
       seedEnvConfigured: seedDiag.configured,
       seedEnvValid: seedDiag.valid,
       ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
-      adminResetFlagActive: seedDiag.adminResetFlagActive,
     }
   } catch (error) {
     return {
@@ -172,7 +137,6 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
       seedEnvConfigured: seedDiag.configured,
       seedEnvValid: seedDiag.valid,
       ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
-      adminResetFlagActive: seedDiag.adminResetFlagActive,
       errorMessage: error instanceof Error ? error.message : 'Gagal terhubung ke database.',
     }
   }

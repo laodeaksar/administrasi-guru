@@ -3,10 +3,8 @@ import { hashPassword } from 'better-auth/crypto'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, isDatabaseConfigured } from '@/server/db/client'
-import { accounts, schoolSettings, sessions, users, verifications } from '@/server/db/schema'
+import { accounts, schoolSettings, sessions, users } from '@/server/db/schema'
 import { passwordSchema } from '@/shared/schemas/password'
-
-const ADMIN_RESET_VERIFICATION_IDENTIFIER = 'kasiaar:admin-env-reset'
 
 // Skema validasi variabel lingkungan untuk pembuatan atau reset akun Admin pertama
 const seedEnvSchema = z.object({
@@ -19,7 +17,6 @@ export interface SeedEnvDiagnostics {
   configured: boolean
   valid: boolean
   issues: string[]
-  adminResetFlagActive: boolean
 }
 
 export interface SeedResult {
@@ -31,23 +28,8 @@ export interface SeedResult {
 }
 
 export interface SeedInitialAdminOptions {
+  // Hanya boleh diaktifkan secara eksplisit lewat CLI `npm run db:reset-admin` (--force-reset) atau GitHub Actions
   forceReset?: boolean
-  resetTrigger?: string
-}
-
-// Membaca nilai pemicu reset Admin dari environment variable (nilai false/0/off/kosong dianggap tidak aktif)
-export function getAdminForceResetTrigger(): string | null {
-  const raw = process.env.SEED_ADMIN_FORCE_RESET?.trim()
-  if (!raw) return null
-  const lowered = raw.toLowerCase()
-  if (lowered === 'false' || lowered === '0' || lowered === 'no' || lowered === 'off') {
-    return null
-  }
-  return raw
-}
-
-export function isAdminForceResetEnabled(): boolean {
-  return getAdminForceResetTrigger() !== null
 }
 
 // Mengecek kelengkapan dan kepatuhan kebijakan variabel SEED_ADMIN_* tanpa pernah mengembalikan nilai rahasia
@@ -55,14 +37,12 @@ export function inspectSeedAdminEnv(): SeedEnvDiagnostics {
   const rawEmail = process.env.SEED_ADMIN_EMAIL?.trim() ?? ''
   const rawPassword = process.env.SEED_ADMIN_PASSWORD ?? ''
   const configured = Boolean(rawEmail || rawPassword)
-  const adminResetFlagActive = isAdminForceResetEnabled()
 
   if (!configured) {
     return {
       configured: false,
       valid: false,
       issues: [],
-      adminResetFlagActive,
     }
   }
 
@@ -77,7 +57,6 @@ export function inspectSeedAdminEnv(): SeedEnvDiagnostics {
       configured: true,
       valid: true,
       issues: [],
-      adminResetFlagActive,
     }
   }
 
@@ -90,21 +69,11 @@ export function inspectSeedAdminEnv(): SeedEnvDiagnostics {
     configured: true,
     valid: false,
     issues,
-    adminResetFlagActive,
   }
 }
 
-// Menghapus penanda reset sekali jalan saat SEED_ADMIN_FORCE_RESET sudah dicabut dari environment
-export async function clearAdminForceResetMarker(): Promise<void> {
-  if (!isDatabaseConfigured()) return
-  const db = getDb()
-  await db
-    .delete(verifications)
-    .where(eq(verifications.identifier, ADMIN_RESET_VERIFICATION_IDENTIFIER))
-}
-
-// Menjalankan seed akun Admin pertama secara idempoten, atau reset sekali jalan bila forceReset diaktifkan
-// Kata sandi diperiksa dengan passwordSchema yang sama dan tidak pernah dicetak di log maupun disimpan di penanda.
+// Menjalankan seed akun Admin pertama secara idempoten, atau reset eksplisit bila forceReset: true
+// Kata sandi diperiksa dengan passwordSchema yang sama dan tidak pernah dicetak di log.
 export async function seedInitialAdmin(
   options: SeedInitialAdminOptions = {},
 ): Promise<SeedResult> {
@@ -148,27 +117,6 @@ export async function seedInitialAdmin(
     .onConflictDoNothing({ target: schoolSettings.id })
 
   const forceReset = Boolean(options.forceReset)
-  const resetTrigger = options.resetTrigger?.trim() || null
-  // Penanda non-sensitif (hanya pemicu + email, tanpa kata sandi) agar reset serverless berjalan sekali saja
-  const markerValue = resetTrigger ? `${resetTrigger}::${email}` : null
-
-  if (forceReset && markerValue) {
-    const existingMarker = await db
-      .select({ id: verifications.id, value: verifications.value })
-      .from(verifications)
-      .where(eq(verifications.identifier, ADMIN_RESET_VERIFICATION_IDENTIFIER))
-      .limit(1)
-
-    if (existingMarker[0]?.value === markerValue) {
-      return {
-        ok: true,
-        created: false,
-        resetApplied: false,
-        message:
-          'Reset akun Admin via environment untuk pemicu saat ini sudah dijalankan. Hapus SEED_ADMIN_FORCE_RESET dari pengaturan deployment.',
-      }
-    }
-  }
 
   const matchingEmailRows = await db
     .select({ id: users.id, role: users.role, email: users.email })
@@ -260,20 +208,6 @@ export async function seedInitialAdmin(
 
       // Cabut seluruh sesi lama Admin agar kata sandi lama tidak bisa meneruskan sesi aktif
       await tx.delete(sessions).where(eq(sessions.userId, targetAdminId))
-
-      if (markerValue) {
-        await tx
-          .delete(verifications)
-          .where(eq(verifications.identifier, ADMIN_RESET_VERIFICATION_IDENTIFIER))
-        await tx.insert(verifications).values({
-          id: randomUUID(),
-          identifier: ADMIN_RESET_VERIFICATION_IDENTIFIER,
-          value: markerValue,
-          expiresAt: new Date(now.getTime() + 1000 * 60 * 60 * 24 * 365),
-          createdAt: now,
-          updatedAt: now,
-        })
-      }
     })
 
     return {
@@ -281,7 +215,7 @@ export async function seedInitialAdmin(
       created: false,
       resetApplied: true,
       message:
-        'Kredensial akun Admin berhasil direset dari environment dengan status wajib ganti kata sandi aktif. Segera hapus SEED_ADMIN_FORCE_RESET setelah masuk.',
+        'Kredensial akun Admin berhasil direset dengan status wajib ganti kata sandi aktif dan seluruh sesi lama dicabut.',
     }
   }
 
@@ -310,20 +244,6 @@ export async function seedInitialAdmin(
       createdAt: now,
       updatedAt: now,
     })
-
-    if (markerValue) {
-      await tx
-        .delete(verifications)
-        .where(eq(verifications.identifier, ADMIN_RESET_VERIFICATION_IDENTIFIER))
-      await tx.insert(verifications).values({
-        id: randomUUID(),
-        identifier: ADMIN_RESET_VERIFICATION_IDENTIFIER,
-        value: markerValue,
-        expiresAt: new Date(now.getTime() + 1000 * 60 * 60 * 24 * 365),
-        createdAt: now,
-        updatedAt: now,
-      })
-    }
   })
 
   return {

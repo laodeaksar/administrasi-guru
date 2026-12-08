@@ -17,7 +17,6 @@ export interface AuthSession {
   sessionId: string
   expiresAt: string
   user: AuthUser
-  adminResetFlagActive?: boolean
 }
 
 // Memastikan tujuan redirect setelah login/ganti sandi aman (hanya path lokal diawali satu '/')

@@ -1,6 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
-  AlertTriangle,
   Award,
   BookMarked,
   BookOpen,
@@ -42,7 +41,6 @@ export interface AppShellProps {
   user?: AuthUser | null
   onLogout?: () => void
   isLoggingOut?: boolean
-  adminResetFlagActive?: boolean
 }
 
 // Menu navigasi dinamis sesuai peran dari Router Context (hanya halaman yang sudah tersedia, tanpa tautan mati)
@@ -158,7 +156,6 @@ export function AppShell({
   user,
   onLogout,
   isLoggingOut = false,
-  adminResetFlagActive = false,
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -361,19 +358,6 @@ export function AppShell({
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-          {user?.role === USER_ROLES.ADMIN && adminResetFlagActive ? (
-            <div
-              role="status"
-              className="mb-5 flex items-start gap-2.5 rounded-field border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-base-content"
-            >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-              <p className="leading-relaxed">
-                Mode reset Admin (<code className="font-mono text-xs">SEED_ADMIN_FORCE_RESET</code>)
-                masih aktif di variabel lingkungan server. Segera hapus variabel tersebut dari
-                pengaturan deployment Anda agar keamanan akun tetap terjaga.
-              </p>
-            </div>
-          ) : null}
           {children}
         </main>
       </div>

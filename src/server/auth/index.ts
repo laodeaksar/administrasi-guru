@@ -12,7 +12,6 @@ import {
   users,
   verifications,
 } from '@/server/db/schema'
-import { isAdminForceResetEnabled } from '@/server/db/seed-service'
 import type { UserRole } from '@/shared/constants/roles'
 import { PASSWORD_MIN_LENGTH } from '@/shared/schemas/password'
 import type { AuthSession, AuthUser } from '@/shared/types/auth'
@@ -365,7 +364,6 @@ export async function getServerSessionFromHeaders(headers: Headers): Promise<Aut
           ? rawSession.session.expiresAt.toISOString()
           : String(rawSession.session.expiresAt),
       user,
-      adminResetFlagActive: user.role === 'admin' ? isAdminForceResetEnabled() : false,
     }
   } catch (error) {
     console.error('[Kasiaar] Gagal membaca sesi autentikasi:', error instanceof Error ? error.message : 'Unknown error')

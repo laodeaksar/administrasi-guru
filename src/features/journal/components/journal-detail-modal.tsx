@@ -1,4 +1,12 @@
-import { AlertCircle, Calendar, ClipboardList, Pencil, RefreshCw, Users } from 'lucide-react'
+import {
+  AlertCircle,
+  Calendar,
+  ClipboardList,
+  FileText,
+  Pencil,
+  RefreshCw,
+  Users,
+} from 'lucide-react'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -93,6 +101,15 @@ export function JournalDetailModal({
               <p className="text-xs text-base-content/65">Guru Pengampu</p>
               <p className="mt-0.5 font-medium text-base-content">{data.teacherName}</p>
             </div>
+            {data.teachingDocumentTitle ? (
+              <div className="sm:col-span-2">
+                <p className="text-xs text-base-content/65">Modul Ajar Terkait</p>
+                <p className="mt-0.5 flex items-center gap-1.5 font-medium text-base-content">
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>{data.teachingDocumentTitle}</span>
+                </p>
+              </div>
+            ) : null}
           </div>
 
           {/* Isi catatan jurnal */}

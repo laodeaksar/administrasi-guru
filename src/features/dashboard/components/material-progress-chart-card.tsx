@@ -3,7 +3,7 @@ import { Chart } from '@tanstack/charts/react'
 import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { tooltip } from '@tanstack/charts/tooltip'
-import { AlertTriangle, CheckCircle2, SlidersHorizontal, Target } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileCheck2, SlidersHorizontal, Target } from 'lucide-react'
 import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -87,8 +87,8 @@ export function MaterialProgressChartCard({
             Progres Ketercapaian Materi Semester Ini
           </h2>
           <p className="mt-0.5 text-sm text-base-content/70">
-            Perbandingan jurnal mengajar yang sudah dicatat terhadap target pertemuan per semester
-            (maksimal 100%).
+            Perbandingan jurnal mengajar yang sudah dicatat terhadap target pertemuan (otomatis dari
+            Prosem disetujui, atau target manual sebagai cadangan, maksimal 100%).
           </p>
         </div>
 
@@ -140,7 +140,7 @@ export function MaterialProgressChartCard({
         <EmptyState
           icon={Target}
           title="Target jumlah pertemuan belum diisi"
-          description="Isi target jumlah pertemuan per semester untuk tiap kelas dan mata pelajaran yang Anda ampu agar grafik progres materi dapat dihitung otomatis."
+          description="Target pertemuan akan terisi otomatis setelah Prosem Anda disetujui Kepala Sekolah, atau Anda dapat mengisi target manual sementara lewat tombol di bawah."
           action={
             <Button variant="primary" size="sm" icon={SlidersHorizontal} onClick={onOpenTargetModal}>
               Atur Target Pertemuan
@@ -211,9 +211,22 @@ export function MaterialProgressChartCard({
                         max={100}
                         aria-label={`Progres ${item.subLabel}`}
                       />
-                      <p className="text-xs text-base-content/70 tabular-nums">
-                        {item.journalCount} dari {item.targetMeetings} pertemuan tercatat
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-base-content/70 tabular-nums">
+                        <span>
+                          {item.journalCount} dari {item.targetMeetings} pertemuan tercatat
+                        </span>
+                        {item.targetSource === 'prosem' ? (
+                          <span
+                            title={item.approvedProsemTitle ?? 'Target otomatis dari Prosem disetujui'}
+                            className="inline-flex items-center gap-1 font-medium text-success"
+                          >
+                            <FileCheck2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            Prosem
+                          </span>
+                        ) : (
+                          <span className="text-base-content/55">Manual</span>
+                        )}
+                      </div>
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-2 pt-1 text-xs text-base-content/65">

@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -43,6 +44,57 @@ export const materialTypeEnum = pgEnum('jenis_materi_ajar', [
 
 export const materialSourceTypeEnum = pgEnum('sumber_materi_ajar', ['tautan', 'file'])
 
+export const teachingDocumentTypeEnum = pgEnum('jenis_perangkat_ajar', [
+  'cp_atp',
+  'modul_ajar',
+  'prota',
+  'prosem',
+  'lkpd',
+])
+
+export const teachingDocumentStatusEnum = pgEnum('status_perangkat_ajar', [
+  'draft',
+  'menunggu_review',
+  'disetujui',
+])
+
+// Tabel perangkat_ajar (Tahap 3 — Tahap A): CP/ATP, Modul Ajar, Prota, Prosem, LKPD dengan isi terstruktur fleksibel (JSONB) dan alur review Kepala Sekolah
+export const teachingDocuments = pgTable(
+  'perangkat_ajar',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    subjectAssignmentId: uuid('pengampu_mapel_id')
+      .notNull()
+      .references(() => subjectAssignments.id, { onDelete: 'cascade' }),
+    type: teachingDocumentTypeEnum('jenis').notNull(),
+    title: varchar('judul', { length: 200 }).notNull(),
+    content: jsonb('isi').$type<Record<string, unknown>>().notNull(),
+    status: teachingDocumentStatusEnum('status').notNull().default('draft'),
+    reviewNotes: text('catatan_review'),
+    reviewedById: text('direview_oleh_id').references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp('direview_pada', { withTimezone: true }),
+    submittedAt: timestamp('diajukan_pada', { withTimezone: true }),
+    storageProvider: varchar('penyedia_penyimpanan', { length: 30 }),
+    storageKey: text('lokasi_file'),
+    fileName: varchar('nama_file', { length: 255 }),
+    fileMimeType: varchar('tipe_file', { length: 150 }),
+    fileSizeBytes: integer('ukuran_file'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('perangkat_ajar_pengampu_idx').on(table.subjectAssignmentId),
+    index('perangkat_ajar_jenis_idx').on(table.type),
+    index('perangkat_ajar_status_idx').on(table.status),
+    index('perangkat_ajar_pengampu_jenis_status_idx').on(
+      table.subjectAssignmentId,
+      table.type,
+      table.status,
+    ),
+    index('perangkat_ajar_diperbarui_pada_idx').on(table.updatedAt),
+  ],
+)
+
 // Tabel jadwal_mengajar: hari (1=Senin..7=Minggu), jam mulai, jam selesai per penugasan mengajar
 export const teachingSchedules = pgTable(
   'jadwal_mengajar',
@@ -63,7 +115,7 @@ export const teachingSchedules = pgTable(
   ],
 )
 
-// Tabel jurnal_mengajar: perangkat_ajar_id dibiarkan kosong di MVP (tabel perangkat_ajar baru dibuat di Tahap 3)
+// Tabel jurnal_mengajar: perangkat_ajar_id bersifat opsional (ON DELETE SET NULL agar jurnal lama tetap aman)
 export const teachingJournals = pgTable(
   'jurnal_mengajar',
   {
@@ -76,13 +128,16 @@ export const teachingJournals = pgTable(
     topic: text('materi').notNull(),
     incidentNotes: text('catatan_kejadian'),
     reflection: text('refleksi'),
-    teachingMaterialId: uuid('perangkat_ajar_id'),
+    teachingMaterialId: uuid('perangkat_ajar_id').references(() => teachingDocuments.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('jurnal_mengajar_pengampu_tanggal_idx').on(table.subjectAssignmentId, table.date),
     index('jurnal_mengajar_tanggal_idx').on(table.date),
+    index('jurnal_mengajar_perangkat_ajar_idx').on(table.teachingMaterialId),
   ],
 )
 

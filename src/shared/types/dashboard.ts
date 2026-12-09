@@ -20,6 +20,9 @@ export interface DashboardAttendanceChartPointDto {
 // Status ketercapaian materi satu penugasan mengajar (dihitung di server)
 export type MaterialProgressStatus = 'unconfigured' | 'lagging' | 'on_track' | 'completed'
 
+// Sumber target pertemuan yang dipakai menghitung progres ketercapaian materi
+export type MaterialProgressTargetSource = 'prosem' | 'manual' | 'none'
+
 // Satu baris & titik grafik progres ketercapaian materi per kelas-mapel
 export interface MaterialProgressItemDto {
   subjectAssignmentId: string
@@ -32,6 +35,10 @@ export interface MaterialProgressItemDto {
   subLabel: string
   journalCount: number
   targetMeetings: number | null
+  targetSource: MaterialProgressTargetSource
+  manualTargetMeetings: number | null
+  approvedProsemId: string | null
+  approvedProsemTitle: string | null
   progressPercentage: number | null
   status: MaterialProgressStatus
   isLagging: boolean

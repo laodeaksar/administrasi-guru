@@ -71,6 +71,7 @@ async function invalidateCalendarAndConnectedQueries(
     queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     queryClient.invalidateQueries({ queryKey: ['schedule'] }),
     queryClient.invalidateQueries({ queryKey: ['journal'] }),
+    queryClient.invalidateQueries({ queryKey: ['teaching-documents'] }),
   ])
 }
 

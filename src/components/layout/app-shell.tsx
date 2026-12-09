@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
+  FileText,
   FolderOpen,
   GraduationCap,
   HeartHandshake,
@@ -111,11 +112,19 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
   }
 
   if (role === USER_ROLES.TEACHER || role === USER_ROLES.HEADMASTER) {
-    mainItems.push({
-      to: '/catatan-sikap',
-      label: 'Catatan Sikap',
-      icon: HeartHandshake,
-    })
+    mainItems.push(
+      {
+        to: '/perangkat-ajar',
+        label: 'Perangkat Ajar',
+        icon: FileText,
+        matchPrefix: true,
+      },
+      {
+        to: '/catatan-sikap',
+        label: 'Catatan Sikap',
+        icon: HeartHandshake,
+      },
+    )
   }
 
   if (

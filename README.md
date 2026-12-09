@@ -12,14 +12,15 @@ Seluruh teknologi yang digunakan berlisensi terbuka dan dapat dijalankan pada pa
   - Guru, Kepala Sekolah, dan Admin masuk memakai **email**.
   - Siswa masuk memakai **NISN**.
   - Tidak ada pendaftaran mandiri; seluruh akun dibuat oleh Admin dan pengguna wajib mengganti kata sandi saat login pertama.
-- **Pengaturan Sekolah:** Identitas sekolah, Tahun Ajaran & Semester aktif, aturan Penilaian (rentang nilai, batas ketercapaian/KKTP, dan aturan remedial), aturan Presensi (status Sakit/Izin), serta Manajemen Akun dengan tombol *Generate* kata sandi.
+- **Pengaturan Sekolah:** Identitas sekolah, Tahun Ajaran & Semester aktif, aturan Penilaian (rentang nilai, batas ketercapaian/KKTP, dan aturan remedial), aturan Presensi (status Sakit/Izin), **Pengaturan Unggah File** (aktif/nonaktif unggah baru, pilihan penyedia server, batas ukuran 1–4 MB, dan format file diizinkan — berlaku seragam untuk Bank Materi & Perangkat Ajar), serta Manajemen Akun dengan tombol *Generate* kata sandi.
 - **Data Dasar & Jadwal Mengajar:** Kelas (beserta Wali Kelas), Siswa (beserta penempatan kelas dan pembuatan akun NISN), Mata Pelajaran, Penugasan Mengajar, dan Jadwal Mengajar per hari.
 - **Jurnal Mengajar & Presensi:** Pencatatan jurnal dan presensi seluruh siswa kelas dalam satu form dan satu simpan atomik (*semua tersimpan bersama atau batal bersama*), pencegahan duplikasi pertemuan di tanggal yang sama, serta rekap persentase kehadiran per bulan dan per semester.
 - **Penilaian & Kelas Perwalian:** Kategori penilaian per kelas-mapel dengan total bobot wajib **100%**, pencatatan nilai asesmen dan remedial, perhitungan nilai akhir otomatis di server, serta halaman **Kelas Perwalian** (hanya membaca) untuk Wali Kelas.
-- **Dasbor, Progres Ketercapaian Materi & Ekspor Laporan:** Dasbor sesuai peran (jadwal hari ini, grafik kehadiran, target jumlah pertemuan & progres materi per penugasan guru dengan penanda **Tertinggal** di bawah 50% bagi Kepala Sekolah, serta status kelengkapan administrasi per guru) dan ekspor **PDF** serta **Excel** untuk Jurnal Mengajar, Rekap Presensi, dan Daftar Nilai.
+- **Dasbor, Progres Ketercapaian Materi & Ekspor Laporan:** Dasbor sesuai peran (jadwal hari ini, grafik kehadiran, progres materi per penugasan guru yang otomatis memakai target dari **Prosem disetujui** dengan cadangan target manual lewat modal **Atur Target**, penanda **Tertinggal** di bawah 50% bagi Kepala Sekolah, serta status kelengkapan administrasi per guru) dan ekspor **PDF** serta **Excel** untuk Jurnal Mengajar, Rekap Presensi, dan Daftar Nilai.
 - **Catatan Sikap & Konseling:** Pencatatan karakter positif, pelanggaran tata tertib, prestasi non-akademik, dan konseling oleh Guru untuk siswa di kelas yang diampu, dengan isolasi akses ketat (Guru pencatat, Wali Kelas untuk kelas perwaliannya, dan Kepala Sekolah hanya membaca; Admin dan Siswa tidak memiliki akses).
 - **Kalender Akademik & Hari Efektif:** Pengaturan hari libur nasional, libur sekolah, dan kegiatan non-belajar oleh Admin (`/pengaturan/kalender-akademik`), tampilan kalender baca-saja untuk seluruh peran (`/kalender-akademik`), perhitungan hari efektif semester otomatis di server (5 hari sekolah Senin–Jumat), penanda libur di Jadwal & Dasbor, serta peringatan non-pemblokir di form Jurnal Mengajar.
 - **Bank Materi Ajar:** Penyimpanan presentasi, modul PDF, tautan video, dan LKPD oleh Guru melalui tautan online (selalu aktif) maupun unggah file opsional (maksimal 4 MB; PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) via Supabase Storage atau Cloudflare R2. Kepala Sekolah dan Siswa hanya membaca.
+- **Perangkat Ajar (CP/ATP, Modul Ajar, Prota & Prosem):** Form digital Standar Kurikulum Merdeka (Kemendikbudristek) bagi Guru untuk menyusun CP & ATP, Modul Ajar, Program Tahunan (Prota), dan Program Semester (Prosem) dengan lampiran file opsional bila unggah file aktif. Khusus Prota & Prosem, hari efektif dan pekan efektif dihitung otomatis di server dari Kalender Akademik disertai saran JP/pertemuan mingguan dari Jadwal Mengajar. Mendukung alur persetujuan *Draft → Menunggu Review → Disetujui* oleh Kepala Sekolah (dokumen disetujui terkunci hingga dikembalikan ke draft), tautan opsional Modul Ajar pada Jurnal Mengajar, dan penghubungan otomatis Prosem disetujui ke Dasbor Progres.
 
 ---
 
@@ -95,7 +96,7 @@ Buka browser lalu kunjungi `http://localhost:3000`.
 - `npm run format:check` — memeriksa kerapian format kode dengan Oxfmt
 
 ### Dokumentasi Pemeriksaan Keamanan
-- **[Daftar Periksa Verifikasi Hak Akses Peran API](docs/checklist-verifikasi-hak-akses-api.md)** — matriks lengkap verifikasi validasi peran di server (*Admin*, *Kepala Sekolah*, *Guru*, *Wali Kelas*, *Siswa*) dan skenario isolasi kepemilikan data untuk seluruh 81 *endpoint* API (14 modul).
+- **[Daftar Periksa Verifikasi Hak Akses Peran API](docs/checklist-verifikasi-hak-akses-api.md)** — matriks lengkap verifikasi validasi peran di server (*Admin*, *Kepala Sekolah*, *Guru*, *Wali Kelas*, *Siswa*) dan skenario isolasi kepemilikan data untuk seluruh 91 *endpoint* API (15 modul).
 
 ---
 

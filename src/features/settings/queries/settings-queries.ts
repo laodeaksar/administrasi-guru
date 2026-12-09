@@ -6,6 +6,7 @@ import type {
   AttendanceSettingsFormValues,
   GradingSettingsFormValues,
   SchoolIdentityFormValues,
+  UploadSettingsFormValues,
 } from '@/shared/schemas/settings'
 import type {
   AcademicYearDto,
@@ -82,6 +83,25 @@ export function useUpdateAttendanceSettingsMutation() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: settingsQueryKeys.school() }),
         queryClient.invalidateQueries({ queryKey: ['attendance'] }),
+      ])
+    },
+  })
+}
+
+export function useUpdateUploadSettingsMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: UploadSettingsFormValues) =>
+      apiClient.put<{ settings: SchoolSettingsDto; message: string }>(
+        '/api/pengaturan/unggah-file',
+        payload,
+      ),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: settingsQueryKeys.school() }),
+        queryClient.invalidateQueries({ queryKey: ['materials'] }),
+        queryClient.invalidateQueries({ queryKey: ['teaching-documents'] }),
       ])
     },
   })

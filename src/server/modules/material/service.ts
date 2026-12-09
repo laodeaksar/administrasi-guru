@@ -94,6 +94,8 @@ export async function getMaterialOptions(): Promise<MaterialOptionsResponse> {
     .from(subjects)
     .orderBy(asc(subjects.name), asc(subjects.code))
 
+  const storageInfo = await getMaterialStorageInfo()
+
   return {
     subjects: subjectRows.map((row) => ({
       id: row.id,
@@ -101,7 +103,7 @@ export async function getMaterialOptions(): Promise<MaterialOptionsResponse> {
       name: row.name,
       label: `${row.name} (${row.code})`,
     })),
-    storageInfo: getMaterialStorageInfo(),
+    storageInfo,
   }
 }
 
@@ -200,10 +202,12 @@ export async function listTeachingMaterials(
       .offset(offset),
   ])
 
+  const storageInfo = await getMaterialStorageInfo()
+
   return {
     items: rows.map((row) => mapMaterialRow(row, user.id)),
     total: countRows[0]?.total ?? 0,
-    storageInfo: getMaterialStorageInfo(),
+    storageInfo,
   }
 }
 
@@ -277,14 +281,15 @@ export async function createTeachingMaterialFromFile(
   await ensureDatabaseBootstrapped()
   const db = getDb()
 
-  const storageInfo = getMaterialStorageInfo()
+  const storageInfo = await getMaterialStorageInfo()
   if (!storageInfo.fileUploadEnabled) {
     return {
       ok: false,
       status: 503,
-      code: 'STORAGE_NOT_CONFIGURED',
-      message:
-        'Penyimpanan file (Supabase Storage atau Cloudflare R2) belum diaktifkan di pengaturan server. Gunakan mode Tautan Online atau hubungi pengelola sistem.',
+      code: storageInfo.disabledByAdmin ? 'UPLOAD_DISABLED' : 'STORAGE_NOT_CONFIGURED',
+      message: storageInfo.disabledByAdmin
+        ? 'Fitur unggah file baru sedang dinonaktifkan oleh Admin sekolah. Silakan gunakan mode Tautan Online.'
+        : 'Penyimpanan file (Supabase Storage atau Cloudflare R2) belum diaktifkan di pengaturan server. Gunakan mode Tautan Online atau hubungi Admin sekolah.',
     }
   }
 
@@ -297,7 +302,7 @@ export async function createTeachingMaterialFromFile(
     }
   }
 
-  const validated = await validateUploadedMaterialFile(params.file)
+  const validated = await validateUploadedMaterialFile(params.file, storageInfo)
   if (!validated.ok) {
     return {
       ok: false,
@@ -312,6 +317,7 @@ export async function createTeachingMaterialFromFile(
     uploaded = await uploadMaterialObject({
       teacherId: user.id,
       file: validated.file,
+      targetProvider: storageInfo.activeProvider,
     })
   } catch (err) {
     return {
@@ -524,18 +530,19 @@ export async function updateTeachingMaterialFromFile(
     }
   }
 
-  const storageInfo = getMaterialStorageInfo()
+  const storageInfo = await getMaterialStorageInfo()
   if (!storageInfo.fileUploadEnabled) {
     return {
       ok: false,
       status: 503,
-      code: 'STORAGE_NOT_CONFIGURED',
-      message:
-        'Penyimpanan file (Supabase Storage atau Cloudflare R2) belum diaktifkan di pengaturan server.',
+      code: storageInfo.disabledByAdmin ? 'UPLOAD_DISABLED' : 'STORAGE_NOT_CONFIGURED',
+      message: storageInfo.disabledByAdmin
+        ? 'Fitur unggah file baru sedang dinonaktifkan oleh Admin sekolah.'
+        : 'Penyimpanan file (Supabase Storage atau Cloudflare R2) belum diaktifkan di pengaturan server.',
     }
   }
 
-  const validated = await validateUploadedMaterialFile(params.file)
+  const validated = await validateUploadedMaterialFile(params.file, storageInfo)
   if (!validated.ok) {
     return {
       ok: false,
@@ -550,6 +557,7 @@ export async function updateTeachingMaterialFromFile(
     uploaded = await uploadMaterialObject({
       teacherId: user.id,
       file: validated.file,
+      targetProvider: storageInfo.activeProvider,
     })
   } catch (err) {
     return {

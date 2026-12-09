@@ -35,6 +35,7 @@ import {
   STUDENT_GENDER_LABELS,
 } from '@/shared/constants/academic'
 import { CALENDAR_EVENT_LABELS } from '@/shared/constants/calendar'
+import { TEACHING_DOCUMENT_STATUS_LABELS } from '@/shared/constants/teaching-document'
 import type { JournalFormSearchParams } from '@/shared/schemas/journal'
 import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { JournalPreparationResponse, StudentAttendanceRowDto } from '@/shared/types/journal'
@@ -314,6 +315,9 @@ function JournalEntryFormContent({
   const saveMutation = useSaveJournalWithAttendanceMutation()
 
   const [serverError, setServerError] = useState<string | null>(null)
+  const [selectedTeachingDocumentId, setSelectedTeachingDocumentId] = useState<string>(
+    preparation.teachingDocumentId ?? '',
+  )
   const [attendances, setAttendances] = useState<StudentAttendanceRowDto[]>(() =>
     preparation.attendances.map((row) => ({ ...row })),
   )
@@ -387,6 +391,7 @@ function JournalEntryFormContent({
           topic: value.topic.trim(),
           incidentNotes: value.incidentNotes.trim() || null,
           reflection: value.reflection.trim() || null,
+          teachingDocumentId: selectedTeachingDocumentId || null,
           attendances: attendances.map((row) => ({
             studentId: row.studentId,
             status: row.status,
@@ -488,21 +493,52 @@ function JournalEntryFormContent({
         <form.Subscribe selector={(state) => state.submissionAttempts > 0}>
           {(hasSubmitted) => (
             <div className="space-y-4">
-              <div className="max-w-xs">
-                <form.Field name="meetingNumber">
-                  {(field) => (
-                    <NumberField
-                      field={field}
-                      label="Pertemuan ke-"
-                      min={1}
-                      max={300}
-                      step={1}
-                      required
-                      helperText="Nomor urut pertemuan pada semester aktif."
-                      showErrorAlways={hasSubmitted}
-                    />
-                  )}
-                </form.Field>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <form.Field name="meetingNumber">
+                    {(field) => (
+                      <NumberField
+                        field={field}
+                        label="Pertemuan ke-"
+                        min={1}
+                        max={300}
+                        step={1}
+                        required
+                        helperText="Nomor urut pertemuan pada semester aktif."
+                        showErrorAlways={hasSubmitted}
+                      />
+                    )}
+                  </form.Field>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="journal-modul-ajar-select"
+                    className="mb-1.5 block text-sm font-medium text-base-content"
+                  >
+                    Modul Ajar Terkait (Opsional)
+                  </label>
+                  <select
+                    id="journal-modul-ajar-select"
+                    value={selectedTeachingDocumentId}
+                    onChange={(event) => setSelectedTeachingDocumentId(event.target.value)}
+                    disabled={saveMutation.isPending}
+                    className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
+                  >
+                    <option value="">— Tidak ditautkan ke Modul Ajar —</option>
+                    {preparation.availableModules.map((mod) => (
+                      <option key={mod.id} value={mod.id}>
+                        {mod.title} ({TEACHING_DOCUMENT_STATUS_LABELS[mod.status]}
+                        {mod.phase ? ` · ${mod.phase}` : ''})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-base-content/65">
+                    {preparation.availableModules.length > 0
+                      ? 'Boleh dikosongkan. Hanya menampilkan Modul Ajar milik kelas dan mapel ini.'
+                      : 'Belum ada Modul Ajar untuk penugasan ini. Isian ini boleh dibiarkan kosong.'}
+                  </p>
+                </div>
               </div>
 
               <form.Field name="topic">

@@ -1,4 +1,10 @@
 import { z } from 'zod'
+import {
+  MAX_UPLOAD_FILE_SIZE_MB,
+  MIN_UPLOAD_FILE_SIZE_MB,
+  UPLOAD_FORMAT_GROUP_KEYS,
+  UPLOAD_PROVIDER_PREFERENCES,
+} from '@/shared/constants/material'
 import { createTableSearchSchema } from './table-search'
 
 // Daftar pilihan jenjang pendidikan standar di Indonesia
@@ -109,6 +115,38 @@ export const attendanceSettingsSchema = z.object({
 })
 
 export type AttendanceSettingsFormValues = z.infer<typeof attendanceSettingsSchema>
+
+// Skema pengaturan unggah file seragam untuk Bank Materi & Perangkat Ajar (/pengaturan/unggah-file)
+export const uploadSettingsSchema = z
+  .object({
+    uploadEnabled: z.boolean({ error: 'Pilih status aktif/nonaktif unggah file' }),
+    uploadProvider: z.enum(UPLOAD_PROVIDER_PREFERENCES, {
+      error: 'Pilihan penyedia penyimpanan tidak valid',
+    }),
+    uploadMaxSizeMb: z.coerce
+      .number({ error: 'Batas ukuran file wajib berupa angka bulat' })
+      .int('Batas ukuran file harus bilangan bulat (1–4 MB)')
+      .min(MIN_UPLOAD_FILE_SIZE_MB, `Batas ukuran file minimal ${MIN_UPLOAD_FILE_SIZE_MB} MB`)
+      .max(MAX_UPLOAD_FILE_SIZE_MB, `Batas ukuran file maksimal ${MAX_UPLOAD_FILE_SIZE_MB} MB`),
+    uploadAllowedFormats: z
+      .array(
+        z.enum(UPLOAD_FORMAT_GROUP_KEYS, {
+          error: 'Jenis format file tidak valid',
+        }),
+      )
+      .transform((items) => Array.from(new Set(items))),
+  })
+  .superRefine((data, ctx) => {
+    if (data.uploadEnabled && data.uploadAllowedFormats.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Pilih minimal satu jenis file yang diizinkan saat unggah file diaktifkan',
+        path: ['uploadAllowedFormats'],
+      })
+    }
+  })
+
+export type UploadSettingsFormValues = z.infer<typeof uploadSettingsSchema>
 
 const DATE_STRING_REGEX = /^\d{4}-\d{2}-\d{2}$/
 

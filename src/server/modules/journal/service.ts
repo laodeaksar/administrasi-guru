@@ -8,12 +8,14 @@ import {
   students,
   subjectAssignments,
   subjects,
+  teachingDocuments,
   teachingJournals,
   teachingSchedules,
   users,
 } from '@/server/db/schema'
 import { getHolidayMarkersForDate } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
+import { listModulAjarOptionsForAssignment } from '@/server/modules/teaching-document/service'
 import { DAY_OF_WEEK_LABELS, type AttendanceStatus } from '@/shared/constants/academic'
 import { USER_ROLES } from '@/shared/constants/roles'
 import type {
@@ -317,6 +319,8 @@ export async function listTeachingJournals(
         topic: teachingJournals.topic,
         incidentNotes: teachingJournals.incidentNotes,
         reflection: teachingJournals.reflection,
+        teachingDocumentId: teachingJournals.teachingMaterialId,
+        teachingDocumentTitle: teachingDocuments.title,
         classId: classes.id,
         className: classes.name,
         subjectId: subjects.id,
@@ -332,6 +336,7 @@ export async function listTeachingJournals(
       .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
       .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
       .innerJoin(users, eq(subjectAssignments.teacherId, users.id))
+      .leftJoin(teachingDocuments, eq(teachingJournals.teachingMaterialId, teachingDocuments.id))
       .where(whereClause)
       .orderBy(...orderByClause)
       .limit(params.pageSize)
@@ -348,6 +353,8 @@ export async function listTeachingJournals(
     topic: row.topic,
     incidentNotes: row.incidentNotes ?? null,
     reflection: row.reflection ?? null,
+    teachingDocumentId: row.teachingDocumentId ?? null,
+    teachingDocumentTitle: row.teachingDocumentTitle ?? null,
     classId: row.classId,
     className: row.className,
     subjectId: row.subjectId,
@@ -457,10 +464,13 @@ export async function prepareJournalForm(params: {
     .limit(1)
 
   const existingJournal = existingJournalRows[0]
-  const holidaysOnDate = await getHolidayMarkersForDate(
-    activeAcademicYear.id,
-    existingJournal ? existingJournal.date : params.date,
-  )
+  const [holidaysOnDate, availableModules] = await Promise.all([
+    getHolidayMarkersForDate(
+      activeAcademicYear.id,
+      existingJournal ? existingJournal.date : params.date,
+    ),
+    listModulAjarOptionsForAssignment(assignment.id),
+  ])
 
   const assignmentDto: JournalAssignmentOptionDto = {
     id: assignment.id,
@@ -528,6 +538,8 @@ export async function prepareJournalForm(params: {
         topic: existingJournal.topic,
         incidentNotes: existingJournal.incidentNotes ?? '',
         reflection: existingJournal.reflection ?? '',
+        teachingDocumentId: existingJournal.teachingMaterialId ?? null,
+        availableModules,
         holidaysOnDate,
         attendances: mergedAttendances,
       },
@@ -556,6 +568,8 @@ export async function prepareJournalForm(params: {
       topic: '',
       incidentNotes: '',
       reflection: '',
+      teachingDocumentId: null,
+      availableModules,
       holidaysOnDate,
       attendances: rosterRows.map((student) => ({
         studentId: student.studentId,
@@ -586,6 +600,8 @@ export async function getTeachingJournalDetail(
       topic: teachingJournals.topic,
       incidentNotes: teachingJournals.incidentNotes,
       reflection: teachingJournals.reflection,
+      teachingDocumentId: teachingJournals.teachingMaterialId,
+      teachingDocumentTitle: teachingDocuments.title,
       classId: classes.id,
       className: classes.name,
       subjectId: subjects.id,
@@ -601,6 +617,7 @@ export async function getTeachingJournalDetail(
     .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
     .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
     .innerJoin(users, eq(subjectAssignments.teacherId, users.id))
+    .leftJoin(teachingDocuments, eq(teachingJournals.teachingMaterialId, teachingDocuments.id))
     .where(eq(teachingJournals.id, journalId))
     .limit(1)
 
@@ -656,6 +673,8 @@ export async function getTeachingJournalDetail(
       topic: row.topic,
       incidentNotes: row.incidentNotes ?? null,
       reflection: row.reflection ?? null,
+      teachingDocumentId: row.teachingDocumentId ?? null,
+      teachingDocumentTitle: row.teachingDocumentTitle ?? null,
       classId: row.classId,
       className: row.className,
       subjectId: row.subjectId,
@@ -725,6 +744,46 @@ export async function saveJournalWithAttendance(
       status: 403,
       code: 'FORBIDDEN',
       message: 'Anda hanya dapat mengisi jurnal dan presensi untuk penugasan mengajar Anda sendiri.',
+    }
+  }
+
+  // Validasi opsional Modul Ajar terkait: jika diisi, wajib berupa Modul Ajar milik penugasan yang sama
+  const linkedTeachingDocumentId = input.teachingDocumentId ?? null
+  if (linkedTeachingDocumentId) {
+    const docRows = await db
+      .select({
+        id: teachingDocuments.id,
+        type: teachingDocuments.type,
+        subjectAssignmentId: teachingDocuments.subjectAssignmentId,
+      })
+      .from(teachingDocuments)
+      .where(eq(teachingDocuments.id, linkedTeachingDocumentId))
+      .limit(1)
+
+    const doc = docRows[0]
+    if (!doc) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_TEACHING_DOCUMENT',
+        message: 'Modul Ajar yang dipilih tidak ditemukan.',
+      }
+    }
+    if (doc.subjectAssignmentId !== assignment.id) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'FORBIDDEN',
+        message: 'Modul Ajar yang ditautkan harus berasal dari kelas dan mata pelajaran yang sama.',
+      }
+    }
+    if (doc.type !== 'modul_ajar') {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INVALID_TEACHING_DOCUMENT_TYPE',
+        message: 'Dokumen perangkat ajar yang ditautkan ke jurnal harus berjenis Modul Ajar.',
+      }
     }
   }
 
@@ -851,6 +910,7 @@ export async function saveJournalWithAttendance(
           topic: input.topic,
           incidentNotes: input.incidentNotes,
           reflection: input.reflection,
+          teachingMaterialId: linkedTeachingDocumentId,
           updatedAt: now,
         })
         .where(eq(teachingJournals.id, editingRow.id))
@@ -866,6 +926,7 @@ export async function saveJournalWithAttendance(
           topic: input.topic,
           incidentNotes: input.incidentNotes,
           reflection: input.reflection,
+          teachingMaterialId: linkedTeachingDocumentId,
           updatedAt: now,
         })
         .where(eq(teachingJournals.id, sameDateJournal.id))
@@ -882,6 +943,7 @@ export async function saveJournalWithAttendance(
           topic: input.topic,
           incidentNotes: input.incidentNotes,
           reflection: input.reflection,
+          teachingMaterialId: linkedTeachingDocumentId,
         })
         .returning({ id: teachingJournals.id })
 

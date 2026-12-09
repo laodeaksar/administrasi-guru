@@ -1,14 +1,26 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto'
+import { eq } from 'drizzle-orm'
+import { getDb } from '@/server/db/client'
+import { schoolSettings } from '@/server/db/schema'
 import {
   ALLOWED_MATERIAL_FILE_EXTENSIONS,
   ALLOWED_MATERIAL_FORMAT_SUMMARY,
   ALLOWED_MATERIAL_MIME_BY_EXTENSION,
   type AllowedMaterialFileExtension,
+  buildAcceptAttrFromFormatGroups,
+  buildFormatsSummaryFromFormatGroups,
   MAX_MATERIAL_FILE_SIZE_BYTES,
   MAX_MATERIAL_FILE_SIZE_LABEL,
+  MAX_UPLOAD_FILE_SIZE_MB,
+  MIN_UPLOAD_FILE_SIZE_MB,
   type MaterialStorageProvider,
+  normalizeUploadFormatGroups,
+  resolveExtensionsFromFormatGroups,
+  type UploadFormatGroupKey,
+  type UploadProviderPreference,
 } from '@/shared/constants/material'
 import type { MaterialStorageInfoDto } from '@/shared/types/material'
+import type { UploadStorageStatusDto } from '@/shared/types/settings'
 
 interface SupabaseStorageConfig {
   provider: 'supabase'
@@ -84,7 +96,7 @@ function getR2Config(): R2StorageConfig | null {
   }
 }
 
-// Menentukan penyedia penyimpanan file aktif berdasarkan variabel lingkungan server
+// Menentukan penyedia penyimpanan file bawaan berdasarkan variabel lingkungan server
 export function resolveActiveStorageConfig(): ResolvedStorageConfig {
   const explicitProvider = process.env.STORAGE_PROVIDER?.trim().toLowerCase() ?? ''
 
@@ -110,17 +122,131 @@ export function resolveActiveStorageConfig(): ResolvedStorageConfig {
   return { provider: 'none' }
 }
 
-export function getMaterialStorageInfo(): MaterialStorageInfoDto {
-  const config = resolveActiveStorageConfig()
-  const activeProvider: MaterialStorageProvider = config.provider
+export interface ServerStorageCapabilities {
+  supabaseConfigured: boolean
+  r2Configured: boolean
+  envDefaultProvider: MaterialStorageProvider
+}
+
+export function getServerStorageCapabilities(): ServerStorageCapabilities {
+  return {
+    supabaseConfigured: Boolean(getSupabaseConfig()),
+    r2Configured: Boolean(getR2Config()),
+    envDefaultProvider: resolveActiveStorageConfig().provider,
+  }
+}
+
+export interface StoredUploadPolicyRow {
+  uploadEnabled: boolean | null
+  uploadProvider: string | null
+  uploadMaxSizeMb: number | null
+  uploadAllowedFormats: string[] | null
+}
+
+// Fungsi murni penggabungan kebijakan Admin di database + kesiapan penyedia di server (env)
+export function evaluateUploadPolicy(
+  policy: StoredUploadPolicyRow | null | undefined,
+  capabilities: ServerStorageCapabilities = getServerStorageCapabilities(),
+): {
+  storageInfo: MaterialStorageInfoDto
+  status: UploadStorageStatusDto
+} {
+  const disabledByAdmin = policy?.uploadEnabled === false
+  const rawProvider = policy?.uploadProvider
+  const providerPreference: UploadProviderPreference =
+    rawProvider === 'supabase' || rawProvider === 'r2' || rawProvider === 'auto'
+      ? rawProvider
+      : 'auto'
+
+  let effectiveProvider: MaterialStorageProvider = 'none'
+  if (!disabledByAdmin) {
+    if (providerPreference === 'supabase') {
+      effectiveProvider = capabilities.supabaseConfigured ? 'supabase' : 'none'
+    } else if (providerPreference === 'r2') {
+      effectiveProvider = capabilities.r2Configured ? 'r2' : 'none'
+    } else {
+      effectiveProvider = capabilities.envDefaultProvider
+    }
+  }
+
+  const rawMaxMb =
+    typeof policy?.uploadMaxSizeMb === 'number' && Number.isInteger(policy.uploadMaxSizeMb)
+      ? policy.uploadMaxSizeMb
+      : MAX_UPLOAD_FILE_SIZE_MB
+  const effectiveMaxSizeMb = Math.min(
+    MAX_UPLOAD_FILE_SIZE_MB,
+    Math.max(MIN_UPLOAD_FILE_SIZE_MB, rawMaxMb),
+  )
+
+  const effectiveAllowedFormats: UploadFormatGroupKey[] = normalizeUploadFormatGroups(
+    policy?.uploadAllowedFormats,
+  )
+  const allowedExtensions = resolveExtensionsFromFormatGroups(effectiveAllowedFormats)
+  const allowedAcceptAttr = buildAcceptAttrFromFormatGroups(effectiveAllowedFormats)
+  const allowedFormatsLabel = buildFormatsSummaryFromFormatGroups(effectiveAllowedFormats)
+  const fileUploadEnabled = !disabledByAdmin && effectiveProvider !== 'none'
 
   return {
-    activeProvider,
-    fileUploadEnabled: activeProvider !== 'none',
-    maxFileSizeBytes: MAX_MATERIAL_FILE_SIZE_BYTES,
-    maxFileSizeLabel: MAX_MATERIAL_FILE_SIZE_LABEL,
-    allowedFormatsLabel: ALLOWED_MATERIAL_FORMAT_SUMMARY,
+    storageInfo: {
+      activeProvider: effectiveProvider,
+      fileUploadEnabled,
+      disabledByAdmin,
+      maxFileSizeBytes: effectiveMaxSizeMb * 1024 * 1024,
+      maxFileSizeLabel: `${effectiveMaxSizeMb} MB`,
+      allowedFormatGroups: effectiveAllowedFormats,
+      allowedExtensions,
+      allowedAcceptAttr,
+      allowedFormatsLabel,
+    },
+    status: {
+      supabaseConfigured: capabilities.supabaseConfigured,
+      r2Configured: capabilities.r2Configured,
+      envDefaultProvider: capabilities.envDefaultProvider,
+      effectiveProvider,
+      effectiveUploadEnabled: fileUploadEnabled,
+      effectiveMaxSizeMb,
+      effectiveAllowedFormats,
+    },
   }
+}
+
+async function loadStoredUploadPolicy(): Promise<StoredUploadPolicyRow | null> {
+  try {
+    const db = getDb()
+    const rows = await db
+      .select({
+        uploadEnabled: schoolSettings.uploadEnabled,
+        uploadProvider: schoolSettings.uploadProvider,
+        uploadMaxSizeMb: schoolSettings.uploadMaxSizeMb,
+        uploadAllowedFormats: schoolSettings.uploadAllowedFormats,
+      })
+      .from(schoolSettings)
+      .where(eq(schoolSettings.id, 1))
+      .limit(1)
+    return rows[0] ?? null
+  } catch {
+    return null
+  }
+}
+
+// Membaca kebijakan unggah efektif (gabungan pengaturan Admin di DB & kesiapan penyedia server)
+export async function getMaterialStorageInfo(): Promise<MaterialStorageInfoDto> {
+  const policy = await loadStoredUploadPolicy()
+  return evaluateUploadPolicy(policy).storageInfo
+}
+
+export function buildUploadStorageStatus(
+  policy: StoredUploadPolicyRow | null | undefined,
+): UploadStorageStatusDto {
+  return evaluateUploadPolicy(policy).status
+}
+
+function resolveConcreteStorageConfig(
+  provider: MaterialStorageProvider,
+): SupabaseStorageConfig | R2StorageConfig | null {
+  if (provider === 'supabase') return getSupabaseConfig()
+  if (provider === 'r2') return getR2Config()
+  return null
 }
 
 export interface ValidatedMaterialFile {
@@ -192,32 +318,45 @@ export function validateMaterialFileSignature(
   }
 }
 
-// Validasi ukuran, ekstensi, tipe MIME, dan isi file di server (maksimal 4 MB; PDF, PPT/PPTX, DOC/DOCX, JPG/PNG)
+export interface UploadValidationPolicy {
+  maxFileSizeBytes: number
+  maxFileSizeLabel: string
+  allowedExtensions: ReadonlyArray<AllowedMaterialFileExtension>
+  allowedFormatsLabel: string
+}
+
+// Validasi ukuran, ekstensi, tipe MIME, dan isi file di server sesuai kebijakan unggah Admin
 export async function validateUploadedMaterialFile(
   file: File,
+  policy?: UploadValidationPolicy,
 ): Promise<MaterialFileValidationResult> {
+  const maxBytes = policy?.maxFileSizeBytes ?? MAX_MATERIAL_FILE_SIZE_BYTES
+  const maxLabel = policy?.maxFileSizeLabel ?? MAX_MATERIAL_FILE_SIZE_LABEL
+  const allowedExtensions = policy?.allowedExtensions ?? ALLOWED_MATERIAL_FILE_EXTENSIONS
+  const allowedLabel = policy?.allowedFormatsLabel ?? ALLOWED_MATERIAL_FORMAT_SUMMARY
+
   if (file.size <= 0) {
     return {
       ok: false,
       code: 'EMPTY_FILE',
-      message: 'File yang diunggah kosong. Pilih file materi yang valid.',
+      message: 'File yang diunggah kosong. Pilih file yang valid.',
     }
   }
 
-  if (file.size > MAX_MATERIAL_FILE_SIZE_BYTES) {
+  if (file.size > maxBytes) {
     return {
       ok: false,
       code: 'FILE_TOO_LARGE',
-      message: `Ukuran file melebihi batas maksimal ${MAX_MATERIAL_FILE_SIZE_LABEL}.`,
+      message: `Ukuran file melebihi batas maksimal ${maxLabel}.`,
     }
   }
 
   const ext = getLowercaseExtension(file.name)
-  if (!ALLOWED_MATERIAL_FILE_EXTENSIONS.includes(ext as AllowedMaterialFileExtension)) {
+  if (!allowedExtensions.includes(ext as AllowedMaterialFileExtension)) {
     return {
       ok: false,
       code: 'INVALID_FILE_TYPE',
-      message: `Jenis file tidak diizinkan. Format yang diizinkan: ${ALLOWED_MATERIAL_FORMAT_SUMMARY}.`,
+      message: `Jenis file tidak diizinkan. Format yang diizinkan saat ini: ${allowedLabel}.`,
     }
   }
 
@@ -229,7 +368,7 @@ export async function validateUploadedMaterialFile(
     return {
       ok: false,
       code: 'INVALID_FILE_TYPE',
-      message: `Tipe file (${rawMime}) tidak sesuai dengan format ${ALLOWED_MATERIAL_FORMAT_SUMMARY}.`,
+      message: `Tipe file (${rawMime}) tidak sesuai dengan format ${allowedLabel}.`,
     }
   }
 
@@ -244,11 +383,11 @@ export async function validateUploadedMaterialFile(
     }
   }
 
-  if (bytes.byteLength > MAX_MATERIAL_FILE_SIZE_BYTES) {
+  if (bytes.byteLength > maxBytes) {
     return {
       ok: false,
       code: 'FILE_TOO_LARGE',
-      message: `Ukuran file melebihi batas maksimal ${MAX_MATERIAL_FILE_SIZE_LABEL}.`,
+      message: `Ukuran file melebihi batas maksimal ${maxLabel}.`,
     }
   }
 
@@ -256,7 +395,7 @@ export async function validateUploadedMaterialFile(
     return {
       ok: false,
       code: 'INVALID_FILE_TYPE',
-      message: `Isi file tidak cocok dengan format ${allowedExtension.toUpperCase()}. Pastikan file asli bertipe ${ALLOWED_MATERIAL_FORMAT_SUMMARY}.`,
+      message: `Isi file tidak cocok dengan format ${allowedExtension.toUpperCase()}. Pastikan file asli bertipe ${allowedLabel}.`,
     }
   }
 
@@ -272,9 +411,14 @@ export async function validateUploadedMaterialFile(
   }
 }
 
-function buildStorageObjectKey(teacherId: string, extension: AllowedMaterialFileExtension): string {
+function buildStorageObjectKey(
+  teacherId: string,
+  extension: AllowedMaterialFileExtension,
+  folderPrefix = 'materi-ajar',
+): string {
   const safeTeacherSegment = teacherId.replace(/[^a-zA-Z0-9_-]/g, '') || 'guru'
-  return `materi-ajar/${safeTeacherSegment}/${randomUUID()}${extension}`
+  const safeFolder = folderPrefix.replace(/[^a-zA-Z0-9_-]/g, '') || 'materi-ajar'
+  return `${safeFolder}/${safeTeacherSegment}/${randomUUID()}${extension}`
 }
 
 function encodeObjectPath(objectKey: string): string {
@@ -370,13 +514,21 @@ export function buildR2SignedHeaders(params: {
 export async function uploadMaterialObject(params: {
   teacherId: string
   file: ValidatedMaterialFile
+  folderPrefix?: string
+  targetProvider?: MaterialStorageProvider
 }): Promise<{ storageProvider: 'supabase' | 'r2'; storageKey: string }> {
-  const config = resolveActiveStorageConfig()
-  if (config.provider === 'none') {
+  const effectiveProvider =
+    params.targetProvider ?? (await getMaterialStorageInfo()).activeProvider
+  const config = resolveConcreteStorageConfig(effectiveProvider)
+  if (!config) {
     throw new Error('STORAGE_NOT_CONFIGURED')
   }
 
-  const objectKey = buildStorageObjectKey(params.teacherId, params.file.extension)
+  const objectKey = buildStorageObjectKey(
+    params.teacherId,
+    params.file.extension,
+    params.folderPrefix,
+  )
 
   if (config.provider === 'supabase') {
     const endpoint = `${config.baseUrl}/storage/v1/object/${encodeURIComponent(config.bucket)}/${encodeObjectPath(objectKey)}`

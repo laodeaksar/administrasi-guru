@@ -1,7 +1,9 @@
 import type {
+  AllowedMaterialFileExtension,
   MaterialSourceType,
   MaterialStorageProvider,
   TeachingMaterialType,
+  UploadFormatGroupKey,
 } from '@/shared/constants/material'
 
 // Tipe data bersama untuk fitur Bank Materi Ajar
@@ -16,8 +18,12 @@ export interface MaterialSubjectOptionDto {
 export interface MaterialStorageInfoDto {
   activeProvider: MaterialStorageProvider
   fileUploadEnabled: boolean
+  disabledByAdmin: boolean
   maxFileSizeBytes: number
   maxFileSizeLabel: string
+  allowedFormatGroups: UploadFormatGroupKey[]
+  allowedExtensions: AllowedMaterialFileExtension[]
+  allowedAcceptAttr: string
   allowedFormatsLabel: string
 }
 

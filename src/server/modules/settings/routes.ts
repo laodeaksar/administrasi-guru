@@ -17,6 +17,7 @@ import {
   updateAttendanceSettings,
   updateGradingSettings,
   updateSchoolIdentity,
+  updateUploadSettings,
 } from '@/server/modules/settings/service'
 import { formatZodValidationResponse } from '@/server/modules/validation'
 import { USER_ROLES } from '@/shared/constants/roles'
@@ -26,6 +27,7 @@ import {
   attendanceSettingsSchema,
   gradingSettingsSchema,
   schoolIdentitySchema,
+  uploadSettingsSchema,
 } from '@/shared/schemas/settings'
 
 const uuidParamSchema = z.object({
@@ -93,6 +95,50 @@ settingsRoutes.put(
     return c.json({
       settings,
       message: 'Pengaturan presensi berhasil disimpan.',
+    })
+  },
+)
+
+// Memperbarui pengaturan unggah file seragam untuk Bank Materi & Perangkat Ajar (/pengaturan/unggah-file)
+settingsRoutes.put(
+  '/unggah-file',
+  zValidator('json', uploadSettingsSchema, (result, c) => {
+    if (!result.success) {
+      return c.json(formatZodValidationResponse(result.error.issues), 400)
+    }
+  }),
+  async (c) => {
+    const body = c.req.valid('json')
+    const result = await updateUploadSettings(body)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+
+    return c.json({
+      settings: result.data,
+      message: 'Pengaturan unggah file berhasil disimpan.',
+    })
+  },
+)
+
+// Memperbarui pengaturan unggah file seragam untuk Bank Materi & Perangkat Ajar (/pengaturan/unggah-file)
+settingsRoutes.put(
+  '/unggah-file',
+  zValidator('json', uploadSettingsSchema, (result, c) => {
+    if (!result.success) {
+      return c.json(formatZodValidationResponse(result.error.issues), 400)
+    }
+  }),
+  async (c) => {
+    const body = c.req.valid('json')
+    const result = await updateUploadSettings(body)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+
+    return c.json({
+      settings: result.data,
+      message: 'Pengaturan unggah file berhasil disimpan.',
     })
   },
 )

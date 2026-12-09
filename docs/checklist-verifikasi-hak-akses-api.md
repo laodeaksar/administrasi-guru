@@ -2,7 +2,7 @@
 
 Dokumen ini digunakan untuk melacak dan memverifikasi bahwa **pengecekan hak akses peran dilakukan langsung di server** pada seluruh alamat (*endpoint*) API aplikasi **Kasiaar**, bukan sekadar menyembunyikan menu di layar. Tujuannya adalah memastikan **Admin**, **Kepala Sekolah**, **Guru**, **Wali Kelas**, dan **Siswa** hanya dapat mengakses dan mengubah data yang menjadi haknya.
 
-> **Status Audit Kode Sumber:** Seluruh **81 *endpoint* API pada 14 kelompok modul** (MVP + Tahap 2 Aktif) telah diperiksa langsung terhadap kode server (*middleware* autentikasi, pengecekan peran, validasi Zod/magic-byte file, dan penyaringan data di lapisan *service*). Kolom **Uji QA** dibiarkan kosong (`[ ]`) agar penguji dapat mencentangnya saat pengujian manual dengan akun nyata di lingkungan target (lokal / staging / produksi).
+> **Status Audit Kode Sumber:** Seluruh **92 *endpoint* API pada 15 kelompok modul** (MVP + Tahap 2 Aktif + Tahap 3 Tahap A) telah diperiksa langsung terhadap kode server (*middleware* autentikasi, pengecekan peran, validasi Zod/magic-byte file, dan penyaringan data di lapisan *service*). Kolom **Uji QA** dibiarkan kosong (`[ ]`) agar penguji dapat mencentangnya saat pengujian manual dengan akun nyata di lingkungan target (lokal / staging / produksi).
 
 ---
 
@@ -65,6 +65,8 @@ Seluruh *endpoint* modul ini dijaga ketat oleh `requireAuth` + `requirePasswordR
 | `PUT /api/pengaturan/sekolah` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `PUT /api/pengaturan/penilaian` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `PUT /api/pengaturan/presensi` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/pengaturan/unggah-file` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/pengaturan/unggah-file` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/pengaturan/tahun-ajaran` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `POST /api/pengaturan/tahun-ajaran` | ✅ 201 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `PUT /api/pengaturan/tahun-ajaran/:id` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
@@ -244,6 +246,25 @@ Sesuai keputusan Project Owner: **Guru, Kepala Sekolah, dan Siswa** boleh membac
 
 ---
 
+### Modul 15: Perangkat Ajar — CP/ATP & Modul Ajar (`/api/perangkat-ajar/*`)
+
+Sesuai keputusan Project Owner: hanya **Guru** (penugasan miliknya sendiri) dan **Kepala Sekolah** (membaca semua & me-review: setujui / kembalikan ke draft). **Admin** dan **Siswa** ditolak (`403 FORBIDDEN`). Dokumen berstatus `disetujui` terkunci dari ubah/hapus guru hingga dikembalikan ke `draft` oleh Kepala Sekolah.
+
+| Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `GET /api/perangkat-ajar/opsi` | 🚫 403 | 👁️ 200 | ✅ 200 | ✅ 200 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/perangkat-ajar` | 🚫 403 | 👁️ 200 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/perangkat-ajar/:id` | 🚫 403 | 👁️ 200 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/perangkat-ajar/:id/unduh` | 🚫 403 | 👁️ 200 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/perangkat-ajar` | 🚫 403 | 🚫 403 | 🔒 201 *(penugasan sendiri)* | 🔒 201 *(penugasan sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/perangkat-ajar/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri & draft)* | 🔒 200 *(milik sendiri & draft)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `DELETE /api/perangkat-ajar/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri & draft)* | 🔒 200 *(milik sendiri & draft)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/perangkat-ajar/:id/ajukan` | 🚫 403 | 🚫 403 | 🔒 200 *(draft → menunggu_review)* | 🔒 200 *(draft → menunggu_review)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/perangkat-ajar/:id/tarik-draft` | 🚫 403 | 🚫 403 | 🔒 200 *(menunggu_review → draft)* | 🔒 200 *(menunggu_review → draft)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/perangkat-ajar/:id/review` | 🚫 403 | ✅ 200 *(setujui / kembalikan draft)* | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+
+---
+
 ## 3. Daftar Periksa Isolasi Kepemilikan Data (*Row-Level Ownership*)
 
 Bagian ini memverifikasi bahwa meskipun sebuah *endpoint* mengizinkan peran tertentu (`200`), server tetap menolak atau menyaring secara ketat bila pengguna mencoba mengintip atau mengubah data milik pengguna lain pada peran yang sama.
@@ -268,6 +289,10 @@ Bagian ini memverifikasi bahwa meskipun sebuah *endpoint* mengizinkan peran tert
 | ISO-16 | **Guru A** | Mencoba mengubah atau menghapus materi ajar milik **Guru B** (`PUT/DELETE /api/bank-materi/:id`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
 | ISO-17 | **Guru A** | Mengirim `PUT /api/dasbor/target-pertemuan` berisi `subjectAssignmentId` milik **Guru B** | `403 FORBIDDEN` | Terverifikasi | [ ] |
 | ISO-18 | **Guru A** | Mengunggah file palsu (misalnya HTML/EXE dinamai `.pdf`), ekstensi terlarang, atau file di atas **4 MB** ke `POST /api/bank-materi` | `400 INVALID_FILE_TYPE` / `400 FILE_TOO_LARGE` (diperiksa magic bytes & ukuran di server) | Terverifikasi | [ ] |
+| ISO-19 | **Guru A** | Membaca, mengunduh lampiran, mengubah, mengajukan, menarik, atau menghapus perangkat ajar milik **Guru B** (`/api/perangkat-ajar/:id*`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-20 | **Guru A** | Mencoba mengubah, menarik ke draft, atau menghapus perangkat ajar miliknya yang sudah berstatus **`disetujui`** (`PUT/DELETE /api/perangkat-ajar/:id`, `POST .../tarik-draft`) | `409 DOCUMENT_LOCKED` (terkunci sampai dikembalikan ke draft oleh Kepala Sekolah) | Terverifikasi | [ ] |
+| ISO-21 | **Guru A** | Mencoba menyetujui sendiri perangkat ajarnya lewat `POST /api/perangkat-ajar/:id/review` | `403 FORBIDDEN` (khusus Kepala Sekolah) | Terverifikasi | [ ] |
+| ISO-22 | **Guru A** | Menautkan `teachingDocumentId` milik **Guru B** atau berjenis `cp_atp` saat menyimpan Jurnal Mengajar (`POST /api/jurnal-mengajar/simpan`) | `403 FORBIDDEN` (beda penugasan) / `400 INVALID_TEACHING_DOCUMENT_TYPE` (bukan Modul Ajar) | Terverifikasi | [ ] |
 
 ---
 
@@ -278,12 +303,12 @@ Untuk mencentang kolom **Uji QA** sebelum penayangan ke sekolah:
 1. **Siapkan 6 Akun Uji:**
    - 1 akun **Admin** (dari skrip `npm run db:seed`, sudah ganti kata sandi).
    - 1 akun **Kepala Sekolah**.
-   - 2 akun **Guru** (misalnya **Guru A** yang ditetapkan sebagai **Wali Kelas VII-A**, dan **Guru B** yang **bukan** wali kelas) dengan masing-masing memiliki penugasan mengajar, jurnal, nilai, catatan sikap/konseling, dan materi ajar.
+   - 2 akun **Guru** (misalnya **Guru A** yang ditetapkan sebagai **Wali Kelas VII-A**, dan **Guru B** yang **bukan** wali kelas) dengan masing-masing memiliki penugasan mengajar, jurnal, nilai, catatan sikap/konseling, materi ajar, dan perangkat ajar (CP/ATP & Modul Ajar).
    - 2 akun **Siswa** (**Siswa A** di kelas VII-A dan **Siswa B** di kelas berbeda atau sama) yang masuk memakai **NISN**.
    - 1 akun baru yang **belum mengganti kata sandi awal** untuk menguji skenario `G-2` dan `G-3`.
-2. **Uji Tanpa Login:** Buka jendela penyamaran (*Incognito/Private*) lalu akses alamat API terproteksi (misalnya `/api/dasbor`, `/api/pengaturan/sekolah`, `/api/nilai`, `/api/catatan-sikap`, `/api/kalender-akademik`, `/api/bank-materi`, `/api/ekspor/nilai?format=pdf`) — pastikan seluruhnya mengembalikan **`401`**.
+2. **Uji Tanpa Login:** Buka jendela penyamaran (*Incognito/Private*) lalu akses alamat API terproteksi (misalnya `/api/dasbor`, `/api/pengaturan/sekolah`, `/api/nilai`, `/api/catatan-sikap`, `/api/kalender-akademik`, `/api/bank-materi`, `/api/perangkat-ajar`, `/api/ekspor/nilai?format=pdf`) — pastikan seluruhnya mengembalikan **`401`**.
 3. **Uji Lintas Peran:** Masuk bergantian memakai setiap akun uji, lalu gunakan tab *Network* pada *Developer Tools* browser (atau *HTTP client* seperti curl/Hoppscotch dengan cookie sesi masing-masing akun) untuk memastikan permintaan di luar wewenang mengembalikan **`403`** dan bukan sekadar tersembunyi di tampilan.
-4. **Uji Isolasi Kepemilikan (`ISO-01` s.d. `ISO-18`):** Salin ID penugasan, ID jurnal, ID asesmen, ID catatan konseling, ID materi ajar, atau ID kelas milik Guru B, lalu coba kirimkan menggunakan sesi login Guru A (dan sebaliknya untuk Siswa A terhadap Siswa B). Pastikan seluruhnya ditolak **`403`** atau tersaring ketat pada data pribadi.
+4. **Uji Isolasi Kepemilikan (`ISO-01` s.d. `ISO-22`):** Salin ID penugasan, ID jurnal, ID asesmen, ID catatan konseling, ID materi ajar, ID perangkat ajar, atau ID kelas milik Guru B, lalu coba kirimkan menggunakan sesi login Guru A (dan sebaliknya untuk Siswa A terhadap Siswa B). Pastikan seluruhnya ditolak **`403`** / **`409`** atau tersaring ketat pada data pribadi.
 
 ---
 
@@ -291,4 +316,4 @@ Untuk mencentang kolom **Uji QA** sebelum penayangan ke sekolah:
 
 | Tanggal | Penguji | Lingkungan (Lokal / Staging / Produksi) | Modul Diuji | Temuan / Catatan | Status |
 | --- | --- | --- | --- | --- | --- |
-| _YYYY-MM-DD_ | _Nama Penguji_ | _Contoh: Staging Vercel_ | _Seluruh Modul 1–14 & ISO 01–18_ | _Belum ada temuan / jelaskan jika ada_ | _Lulus / Perlu Perbaikan_ |
+| _YYYY-MM-DD_ | _Nama Penguji_ | _Contoh: Staging Vercel_ | _Seluruh Modul 1–15 & ISO 01–22_ | _Belum ada temuan / jelaskan jika ada_ | _Lulus / Perlu Perbaikan_ |

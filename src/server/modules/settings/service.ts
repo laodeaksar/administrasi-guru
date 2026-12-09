@@ -2,12 +2,21 @@ import { and, asc, desc, eq, ilike, ne, or, sql } from 'drizzle-orm'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import { academicYears, schoolSettings } from '@/server/db/schema'
+import {
+  buildUploadStorageStatus,
+  getServerStorageCapabilities,
+} from '@/server/modules/material/storage'
+import {
+  normalizeUploadFormatGroups,
+  type UploadProviderPreference,
+} from '@/shared/constants/material'
 import type {
   AcademicYearFormValues,
   AcademicYearSearchParams,
   AttendanceSettingsFormValues,
   GradingSettingsFormValues,
   SchoolIdentityFormValues,
+  UploadSettingsFormValues,
 } from '@/shared/schemas/settings'
 import type {
   AcademicYearDto,
@@ -23,9 +32,16 @@ function parseNumericOrNull(value: string | null | undefined): number | null {
   return Number.isNaN(parsed) ? null : parsed
 }
 
+function parseUploadProvider(raw: string | null | undefined): UploadProviderPreference | null {
+  if (raw === 'auto' || raw === 'supabase' || raw === 'r2') return raw
+  return null
+}
+
 function mapSchoolSettingsRow(
   row: typeof schoolSettings.$inferSelect | undefined,
 ): SchoolSettingsDto {
+  const uploadStorageStatus = buildUploadStorageStatus(row)
+
   if (!row) {
     // Jangan pernah mengisi nilai bawaan untuk rentang nilai, ketuntasan, remedial, dan aturan Sakit/Izin
     return {
@@ -38,6 +54,11 @@ function mapSchoolSettingsRow(
       remedialMaxScore: null,
       sickCountsAsPresent: null,
       excusedCountsAsPresent: null,
+      uploadEnabled: null,
+      uploadProvider: null,
+      uploadMaxSizeMb: null,
+      uploadAllowedFormats: null,
+      uploadStorageStatus,
       updatedAt: null,
     }
   }
@@ -52,6 +73,13 @@ function mapSchoolSettingsRow(
     remedialMaxScore: parseNumericOrNull(row.remedialMaxScore),
     sickCountsAsPresent: row.sickCountsAsPresent ?? null,
     excusedCountsAsPresent: row.excusedCountsAsPresent ?? null,
+    uploadEnabled: row.uploadEnabled ?? null,
+    uploadProvider: parseUploadProvider(row.uploadProvider),
+    uploadMaxSizeMb: row.uploadMaxSizeMb ?? null,
+    uploadAllowedFormats: row.uploadAllowedFormats
+      ? normalizeUploadFormatGroups(row.uploadAllowedFormats)
+      : null,
+    uploadStorageStatus,
     updatedAt: row.updatedAt.toISOString(),
   }
 }
@@ -178,6 +206,77 @@ export async function updateAttendanceSettings(
     .returning()
 
   return mapSchoolSettingsRow(rows[0])
+}
+
+// Menyimpan pengaturan unggah file seragam untuk Bank Materi Ajar & Perangkat Ajar (/pengaturan/unggah-file)
+export async function updateUploadSettings(
+  input: UploadSettingsFormValues,
+): Promise<ServiceMutationResult<SchoolSettingsDto>> {
+  await ensureDatabaseBootstrapped()
+
+  // Validasi kesiapan penyedia penyimpanan di server saat fitur unggah diaktifkan
+  if (input.uploadEnabled) {
+    const capabilities = getServerStorageCapabilities()
+    if (input.uploadProvider === 'supabase' && !capabilities.supabaseConfigured) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'PROVIDER_NOT_CONFIGURED',
+        message:
+          'Supabase Storage belum dikonfigurasi di pengaturan lingkungan server. Lengkapi variabel SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY terlebih dahulu, atau pilih penyedia lain.',
+      }
+    }
+    if (input.uploadProvider === 'r2' && !capabilities.r2Configured) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'PROVIDER_NOT_CONFIGURED',
+        message:
+          'Cloudflare R2 belum dikonfigurasi di pengaturan lingkungan server. Lengkapi variabel R2_* terlebih dahulu, atau pilih penyedia lain.',
+      }
+    }
+    if (
+      input.uploadProvider === 'auto' &&
+      !capabilities.supabaseConfigured &&
+      !capabilities.r2Configured
+    ) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'STORAGE_NOT_CONFIGURED',
+        message:
+          'Belum ada penyedia penyimpanan file (Supabase Storage atau Cloudflare R2) yang dikonfigurasi di server. Nonaktifkan unggah file atau lengkapi pengaturan server terlebih dahulu.',
+      }
+    }
+  }
+
+  const db = getDb()
+  const now = new Date()
+  const normalizedFormats = normalizeUploadFormatGroups(input.uploadAllowedFormats)
+
+  const rows = await db
+    .insert(schoolSettings)
+    .values({
+      id: 1,
+      uploadEnabled: input.uploadEnabled,
+      uploadProvider: input.uploadProvider,
+      uploadMaxSizeMb: input.uploadMaxSizeMb,
+      uploadAllowedFormats: normalizedFormats,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: schoolSettings.id,
+      set: {
+        uploadEnabled: input.uploadEnabled,
+        uploadProvider: input.uploadProvider,
+        uploadMaxSizeMb: input.uploadMaxSizeMb,
+        uploadAllowedFormats: normalizedFormats,
+        updatedAt: now,
+      },
+    })
+    .returning()
+
+  return { ok: true, data: mapSchoolSettingsRow(rows[0]) }
 }
 
 // Mengambil daftar tahun ajaran dengan pencarian, urutan, dan pembagian halaman di server

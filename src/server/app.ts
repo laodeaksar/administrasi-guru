@@ -18,6 +18,7 @@ import { masterDataRoutes } from '@/server/modules/master-data/routes'
 import { materialRoutes } from '@/server/modules/material/routes'
 import { scheduleRoutes } from '@/server/modules/schedule/routes'
 import { settingsRoutes } from '@/server/modules/settings/routes'
+import { teachingDocumentRoutes } from '@/server/modules/teaching-document/routes'
 import { userManagementRoutes } from '@/server/modules/user-management/routes'
 
 // Aplikasi Hono utama yang berjalan di dalam TanStack Start (satu proyek, satu deployment)
@@ -75,6 +76,7 @@ apiApp.route('/kelas-perwalian', homeroomRoutes)
 apiApp.route('/catatan-sikap', attitudeRoutes)
 apiApp.route('/kalender-akademik', calendarRoutes)
 apiApp.route('/bank-materi', materialRoutes)
+apiApp.route('/perangkat-ajar', teachingDocumentRoutes)
 
 // Modul Dasbor & Ekspor Laporan (PDF dan Excel)
 apiApp.route('/dasbor', dashboardRoutes)

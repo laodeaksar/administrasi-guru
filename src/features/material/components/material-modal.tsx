@@ -22,9 +22,6 @@ import {
 } from '@/features/material/queries/material-queries'
 import { getErrorMessage } from '@/lib/api-error'
 import {
-  ALLOWED_MATERIAL_ACCEPT_ATTR,
-  ALLOWED_MATERIAL_FILE_EXTENSIONS,
-  ALLOWED_MATERIAL_FORMAT_SUMMARY,
   type AllowedMaterialFileExtension,
   formatMaterialFileSize,
   MATERIAL_SOURCE_TYPES,
@@ -32,8 +29,6 @@ import {
   MATERIAL_TYPE_OPTIONS,
   MATERIAL_TYPES,
   type MaterialSourceType,
-  MAX_MATERIAL_FILE_SIZE_BYTES,
-  MAX_MATERIAL_FILE_SIZE_LABEL,
 } from '@/shared/constants/material'
 import {
   teachingMaterialLinkPayloadSchema,
@@ -62,19 +57,22 @@ interface MaterialFormState {
   description: string
 }
 
-function validateSelectedFileClient(file: File): string | null {
+function validateSelectedFileClient(
+  file: File,
+  storageInfo: MaterialStorageInfoDto,
+): string | null {
   if (file.size <= 0) {
     return 'File yang dipilih kosong. Pilih file materi yang valid.'
   }
-  if (file.size > MAX_MATERIAL_FILE_SIZE_BYTES) {
-    return `Ukuran file melebihi batas maksimal ${MAX_MATERIAL_FILE_SIZE_LABEL}.`
+  if (file.size > storageInfo.maxFileSizeBytes) {
+    return `Ukuran file melebihi batas maksimal ${storageInfo.maxFileSizeLabel}.`
   }
 
   const trimmed = file.name.trim()
   const dotIdx = trimmed.lastIndexOf('.')
   const ext = dotIdx >= 0 ? trimmed.slice(dotIdx).toLowerCase() : ''
-  if (!ALLOWED_MATERIAL_FILE_EXTENSIONS.includes(ext as AllowedMaterialFileExtension)) {
-    return `Jenis file tidak didukung. Gunakan format ${ALLOWED_MATERIAL_FORMAT_SUMMARY}.`
+  if (!storageInfo.allowedExtensions.includes(ext as AllowedMaterialFileExtension)) {
+    return `Jenis file tidak diizinkan. Gunakan format ${storageInfo.allowedFormatsLabel}.`
   }
 
   return null
@@ -191,7 +189,7 @@ function MaterialModalBody({
       return
     }
 
-    const validationMessage = validateSelectedFileClient(picked)
+    const validationMessage = validateSelectedFileClient(picked, storageInfo)
     if (validationMessage) {
       setSelectedFile(null)
       setFileError(validationMessage)
@@ -272,10 +270,11 @@ function MaterialModalBody({
       }
 
       if ((selectedFile || !isEditingExistingFile) && !storageInfo.fileUploadEnabled) {
-        const msg =
-          'Penyimpanan file (Supabase Storage atau Cloudflare R2) belum diaktifkan di server. Gunakan mode Tautan Online.'
+        const msg = storageInfo.disabledByAdmin
+          ? 'Unggah file baru sedang dinonaktifkan oleh Admin sekolah. Gunakan mode Tautan Online.'
+          : 'Penyimpanan file (Supabase Storage atau Cloudflare R2) belum diaktifkan di server. Gunakan mode Tautan Online.'
         setServerError(msg)
-        toast.error(msg, 'Penyimpanan Belum Aktif')
+        toast.error(msg, storageInfo.disabledByAdmin ? 'Unggah Dinonaktifkan' : 'Penyimpanan Belum Aktif')
         return
       }
 
@@ -329,43 +328,56 @@ function MaterialModalBody({
         </div>
       ) : null}
 
-      {/* Pemilih sumber materi: Tautan Online (selalu aktif) vs Unggah File (Supabase/R2 via env) */}
+      {/* Pemilih sumber materi: Tautan Online (selalu aktif) vs Unggah File (mengikuti kebijakan Admin) */}
       <div className="space-y-1.5">
         <span className="block text-sm font-medium text-base-content">Sumber Materi</span>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setSourceMode(MATERIAL_SOURCE_TYPES.LINK)
-              setFileError(null)
-              setServerError(null)
-            }}
-            className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-field border px-3 py-2 text-sm font-medium transition-colors ${
-              sourceMode === MATERIAL_SOURCE_TYPES.LINK
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-base-300 bg-base-100 text-base-content/75 hover:bg-base-200/70'
-            }`}
+        {storageInfo.disabledByAdmin && !isEditingExistingFile ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-field border border-info/30 bg-info/10 px-3.5 py-2.5 text-xs leading-relaxed text-base-content"
           >
-            <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Tautan Online</span>
-          </button>
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden="true" />
+            <span>
+              Unggah file baru sedang dinonaktifkan oleh Admin sekolah. Simpan materi menggunakan{' '}
+              <strong>Tautan Online</strong> (file yang sudah pernah diunggah tetap bisa diunduh).
+            </span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode(MATERIAL_SOURCE_TYPES.LINK)
+                setFileError(null)
+                setServerError(null)
+              }}
+              className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-field border px-3 py-2 text-sm font-medium transition-colors ${
+                sourceMode === MATERIAL_SOURCE_TYPES.LINK
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-base-300 bg-base-100 text-base-content/75 hover:bg-base-200/70'
+              }`}
+            >
+              <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Tautan Online</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSourceMode(MATERIAL_SOURCE_TYPES.FILE)
-              setServerError(null)
-            }}
-            className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-field border px-3 py-2 text-sm font-medium transition-colors ${
-              sourceMode === MATERIAL_SOURCE_TYPES.FILE
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-base-300 bg-base-100 text-base-content/75 hover:bg-base-200/70'
-            }`}
-          >
-            <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Unggah File</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode(MATERIAL_SOURCE_TYPES.FILE)
+                setServerError(null)
+              }}
+              className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-field border px-3 py-2 text-sm font-medium transition-colors ${
+                sourceMode === MATERIAL_SOURCE_TYPES.FILE
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-base-300 bg-base-100 text-base-content/75 hover:bg-base-200/70'
+              }`}
+            >
+              <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Unggah File</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <form.Subscribe selector={(state) => state.submissionAttempts > 0}>
@@ -441,20 +453,28 @@ function MaterialModalBody({
                   )}
                   <div className="space-y-1">
                     <p className="font-medium">
-                      Penyimpanan aktif:{' '}
-                      {MATERIAL_STORAGE_PROVIDER_LABELS[storageInfo.activeProvider]}
+                      {storageInfo.disabledByAdmin
+                        ? 'Unggah File Baru Dinonaktifkan Admin'
+                        : `Penyimpanan aktif: ${MATERIAL_STORAGE_PROVIDER_LABELS[storageInfo.activeProvider]}`}
                     </p>
-                    <p className="text-base-content/75">
-                      Format yang diizinkan: <strong>{storageInfo.allowedFormatsLabel}</strong> ·
-                      Ukuran maksimal: <strong>{storageInfo.maxFileSizeLabel}</strong> per file.
-                    </p>
-                    {!storageInfo.fileUploadEnabled ? (
+                    {storageInfo.fileUploadEnabled ? (
+                      <p className="text-base-content/75">
+                        Format yang diizinkan: <strong>{storageInfo.allowedFormatsLabel}</strong> ·
+                        Ukuran maksimal: <strong>{storageInfo.maxFileSizeLabel}</strong> per file.
+                      </p>
+                    ) : storageInfo.disabledByAdmin ? (
+                      <p className="text-base-content/90">
+                        Admin menonaktifkan unggah file baru. Anda tetap dapat memperbarui judul,
+                        mata pelajaran, atau keterangan — file yang sudah tersimpan tetap bisa
+                        diunduh.
+                      </p>
+                    ) : (
                       <p className="text-base-content/90">
                         Unggah file baru belum dapat digunakan sebelum pengaturan Supabase Storage
                         atau Cloudflare R2 diisi di server. Silakan pilih mode{' '}
                         <strong>Tautan Online</strong>.
                       </p>
-                    ) : null}
+                    )}
                   </div>
                 </div>
 
@@ -472,67 +492,69 @@ function MaterialModalBody({
                   </div>
                 ) : null}
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor={fileInputId}
-                    className="block text-sm font-medium text-base-content"
-                  >
-                    {isEditing && isEditingExistingFile
-                      ? 'Ganti File Materi (Opsional)'
-                      : 'Pilih File Materi'}
-                    {!(isEditing && isEditingExistingFile) ? (
-                      <span className="ml-0.5 text-error">*</span>
-                    ) : null}
-                  </label>
-                  <label
-                    htmlFor={fileInputId}
-                    className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-field border border-dashed px-4 py-3 text-center transition-colors ${
-                      !storageInfo.fileUploadEnabled
-                        ? 'cursor-not-allowed border-base-300 bg-base-200/40 opacity-60'
-                        : fileError
-                          ? 'border-error bg-error/5 hover:bg-error/10'
-                          : 'border-base-300 bg-base-100 hover:border-primary/60 hover:bg-primary/5'
-                    }`}
-                  >
-                    <input
-                      id={fileInputId}
-                      type="file"
-                      accept={ALLOWED_MATERIAL_ACCEPT_ATTR}
-                      disabled={!storageInfo.fileUploadEnabled || isPending}
-                      onChange={handleFileChange}
-                      className="sr-only"
-                    />
-                    {selectedFile ? (
-                      <div className="flex items-center gap-2 text-sm font-medium text-success">
-                        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="max-w-xs truncate">{selectedFile.name}</span>
-                        <span className="text-xs text-base-content/65">
-                          ({formatMaterialFileSize(selectedFile.size)})
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 text-sm font-medium text-base-content/80">
-                        <FileUp className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                        <span>
-                          {isEditing && isEditingExistingFile
-                            ? 'Klik untuk memilih file pengganti (PDF, PPT, DOC, JPG/PNG)'
-                            : 'Klik untuk memilih file (maksimal 4 MB)'}
-                        </span>
-                      </div>
-                    )}
-                    <span className="text-xs text-base-content/60">
+                {!storageInfo.disabledByAdmin ? (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor={fileInputId}
+                      className="block text-sm font-medium text-base-content"
+                    >
                       {isEditing && isEditingExistingFile
-                        ? 'Biarkan kosong jika hanya ingin memperbarui judul, mapel, atau keterangan.'
-                        : `Mendukung ${ALLOWED_MATERIAL_FORMAT_SUMMARY}`}
-                    </span>
-                  </label>
+                        ? 'Ganti File Materi (Opsional)'
+                        : 'Pilih File Materi'}
+                      {!(isEditing && isEditingExistingFile) ? (
+                        <span className="ml-0.5 text-error">*</span>
+                      ) : null}
+                    </label>
+                    <label
+                      htmlFor={fileInputId}
+                      className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-field border border-dashed px-4 py-3 text-center transition-colors ${
+                        !storageInfo.fileUploadEnabled
+                          ? 'cursor-not-allowed border-base-300 bg-base-200/40 opacity-60'
+                          : fileError
+                            ? 'border-error bg-error/5 hover:bg-error/10'
+                            : 'border-base-300 bg-base-100 hover:border-primary/60 hover:bg-primary/5'
+                      }`}
+                    >
+                      <input
+                        id={fileInputId}
+                        type="file"
+                        accept={storageInfo.allowedAcceptAttr}
+                        disabled={!storageInfo.fileUploadEnabled || isPending}
+                        onChange={handleFileChange}
+                        className="sr-only"
+                      />
+                      {selectedFile ? (
+                        <div className="flex items-center gap-2 text-sm font-medium text-success">
+                          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span className="max-w-xs truncate">{selectedFile.name}</span>
+                          <span className="text-xs text-base-content/65">
+                            ({formatMaterialFileSize(selectedFile.size)})
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 text-sm font-medium text-base-content/80">
+                          <FileUp className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                          <span>
+                            {isEditing && isEditingExistingFile
+                              ? `Klik untuk memilih file pengganti (${storageInfo.allowedFormatsLabel})`
+                              : `Klik untuk memilih file (maksimal ${storageInfo.maxFileSizeLabel})`}
+                          </span>
+                        </div>
+                      )}
+                      <span className="text-xs text-base-content/60">
+                        {isEditing && isEditingExistingFile
+                          ? 'Biarkan kosong jika hanya ingin memperbarui judul, mapel, atau keterangan.'
+                          : `Mendukung ${storageInfo.allowedFormatsLabel}`}
+                      </span>
+                    </label>
 
-                  {fileError ? (
-                    <p role="alert" className="text-xs font-medium text-error">
-                      {fileError}
-                    </p>
-                  ) : null}
-                </div>
+                    {fileError ? (
+                      <p role="alert" className="text-xs font-medium text-error">
+                        {fileError}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             )}
 

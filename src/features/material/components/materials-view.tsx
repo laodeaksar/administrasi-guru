@@ -26,11 +26,14 @@ import {
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import {
+  ALLOWED_MATERIAL_ACCEPT_ATTR,
+  ALLOWED_MATERIAL_FILE_EXTENSIONS,
   ALLOWED_MATERIAL_FORMAT_SUMMARY,
   MATERIAL_STORAGE_PROVIDER_LABELS,
   MATERIAL_TYPE_OPTIONS,
   MAX_MATERIAL_FILE_SIZE_BYTES,
   MAX_MATERIAL_FILE_SIZE_LABEL,
+  UPLOAD_FORMAT_GROUP_KEYS,
 } from '@/shared/constants/material'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import type { TeachingMaterialSearchParams } from '@/shared/schemas/material'
@@ -46,8 +49,12 @@ export interface MaterialsViewProps {
 const DEFAULT_STORAGE_INFO: MaterialStorageInfoDto = {
   activeProvider: 'none',
   fileUploadEnabled: false,
+  disabledByAdmin: false,
   maxFileSizeBytes: MAX_MATERIAL_FILE_SIZE_BYTES,
   maxFileSizeLabel: MAX_MATERIAL_FILE_SIZE_LABEL,
+  allowedFormatGroups: [...UPLOAD_FORMAT_GROUP_KEYS],
+  allowedExtensions: [...ALLOWED_MATERIAL_FILE_EXTENSIONS],
+  allowedAcceptAttr: ALLOWED_MATERIAL_ACCEPT_ATTR,
   allowedFormatsLabel: ALLOWED_MATERIAL_FORMAT_SUMMARY,
 }
 
@@ -168,12 +175,17 @@ export function MaterialsView({
               size="sm"
               icon={HardDrive}
             >
-              Unggah File: {MATERIAL_STORAGE_PROVIDER_LABELS[storageInfo.activeProvider]}
+              Unggah File:{' '}
+              {storageInfo.disabledByAdmin
+                ? 'Dinonaktifkan Admin (file lama tetap dapat diunduh)'
+                : MATERIAL_STORAGE_PROVIDER_LABELS[storageInfo.activeProvider]}
             </Badge>
           </div>
-          <span className="text-base-content/65">
-            Format file: {storageInfo.allowedFormatsLabel} · Maks {storageInfo.maxFileSizeLabel}
-          </span>
+          {storageInfo.fileUploadEnabled ? (
+            <span className="text-base-content/65">
+              Format file: {storageInfo.allowedFormatsLabel} · Maks {storageInfo.maxFileSizeLabel}
+            </span>
+          ) : null}
         </div>
       ) : null}
 

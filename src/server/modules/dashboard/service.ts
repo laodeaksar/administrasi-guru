@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
@@ -12,6 +12,7 @@ import {
   students,
   subjectAssignments,
   subjects,
+  teachingDocuments,
   teachingJournals,
   teachingSchedules,
   users,
@@ -20,6 +21,7 @@ import { getGradesOverview } from '@/server/modules/assessment/service'
 import { calculateAttendanceMetrics } from '@/server/modules/attendance/service'
 import { getHolidayMarkersForDate } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
+import { extractProsemPlannedMeetings } from '@/server/modules/teaching-document/calendar-helper'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { getCurrentYearMonth } from '@/shared/schemas/attendance'
 import {
@@ -40,6 +42,7 @@ import type {
   HeadmasterTeacherMaterialProgressRowDto,
   MaterialProgressItemDto,
   MaterialProgressStatus,
+  MaterialProgressTargetSource,
   StudentDashboardDataDto,
   TeacherCompletenessRowDto,
   TeacherDashboardDataDto,
@@ -136,6 +139,103 @@ export function calculateMaterialProgressMetrics(
     status,
     isLagging,
   }
+}
+
+export interface ApprovedProsemTargetInfo {
+  documentId: string
+  title: string
+  plannedMeetings: number
+}
+
+// Menentukan target pertemuan aktif: prioritaskan Prosem disetujui, cadangan ke target manual guru
+export function resolveMaterialProgressTarget(input: {
+  approvedProsem: ApprovedProsemTargetInfo | null | undefined
+  manualTargetMeetings: number | null | undefined
+}): {
+  targetMeetings: number | null
+  targetSource: MaterialProgressTargetSource
+  manualTargetMeetings: number | null
+  approvedProsemId: string | null
+  approvedProsemTitle: string | null
+} {
+  const manualTarget =
+    typeof input.manualTargetMeetings === 'number' &&
+    Number.isFinite(input.manualTargetMeetings) &&
+    input.manualTargetMeetings > 0
+      ? Math.trunc(input.manualTargetMeetings)
+      : null
+
+  if (
+    input.approvedProsem &&
+    Number.isFinite(input.approvedProsem.plannedMeetings) &&
+    input.approvedProsem.plannedMeetings > 0
+  ) {
+    return {
+      targetMeetings: Math.trunc(input.approvedProsem.plannedMeetings),
+      targetSource: 'prosem',
+      manualTargetMeetings: manualTarget,
+      approvedProsemId: input.approvedProsem.documentId,
+      approvedProsemTitle: input.approvedProsem.title,
+    }
+  }
+
+  if (manualTarget !== null) {
+    return {
+      targetMeetings: manualTarget,
+      targetSource: 'manual',
+      manualTargetMeetings: manualTarget,
+      approvedProsemId: null,
+      approvedProsemTitle: null,
+    }
+  }
+
+  return {
+    targetMeetings: null,
+    targetSource: 'none',
+    manualTargetMeetings: null,
+    approvedProsemId: null,
+    approvedProsemTitle: null,
+  }
+}
+
+// Mengambil Prosem terbaru yang sudah disetujui Kepala Sekolah per penugasan mengajar
+async function getApprovedProsemTargetsByAssignment(
+  assignmentIds: string[],
+): Promise<Map<string, ApprovedProsemTargetInfo>> {
+  const result = new Map<string, ApprovedProsemTargetInfo>()
+  if (assignmentIds.length === 0) return result
+
+  const db = getDb()
+  const rows = await db
+    .select({
+      id: teachingDocuments.id,
+      subjectAssignmentId: teachingDocuments.subjectAssignmentId,
+      title: teachingDocuments.title,
+      content: teachingDocuments.content,
+    })
+    .from(teachingDocuments)
+    .where(
+      and(
+        inArray(teachingDocuments.subjectAssignmentId, assignmentIds),
+        eq(teachingDocuments.type, 'prosem'),
+        eq(teachingDocuments.status, 'disetujui'),
+      ),
+    )
+    .orderBy(desc(teachingDocuments.reviewedAt), desc(teachingDocuments.updatedAt))
+
+  for (const row of rows) {
+    if (result.has(row.subjectAssignmentId)) continue
+    const plannedMeetings = extractProsemPlannedMeetings(row.content)
+    if (plannedMeetings !== null && plannedMeetings > 0) {
+      result.set(row.subjectAssignmentId, {
+        documentId: row.id,
+        title: row.title,
+        plannedMeetings,
+      })
+    }
+  }
+
+  return result
 }
 
 // Merangkum daftar progres ketercapaian materi milik satu guru atau kumpulan penugasan
@@ -363,70 +463,76 @@ async function buildTeacherDashboard(params: {
 
   const assignmentIds = myAssignments.map((a) => a.id)
 
-  const [todayScheduleRows, todayJournalRows, attendanceRawRows, semesterJournalCountRows] =
-    await Promise.all([
-      db
-        .select({
-          scheduleId: teachingSchedules.id,
-          subjectAssignmentId: teachingSchedules.subjectAssignmentId,
-          dayOfWeek: teachingSchedules.dayOfWeek,
-          startTime: teachingSchedules.startTime,
-          endTime: teachingSchedules.endTime,
-          classId: classes.id,
-          className: classes.name,
-          subjectCode: subjects.code,
-          subjectName: subjects.name,
-        })
-        .from(teachingSchedules)
-        .innerJoin(
-          subjectAssignments,
-          eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id),
-        )
-        .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
-        .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
-        .where(
-          and(
-            inArray(teachingSchedules.subjectAssignmentId, assignmentIds),
-            eq(teachingSchedules.dayOfWeek, params.todayWeekday),
-          ),
-        )
-        .orderBy(asc(teachingSchedules.startTime)),
-      db
-        .select({
-          id: teachingJournals.id,
-          subjectAssignmentId: teachingJournals.subjectAssignmentId,
-        })
-        .from(teachingJournals)
-        .where(
-          and(
-            inArray(teachingJournals.subjectAssignmentId, assignmentIds),
-            eq(teachingJournals.date, params.todayDate),
-          ),
+  const [
+    todayScheduleRows,
+    todayJournalRows,
+    attendanceRawRows,
+    semesterJournalCountRows,
+    approvedProsemByAssignment,
+  ] = await Promise.all([
+    db
+      .select({
+        scheduleId: teachingSchedules.id,
+        subjectAssignmentId: teachingSchedules.subjectAssignmentId,
+        dayOfWeek: teachingSchedules.dayOfWeek,
+        startTime: teachingSchedules.startTime,
+        endTime: teachingSchedules.endTime,
+        classId: classes.id,
+        className: classes.name,
+        subjectCode: subjects.code,
+        subjectName: subjects.name,
+      })
+      .from(teachingSchedules)
+      .innerJoin(
+        subjectAssignments,
+        eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id),
+      )
+      .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
+      .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+      .where(
+        and(
+          inArray(teachingSchedules.subjectAssignmentId, assignmentIds),
+          eq(teachingSchedules.dayOfWeek, params.todayWeekday),
         ),
-      params.attendanceRule.configured
-        ? db
-            .select({
-              subjectAssignmentId: teachingJournals.subjectAssignmentId,
-              status: studentAttendances.status,
-              count: sql<number>`count(*)::int`,
-            })
-            .from(studentAttendances)
-            .innerJoin(
-              teachingJournals,
-              eq(studentAttendances.teachingJournalId, teachingJournals.id),
-            )
-            .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
-            .groupBy(teachingJournals.subjectAssignmentId, studentAttendances.status)
-        : Promise.resolve([]),
-      db
-        .select({
-          subjectAssignmentId: teachingJournals.subjectAssignmentId,
-          count: sql<number>`count(*)::int`,
-        })
-        .from(teachingJournals)
-        .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
-        .groupBy(teachingJournals.subjectAssignmentId),
-    ])
+      )
+      .orderBy(asc(teachingSchedules.startTime)),
+    db
+      .select({
+        id: teachingJournals.id,
+        subjectAssignmentId: teachingJournals.subjectAssignmentId,
+      })
+      .from(teachingJournals)
+      .where(
+        and(
+          inArray(teachingJournals.subjectAssignmentId, assignmentIds),
+          eq(teachingJournals.date, params.todayDate),
+        ),
+      ),
+    params.attendanceRule.configured
+      ? db
+          .select({
+            subjectAssignmentId: teachingJournals.subjectAssignmentId,
+            status: studentAttendances.status,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(studentAttendances)
+          .innerJoin(
+            teachingJournals,
+            eq(studentAttendances.teachingJournalId, teachingJournals.id),
+          )
+          .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
+          .groupBy(teachingJournals.subjectAssignmentId, studentAttendances.status)
+      : Promise.resolve([]),
+    db
+      .select({
+        subjectAssignmentId: teachingJournals.subjectAssignmentId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(teachingJournals)
+      .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
+      .groupBy(teachingJournals.subjectAssignmentId),
+    getApprovedProsemTargetsByAssignment(assignmentIds),
+  ])
 
   const todayJournalByAssignment = new Map<string, string>()
   for (const j of todayJournalRows) {
@@ -509,7 +615,11 @@ async function buildTeacherDashboard(params: {
 
   const materialProgress: MaterialProgressItemDto[] = myAssignments.map((assignment) => {
     const journalCount = journalCountByAssignment.get(assignment.id) ?? 0
-    const metrics = calculateMaterialProgressMetrics(journalCount, assignment.targetMeetings)
+    const resolvedTarget = resolveMaterialProgressTarget({
+      approvedProsem: approvedProsemByAssignment.get(assignment.id),
+      manualTargetMeetings: assignment.targetMeetings,
+    })
+    const metrics = calculateMaterialProgressMetrics(journalCount, resolvedTarget.targetMeetings)
     return {
       subjectAssignmentId: assignment.id,
       classId: assignment.classId,
@@ -520,7 +630,11 @@ async function buildTeacherDashboard(params: {
       label: `${assignment.className} · ${assignment.subjectCode}`,
       subLabel: `Kelas ${assignment.className} — ${assignment.subjectName}`,
       journalCount,
-      targetMeetings: assignment.targetMeetings ?? null,
+      targetMeetings: resolvedTarget.targetMeetings,
+      targetSource: resolvedTarget.targetSource,
+      manualTargetMeetings: resolvedTarget.manualTargetMeetings,
+      approvedProsemId: resolvedTarget.approvedProsemId,
+      approvedProsemTitle: resolvedTarget.approvedProsemTitle,
       progressPercentage: metrics.progressPercentage,
       status: metrics.status,
       isLagging: metrics.isLagging,
@@ -613,6 +727,7 @@ async function buildHeadmasterDashboard(params: {
     scoreCounts,
     classAttendanceRows,
     semesterJournalByAssignmentRows,
+    approvedProsemByAssignment,
   ] =
     assignmentIds.length > 0
       ? await Promise.all([
@@ -702,8 +817,9 @@ async function buildHeadmasterDashboard(params: {
             .from(teachingJournals)
             .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
             .groupBy(teachingJournals.subjectAssignmentId),
+          getApprovedProsemTargetsByAssignment(assignmentIds),
         ])
-      : [[], [], [], [], [], []]
+      : [[], [], [], [], [], [], new Map<string, ApprovedProsemTargetInfo>()]
 
   const assignmentCountMap = new Map<string, number>()
   for (const row of assignmentRows) {
@@ -839,7 +955,11 @@ async function buildHeadmasterDashboard(params: {
 
   for (const row of assignmentRows) {
     const journalCount = semesterJournalByAssignment.get(row.id) ?? 0
-    const metrics = calculateMaterialProgressMetrics(journalCount, row.targetMeetings)
+    const resolvedTarget = resolveMaterialProgressTarget({
+      approvedProsem: approvedProsemByAssignment.get(row.id),
+      manualTargetMeetings: row.targetMeetings,
+    })
+    const metrics = calculateMaterialProgressMetrics(journalCount, resolvedTarget.targetMeetings)
     const item: MaterialProgressItemDto = {
       subjectAssignmentId: row.id,
       classId: row.classId,
@@ -850,7 +970,11 @@ async function buildHeadmasterDashboard(params: {
       label: `${row.className} · ${row.subjectCode}`,
       subLabel: `Kelas ${row.className} — ${row.subjectName}`,
       journalCount,
-      targetMeetings: row.targetMeetings ?? null,
+      targetMeetings: resolvedTarget.targetMeetings,
+      targetSource: resolvedTarget.targetSource,
+      manualTargetMeetings: resolvedTarget.manualTargetMeetings,
+      approvedProsemId: resolvedTarget.approvedProsemId,
+      approvedProsemTitle: resolvedTarget.approvedProsemTitle,
       progressPercentage: metrics.progressPercentage,
       status: metrics.status,
       isLagging: metrics.isLagging,

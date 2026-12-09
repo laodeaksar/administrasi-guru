@@ -33,8 +33,9 @@ export function HeadmasterMaterialProgressCard({
             Progres Ketercapaian Materi Semua Guru
           </h2>
           <p className="mt-0.5 text-sm text-base-content/70">
-            Pantauan semester aktif berjalan berdasarkan jurnal mengajar dibagi target pertemuan guru
-            (maksimal 100%). Penanda <strong>Tertinggal</strong> muncul jika progres di bawah{' '}
+            Pantauan semester aktif berjalan berdasarkan jurnal mengajar dibagi target pertemuan
+            (otomatis dari Prosem disetujui, atau target manual guru sebagai cadangan; maksimal
+            100%). Penanda <strong>Tertinggal</strong> muncul jika progres di bawah{' '}
             {summary.thresholdPercentage}%.
           </p>
         </div>
@@ -124,8 +125,8 @@ export function HeadmasterMaterialProgressCard({
       ) : summary.configuredAssignments === 0 && progressFilter === 'all' ? (
         <EmptyState
           icon={Target}
-          title="Belum ada guru yang mengisi target pertemuan"
-          description="Guru dapat mengisi target jumlah pertemuan per semester melalui dasbor masing-masing agar progres ketercapaian materi tampil di sini."
+          title="Belum ada target pertemuan yang terisi"
+          description="Target pertemuan akan terisi otomatis setelah Prosem guru Anda setujui, atau diisi manual oleh guru melalui dasbor masing-masing."
         />
       ) : rows.length === 0 ? (
         <EmptyState
@@ -235,9 +236,18 @@ export function HeadmasterMaterialProgressCard({
                         <p className="truncate font-medium text-base-content">
                           {item.className} · {item.subjectName}
                         </p>
-                        <p className="text-base-content/65 tabular-nums">
+                        <p
+                          title={
+                            item.targetSource === 'prosem'
+                              ? (item.approvedProsemTitle ?? 'Target dari Prosem disetujui')
+                              : undefined
+                          }
+                          className="text-base-content/65 tabular-nums"
+                        >
                           {item.targetMeetings !== null
-                            ? `${item.journalCount}/${item.targetMeetings} pertemuan`
+                            ? `${item.journalCount}/${item.targetMeetings} pertemuan · ${
+                                item.targetSource === 'prosem' ? 'Prosem' : 'Manual'
+                              }`
                             : `${item.journalCount} jurnal · Target kosong`}
                         </p>
                       </div>

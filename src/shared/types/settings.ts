@@ -1,7 +1,23 @@
+import type {
+  MaterialStorageProvider,
+  UploadFormatGroupKey,
+  UploadProviderPreference,
+} from '@/shared/constants/material'
+
 // Tipe data bersama untuk fitur pengaturan sekolah dan tahun ajaran
 
 export type RemedialRule = 'ganti_nilai_awal' | 'batas_maksimal'
 export type AcademicSemester = 'ganjil' | 'genap'
+
+export interface UploadStorageStatusDto {
+  supabaseConfigured: boolean
+  r2Configured: boolean
+  envDefaultProvider: MaterialStorageProvider
+  effectiveProvider: MaterialStorageProvider
+  effectiveUploadEnabled: boolean
+  effectiveMaxSizeMb: number
+  effectiveAllowedFormats: UploadFormatGroupKey[]
+}
 
 export interface SchoolSettingsDto {
   schoolName: string | null
@@ -13,6 +29,11 @@ export interface SchoolSettingsDto {
   remedialMaxScore: number | null
   sickCountsAsPresent: boolean | null
   excusedCountsAsPresent: boolean | null
+  uploadEnabled: boolean | null
+  uploadProvider: UploadProviderPreference | null
+  uploadMaxSizeMb: number | null
+  uploadAllowedFormats: UploadFormatGroupKey[] | null
+  uploadStorageStatus?: UploadStorageStatusDto
   updatedAt: string | null
 }
 

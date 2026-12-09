@@ -1,4 +1,4 @@
-import { AlertCircle, BookOpenCheck, Save, Target } from 'lucide-react'
+import { AlertCircle, BookOpenCheck, FileCheck2, Save, Target } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,12 +25,17 @@ export function MaterialTargetModal({ open, assignments, onClose }: MaterialTarg
       open={open}
       onClose={onClose}
       title="Atur Target Pertemuan per Semester"
-      description="Isi rencana jumlah pertemuan tatap muka dalam satu semester untuk tiap kelas dan mata pelajaran yang Anda ampu. Progres dihitung dari jurnal mengajar dibagi target (maksimal 100%)."
+      description="Target pertemuan otomatis mengambil dari Prosem yang sudah disetujui Kepala Sekolah. Target manual di bawah dipakai jika belum ada Prosem disetujui, sekaligus menjadi cadangan bila Prosem dikembalikan ke draft."
       size="lg"
     >
       {open ? (
         <MaterialTargetModalBody
-          key={assignments.map((a) => `${a.subjectAssignmentId}:${a.targetMeetings ?? ''}`).join(',')}
+          key={assignments
+            .map(
+              (a) =>
+                `${a.subjectAssignmentId}:${a.manualTargetMeetings ?? ''}:${a.targetSource}:${a.targetMeetings ?? ''}`,
+            )
+            .join(',')}
           assignments={assignments}
           onClose={onClose}
         />
@@ -51,7 +56,7 @@ function MaterialTargetModalBody({
     const initial: Record<string, string> = {}
     for (const item of assignments) {
       initial[item.subjectAssignmentId] =
-        item.targetMeetings !== null ? String(item.targetMeetings) : ''
+        item.manualTargetMeetings !== null ? String(item.manualTargetMeetings) : ''
     }
     return initial
   })
@@ -137,9 +142,11 @@ function MaterialTargetModalBody({
           const errorMsg = fieldErrors[item.subjectAssignmentId]
           const rawVal = values[item.subjectAssignmentId] ?? ''
           const numericVal = /^\d+$/.test(rawVal.trim()) ? Number(rawVal.trim()) : null
+          const isUsingApprovedProsem = item.targetSource === 'prosem' && item.targetMeetings !== null
+          const activeTargetForPreview = isUsingApprovedProsem ? item.targetMeetings : numericVal
           const previewPct =
-            numericVal && numericVal > 0
-              ? Math.min(100, Number(((item.journalCount / numericVal) * 100).toFixed(1)))
+            activeTargetForPreview && activeTargetForPreview > 0
+              ? Math.min(100, Number(((item.journalCount / activeTargetForPreview) * 100).toFixed(1)))
               : null
 
           return (
@@ -155,9 +162,14 @@ function MaterialTargetModalBody({
                   <Badge variant="neutral" size="xs">
                     {item.subjectCode}
                   </Badge>
+                  {isUsingApprovedProsem ? (
+                    <Badge variant="success" size="xs" icon={FileCheck2}>
+                      Aktif dari Prosem ({item.targetMeetings}x)
+                    </Badge>
+                  ) : null}
                 </div>
                 <p className="font-medium text-base-content">{item.subjectName}</p>
-                <p className="inline-flex items-center gap-1.5 text-xs text-base-content/70 tabular-nums">
+                <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-base-content/70 tabular-nums">
                   <BookOpenCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>
                     Sudah tercatat: <strong>{item.journalCount}</strong> jurnal pertemuan
@@ -166,11 +178,21 @@ function MaterialTargetModalBody({
                     <span className="text-base-content/60">· Perkiraan {previewPct}%</span>
                   ) : null}
                 </p>
+                {isUsingApprovedProsem ? (
+                  <p className="text-xs text-base-content/65">
+                    Target aktif diambil otomatis dari Prosem disetujui
+                    {item.approvedProsemTitle ? ` (“${item.approvedProsemTitle}”)` : ''}. Isian di
+                    samping disimpan sebagai target cadangan manual.
+                  </p>
+                ) : null}
               </div>
 
-              <div className="w-full shrink-0 sm:w-44">
-                <label htmlFor={inputId} className="mb-1 block text-xs font-medium text-base-content/80">
-                  Target Pertemuan
+              <div className="w-full shrink-0 sm:w-48">
+                <label
+                  htmlFor={inputId}
+                  className="mb-1 block text-xs font-medium text-base-content/80"
+                >
+                  {isUsingApprovedProsem ? 'Target Cadangan Manual' : 'Target Manual'}
                 </label>
                 <div className="flex items-center gap-2">
                   <input

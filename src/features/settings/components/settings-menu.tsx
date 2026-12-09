@@ -8,6 +8,7 @@ import {
   Layers,
   type LucideIcon,
   SlidersHorizontal,
+  UploadCloud,
   UserCog,
   Users,
 } from 'lucide-react'
@@ -28,6 +29,7 @@ interface SettingsMenuItem {
     | '/pengaturan/presensi'
     | '/pengaturan/pengguna'
     | '/pengaturan/kalender-akademik'
+    | '/pengaturan/unggah-file'
     | '/pengaturan/kategori-penilaian'
   title: string
   description: string
@@ -88,6 +90,24 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
     description: 'Atur hari libur nasional, libur sekolah, serta kegiatan non-belajar per tahun ajaran.',
     icon: CalendarDays,
     adminOnly: true,
+  },
+  {
+    to: '/pengaturan/unggah-file',
+    title: 'Pengaturan Unggah File',
+    description:
+      'Atur aktif/nonaktif unggah file, pilihan penyimpanan server, batas ukuran (1–4 MB), dan jenis file yang diizinkan.',
+    icon: UploadCloud,
+    adminOnly: true,
+    withRedirect: true,
+  },
+  {
+    to: '/pengaturan/unggah-file',
+    title: 'Pengaturan Unggah File',
+    description:
+      'Atur aktif/nonaktif unggah file, pilihan penyimpanan server, batas ukuran (1–4 MB), dan jenis file yang diizinkan.',
+    icon: UploadCloud,
+    adminOnly: true,
+    withRedirect: true,
   },
   {
     to: '/pengaturan/kategori-penilaian',

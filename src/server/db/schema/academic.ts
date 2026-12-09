@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -174,8 +175,23 @@ export const schoolSettings = pgTable(
     remedialMaxScore: numeric('nilai_maksimal_remedial', { precision: 6, scale: 2 }),
     sickCountsAsPresent: boolean('sakit_dihitung_hadir'),
     excusedCountsAsPresent: boolean('izin_dihitung_hadir'),
+    // Pengaturan unggah file seragam (Bank Materi Ajar & Perangkat Ajar) — tanpa kredensial rahasia
+    uploadEnabled: boolean('unggah_file_aktif'),
+    uploadProvider: varchar('penyedia_unggah', { length: 20 }),
+    uploadMaxSizeMb: smallint('batas_ukuran_unggah_mb'),
+    uploadAllowedFormats: jsonb('format_unggah_diizinkan').$type<string[]>(),
     createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [check('pengaturan_sekolah_satu_baris_check', sql`${table.id} = 1`)],
+  (table) => [
+    check('pengaturan_sekolah_satu_baris_check', sql`${table.id} = 1`),
+    check(
+      'pengaturan_sekolah_penyedia_unggah_check',
+      sql`${table.uploadProvider} IS NULL OR ${table.uploadProvider} IN ('auto', 'supabase', 'r2')`,
+    ),
+    check(
+      'pengaturan_sekolah_batas_ukuran_unggah_check',
+      sql`${table.uploadMaxSizeMb} IS NULL OR (${table.uploadMaxSizeMb} >= 1 AND ${table.uploadMaxSizeMb} <= 4)`,
+    ),
+  ],
 )

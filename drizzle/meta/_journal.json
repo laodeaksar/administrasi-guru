@@ -43,6 +43,20 @@
       "when": 1796773328739,
       "tag": "0005_add_target_pertemuan_to_pengampu_mapel",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796780100000,
+      "tag": "0006_add_perangkat_ajar_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796800100000,
+      "tag": "0007_add_upload_settings_columns",
+      "breakpoints": true
     }
   ]
 }

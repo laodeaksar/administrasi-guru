@@ -65,6 +65,7 @@ export function useCreateTeachingScheduleMutation() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: ['master-data'] }),
+        queryClient.invalidateQueries({ queryKey: ['teaching-documents'] }),
       ])
     },
   })
@@ -83,6 +84,7 @@ export function useUpdateTeachingScheduleMutation() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: ['master-data'] }),
+        queryClient.invalidateQueries({ queryKey: ['teaching-documents'] }),
       ])
     },
   })
@@ -98,6 +100,7 @@ export function useDeleteTeachingScheduleMutation() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: ['master-data'] }),
+        queryClient.invalidateQueries({ queryKey: ['teaching-documents'] }),
       ])
     },
   })

@@ -42,6 +42,7 @@ export const saveJournalWithAttendanceSchema = z.object({
     .max(2000, 'Materi maksimal 2000 karakter'),
   incidentNotes: optionalNullableText(2000, 'Catatan kejadian maksimal 2000 karakter'),
   reflection: optionalNullableText(2000, 'Refleksi pembelajaran maksimal 2000 karakter'),
+  teachingDocumentId: optionalNullableUuid('ID perangkat ajar tidak valid'),
   attendances: z.array(attendanceEntrySchema),
 })
 

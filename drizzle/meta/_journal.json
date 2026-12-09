@@ -57,6 +57,27 @@
       "when": 1796800100000,
       "tag": "0007_add_upload_settings_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796810100000,
+      "tag": "0008_add_question_bank_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796820100000,
+      "tag": "0009_add_item_analysis_and_enrichment",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796830100000,
+      "tag": "0010_add_supervision_notes",
+      "breakpoints": true
     }
   ]
 }

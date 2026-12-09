@@ -1,12 +1,14 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
   Award,
+  BarChart3,
   BookMarked,
   BookOpen,
   BookOpenText,
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
+  FileQuestion,
   FileText,
   FolderOpen,
   GraduationCap,
@@ -17,6 +19,7 @@ import {
   Menu,
   School,
   Settings,
+  ShieldCheck,
   UserCheck,
   Users,
   X,
@@ -74,6 +77,14 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
     },
   ]
 
+  if (isAdminOrPrincipal) {
+    mainItems.push({
+      to: '/supervisi',
+      label: 'Supervisi Digital',
+      icon: ShieldCheck,
+    })
+  }
+
   if (canViewTeachingMenus) {
     mainItems.push(
       {
@@ -111,6 +122,14 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
     )
   }
 
+  if (canViewTeachingMenus) {
+    mainItems.push({
+      to: '/analisis-soal',
+      label: 'Analisis Soal',
+      icon: BarChart3,
+    })
+  }
+
   if (role === USER_ROLES.TEACHER || role === USER_ROLES.HEADMASTER) {
     mainItems.push(
       {
@@ -118,6 +137,11 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
         label: 'Perangkat Ajar',
         icon: FileText,
         matchPrefix: true,
+      },
+      {
+        to: '/bank-soal',
+        label: 'Bank Soal',
+        icon: FileQuestion,
       },
       {
         to: '/catatan-sikap',

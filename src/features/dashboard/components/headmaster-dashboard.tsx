@@ -1,18 +1,24 @@
+import { Link } from '@tanstack/react-router'
 import {
   AlertTriangle,
+  ArrowRight,
   CalendarDays,
   CalendarRange,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
+  FileCheck2,
   RotateCcw,
   Users,
 } from 'lucide-react'
 import { useMemo } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { Tabs } from '@/components/ui/tabs'
 import { createHeadmasterCompletenessColumns } from '@/features/dashboard/columns/headmaster-columns'
 import { ATTENDANCE_PERIOD_TABS } from '@/shared/constants/academic'
+import { TEACHING_DOCUMENT_TYPE_LABELS } from '@/shared/constants/teaching-document'
 import { getCurrentYearMonth } from '@/shared/schemas/attendance'
 import type { DashboardSearchParams } from '@/shared/schemas/dashboard'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
@@ -145,6 +151,84 @@ export function HeadmasterDashboard({
           <p className="mt-1 text-xs text-base-content/60">seluruh kelas ({periodDescription})</p>
         </div>
       </div>
+
+      {/* Ringkasan Dokumen Perangkat Ajar Menunggu Review (Supervisi Digital) */}
+      <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-base-content">
+                <FileCheck2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                Supervisi Perangkat Ajar
+              </h2>
+              <Badge
+                variant={data.pendingReviewSummary.waitingReviewCount > 0 ? 'warning' : 'success'}
+                size="sm"
+                icon={data.pendingReviewSummary.waitingReviewCount > 0 ? Clock : CheckCircle2}
+              >
+                {data.pendingReviewSummary.waitingReviewCount} Menunggu Review
+              </Badge>
+            </div>
+            <p className="text-xs text-base-content/70 sm:text-sm">
+              Disetujui: <strong className="text-base-content">{data.pendingReviewSummary.approvedCount}</strong>
+              {' · '}Draft: <strong className="text-base-content">{data.pendingReviewSummary.draftCount}</strong>
+              {' · '}Pantau kelengkapan &amp; tinjau perangkat ajar guru melalui halaman Supervisi Digital.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/supervisi"
+              search={{ tab: 'antrean', documentStatus: 'menunggu_review' }}
+              className="btn btn-primary btn-sm gap-1.5"
+            >
+              <span>Buka Antrean Review</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            <Link to="/supervisi" className="btn btn-outline btn-sm">
+              Halaman Supervisi
+            </Link>
+          </div>
+        </div>
+
+        {data.pendingReviewSummary.recentPendingDocuments.length > 0 ? (
+          <ul className="mt-4 divide-y divide-base-300 rounded-field border border-base-300 bg-base-200/30">
+            {data.pendingReviewSummary.recentPendingDocuments.map((doc) => (
+              <li
+                key={doc.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="info" size="xs">
+                      {TEACHING_DOCUMENT_TYPE_LABELS[doc.type]}
+                    </Badge>
+                    <span className="truncate font-medium text-base-content">{doc.title}</span>
+                  </div>
+                  <p className="text-xs text-base-content/70">
+                    {doc.teacherName} · Kelas {doc.className} — {doc.subjectName} ({doc.subjectCode})
+                  </p>
+                </div>
+                <Link
+                  to="/supervisi"
+                  search={{
+                    tab: 'antrean',
+                    documentStatus: 'menunggu_review',
+                    search: doc.title,
+                  }}
+                  className="btn btn-ghost btn-xs text-primary"
+                >
+                  Tinjau
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 rounded-field border border-base-300/70 bg-base-200/30 px-3.5 py-2.5 text-xs text-base-content/70">
+            Tidak ada perangkat ajar yang sedang menunggu review saat ini.
+          </p>
+        )}
+      </section>
 
       {/* Grafik Kehadiran Seluruh Sekolah */}
       <AttendanceChartCard

@@ -50,6 +50,7 @@ function mapSchoolSettingsRow(
       minScore: null,
       maxScore: null,
       passingGrade: null,
+      enrichmentThreshold: null,
       remedialRule: null,
       remedialMaxScore: null,
       sickCountsAsPresent: null,
@@ -69,6 +70,7 @@ function mapSchoolSettingsRow(
     minScore: parseNumericOrNull(row.minScore),
     maxScore: parseNumericOrNull(row.maxScore),
     passingGrade: parseNumericOrNull(row.passingGrade),
+    enrichmentThreshold: parseNumericOrNull(row.enrichmentThreshold),
     remedialRule: row.remedialRule ?? null,
     remedialMaxScore: parseNumericOrNull(row.remedialMaxScore),
     sickCountsAsPresent: row.sickCountsAsPresent ?? null,
@@ -152,6 +154,11 @@ export async function updateGradingSettings(
       ? input.remedialMaxScore.toFixed(2)
       : null
 
+  const enrichmentThreshold =
+    input.enrichmentThreshold !== null && input.enrichmentThreshold !== undefined
+      ? input.enrichmentThreshold.toFixed(2)
+      : null
+
   const rows = await db
     .insert(schoolSettings)
     .values({
@@ -159,6 +166,7 @@ export async function updateGradingSettings(
       minScore: input.minScore.toFixed(2),
       maxScore: input.maxScore.toFixed(2),
       passingGrade: input.passingGrade.toFixed(2),
+      enrichmentThreshold,
       remedialRule: input.remedialRule,
       remedialMaxScore,
       updatedAt: now,
@@ -169,6 +177,7 @@ export async function updateGradingSettings(
         minScore: input.minScore.toFixed(2),
         maxScore: input.maxScore.toFixed(2),
         passingGrade: input.passingGrade.toFixed(2),
+        enrichmentThreshold,
         remedialRule: input.remedialRule,
         remedialMaxScore,
         updatedAt: now,

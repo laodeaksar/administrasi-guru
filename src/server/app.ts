@@ -13,11 +13,14 @@ import { authRoutes } from '@/server/modules/auth/routes'
 import { adminCalendarRoutes, calendarRoutes } from '@/server/modules/calendar/routes'
 import { dashboardRoutes } from '@/server/modules/dashboard/routes'
 import { exportRoutes } from '@/server/modules/export/routes'
+import { itemAnalysisRoutes } from '@/server/modules/item-analysis/routes'
 import { journalRoutes } from '@/server/modules/journal/routes'
 import { masterDataRoutes } from '@/server/modules/master-data/routes'
 import { materialRoutes } from '@/server/modules/material/routes'
+import { questionBankRoutes } from '@/server/modules/question-bank/routes'
 import { scheduleRoutes } from '@/server/modules/schedule/routes'
 import { settingsRoutes } from '@/server/modules/settings/routes'
+import { supervisionRoutes } from '@/server/modules/supervision/routes'
 import { teachingDocumentRoutes } from '@/server/modules/teaching-document/routes'
 import { userManagementRoutes } from '@/server/modules/user-management/routes'
 
@@ -77,6 +80,9 @@ apiApp.route('/catatan-sikap', attitudeRoutes)
 apiApp.route('/kalender-akademik', calendarRoutes)
 apiApp.route('/bank-materi', materialRoutes)
 apiApp.route('/perangkat-ajar', teachingDocumentRoutes)
+apiApp.route('/bank-soal', questionBankRoutes)
+apiApp.route('/analisis-soal', itemAnalysisRoutes)
+apiApp.route('/supervisi', supervisionRoutes)
 
 // Modul Dasbor & Ekspor Laporan (PDF dan Excel)
 apiApp.route('/dasbor', dashboardRoutes)

@@ -2,9 +2,11 @@ import { useMutation } from '@tanstack/react-query'
 import { ApiError, getDefaultErrorMessage, mapStatusToErrorCode } from '@/lib/api-error'
 import type {
   AttendanceExportQueryParams,
+  BlueprintExportQueryParams,
   ExportFormat,
   GradeExportQueryParams,
   JournalExportQueryParams,
+  SupervisionExportQueryParams,
 } from '@/shared/schemas/export'
 
 export interface ExportDownloadResult {
@@ -125,5 +127,21 @@ export function useExportGradesMutation() {
   return useMutation({
     mutationFn: (params: GradeExportQueryParams) =>
       downloadExportFile('/api/ekspor/nilai', params, 'laporan-nilai', params.format),
+  })
+}
+
+// Mutasi React Query untuk ekspor Kisi-Kisi Penilaian (PDF / Excel)
+export function useExportBlueprintMutation() {
+  return useMutation({
+    mutationFn: (params: BlueprintExportQueryParams) =>
+      downloadExportFile('/api/ekspor/kisi-kisi', params, 'kisi-kisi-penilaian', params.format),
+  })
+}
+
+// Mutasi React Query untuk ekspor Laporan Supervisi Digital (PDF / Excel)
+export function useExportSupervisionMutation() {
+  return useMutation({
+    mutationFn: (params: SupervisionExportQueryParams) =>
+      downloadExportFile('/api/ekspor/supervisi', params, 'laporan-supervisi', params.format),
   })
 }

@@ -328,3 +328,161 @@ export const teachingMaterials = pgTable(
     index('materi_ajar_dibuat_pada_idx').on(table.createdAt),
   ],
 )
+
+export const questionTypeEnum = pgEnum('jenis_butir_soal', ['pilihan_ganda', 'uraian'])
+
+export const questionDifficultyEnum = pgEnum('tingkat_kesulitan_soal', ['mudah', 'sedang', 'sulit'])
+
+// Tabel butir_soal (Tahap 3 — Tahap C): butir soal pilihan ganda & uraian milik guru per penugasan mengajar
+export const questionItems = pgTable(
+  'butir_soal',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    subjectAssignmentId: uuid('pengampu_mapel_id')
+      .notNull()
+      .references(() => subjectAssignments.id, { onDelete: 'cascade' }),
+    teachingDocumentId: uuid('perangkat_ajar_id').references(() => teachingDocuments.id, {
+      onDelete: 'set null',
+    }),
+    learningObjectiveCode: varchar('kode_tp', { length: 40 }),
+    learningObjective: text('tujuan_pembelajaran').notNull(),
+    questionType: questionTypeEnum('jenis').notNull(),
+    difficulty: questionDifficultyEnum('tingkat_kesulitan').notNull(),
+    questionText: text('isi_soal').notNull(),
+    options: jsonb('pilihan_jawaban').$type<Array<{ label: string; text: string }> | null>(),
+    answerKey: text('kunci_jawaban').notNull(),
+    scoringRubric: text('pedoman_penskoran'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('butir_soal_pengampu_idx').on(table.subjectAssignmentId),
+    index('butir_soal_perangkat_idx').on(table.teachingDocumentId),
+    index('butir_soal_jenis_idx').on(table.questionType),
+    index('butir_soal_tingkat_idx').on(table.difficulty),
+    index('butir_soal_diperbarui_idx').on(table.updatedAt),
+  ],
+)
+
+// Tabel kisi_kisi (Tahap 3 — Tahap C): dokumen kisi-kisi penilaian yang disusun dari butir soal pilihan guru
+export const questionBlueprints = pgTable(
+  'kisi_kisi',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    subjectAssignmentId: uuid('pengampu_mapel_id')
+      .notNull()
+      .references(() => subjectAssignments.id, { onDelete: 'cascade' }),
+    title: varchar('judul', { length: 200 }).notNull(),
+    assessmentLabel: varchar('nama_asesmen', { length: 120 }),
+    notes: text('catatan'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('kisi_kisi_pengampu_idx').on(table.subjectAssignmentId),
+    index('kisi_kisi_diperbarui_idx').on(table.updatedAt),
+  ],
+)
+
+// Tabel butir_kisi_kisi (Tahap 3 — Tahap C): daftar butir soal terpilih beserta nomor soal, indikator, dan bobot skor dalam satu kisi-kisi
+export const questionBlueprintItems = pgTable(
+  'butir_kisi_kisi',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    blueprintId: uuid('kisi_kisi_id')
+      .notNull()
+      .references(() => questionBlueprints.id, { onDelete: 'cascade' }),
+    questionItemId: uuid('butir_soal_id')
+      .notNull()
+      .references(() => questionItems.id, { onDelete: 'cascade' }),
+    questionNumber: integer('nomor_soal').notNull(),
+    indicator: text('indikator_soal'),
+    scoreWeight: integer('bobot_skor').notNull().default(1),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('butir_kisi_kisi_unik_idx').on(table.blueprintId, table.questionItemId),
+    index('butir_kisi_kisi_kisi_nomor_idx').on(table.blueprintId, table.questionNumber),
+    index('butir_kisi_kisi_soal_idx').on(table.questionItemId),
+    check('butir_kisi_kisi_nomor_positif_check', sql`${table.questionNumber} >= 1`),
+    check('butir_kisi_kisi_bobot_positif_check', sql`${table.scoreWeight} >= 1`),
+  ],
+)
+
+// Tabel butir_analisis_asesmen (Tahap 3 — Tahap D): daftar nomor butir soal & skor maksimal untuk analisis per asesmen
+export const assessmentAnalysisItems = pgTable(
+  'butir_analisis_asesmen',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    assessmentId: uuid('asesmen_id')
+      .notNull()
+      .references(() => assessments.id, { onDelete: 'cascade' }),
+    questionItemId: uuid('butir_soal_id').references(() => questionItems.id, {
+      onDelete: 'set null',
+    }),
+    questionNumber: integer('nomor_soal').notNull(),
+    label: varchar('label_butir', { length: 255 }),
+    maxScore: numeric('skor_maksimal', { precision: 6, scale: 2 }).notNull().default('1.00'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('butir_analisis_asesmen_nomor_unik_idx').on(
+      table.assessmentId,
+      table.questionNumber,
+    ),
+    index('butir_analisis_asesmen_asesmen_idx').on(table.assessmentId),
+    index('butir_analisis_asesmen_soal_idx').on(table.questionItemId),
+    check('butir_analisis_asesmen_nomor_positif_check', sql`${table.questionNumber} >= 1`),
+    check('butir_analisis_asesmen_skor_maks_positif_check', sql`${table.maxScore} > 0`),
+  ],
+)
+
+// Tabel hasil_butir_siswa (Tahap 3 — Tahap D): skor yang diperoleh setiap siswa pada setiap butir soal di asesmen terkait
+export const studentItemScores = pgTable(
+  'hasil_butir_siswa',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    analysisItemId: uuid('butir_analisis_id')
+      .notNull()
+      .references(() => assessmentAnalysisItems.id, { onDelete: 'cascade' }),
+    studentId: uuid('siswa_id')
+      .notNull()
+      .references(() => students.id, { onDelete: 'cascade' }),
+    score: numeric('skor_diperoleh', { precision: 6, scale: 2 }).notNull(),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('hasil_butir_siswa_butir_siswa_unik_idx').on(
+      table.analysisItemId,
+      table.studentId,
+    ),
+    index('hasil_butir_siswa_butir_idx').on(table.analysisItemId),
+    index('hasil_butir_siswa_siswa_idx').on(table.studentId),
+    check('hasil_butir_siswa_skor_non_negatif_check', sql`${table.score} >= 0`),
+  ],
+)
+
+export const supervisionActionEnum = pgEnum('aksi_supervisi', ['disetujui', 'dikembalikan'])
+
+// Tabel catatan_supervisi (Tahap 3 — Tahap E): riwayat persetujuan dan pengembalian perangkat ajar oleh Kepala Sekolah (tanpa skor kinerja guru)
+export const supervisionNotes = pgTable(
+  'catatan_supervisi',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    teachingDocumentId: uuid('perangkat_ajar_id')
+      .notNull()
+      .references(() => teachingDocuments.id, { onDelete: 'cascade' }),
+    reviewerId: text('peninjau_id').references(() => users.id, { onDelete: 'set null' }),
+    action: supervisionActionEnum('aksi').notNull(),
+    notes: text('catatan'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('catatan_supervisi_perangkat_waktu_idx').on(table.teachingDocumentId, table.createdAt),
+    index('catatan_supervisi_peninjau_idx').on(table.reviewerId),
+  ],
+)
+
+

@@ -683,9 +683,48 @@ export function TeachingDocumentDetailModal({
           {data.reviewNotes ? (
             <div className="rounded-field border border-info/40 bg-info/10 p-3.5 text-sm text-base-content">
               <p className="text-xs font-semibold tracking-wide text-base-content/75 uppercase">
-                Catatan Review Kepala Sekolah
+                Catatan Review Terakhir Kepala Sekolah
               </p>
               <p className="mt-1 whitespace-pre-wrap leading-relaxed">{data.reviewNotes}</p>
+            </div>
+          ) : null}
+
+          {/* Riwayat Catatan Supervisi (catatan_supervisi) — terlihat oleh Guru & Kepala Sekolah */}
+          {data.reviewHistory && data.reviewHistory.length > 0 ? (
+            <div className="space-y-2 rounded-field border border-base-300 bg-base-100 p-3.5">
+              <p className="text-xs font-semibold tracking-wide text-base-content/70 uppercase">
+                Riwayat Supervisi &amp; Review ({data.reviewHistory.length})
+              </p>
+              <ul className="space-y-2.5">
+                {data.reviewHistory.map((log) => (
+                  <li
+                    key={log.id}
+                    className="rounded-field border border-base-300/80 bg-base-200/35 px-3 py-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={log.action === 'disetujui' ? 'success' : 'warning'}
+                          size="xs"
+                        >
+                          {log.action === 'disetujui' ? 'Disetujui' : 'Dikembalikan ke Draft'}
+                        </Badge>
+                        <span className="font-medium text-base-content">
+                          {log.reviewerName ?? 'Kepala Sekolah'}
+                        </span>
+                      </div>
+                      <span className="text-base-content/65">{formatDateTimeId(log.createdAt)}</span>
+                    </div>
+                    {log.notes ? (
+                      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-base-content">
+                        {log.notes}
+                      </p>
+                    ) : (
+                      <p className="mt-1 italic text-base-content/60">Tanpa catatan tambahan.</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
 

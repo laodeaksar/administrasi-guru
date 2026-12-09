@@ -28,6 +28,7 @@ interface GradingFormState {
   minScore: number | ''
   maxScore: number | ''
   passingGrade: number | ''
+  enrichmentThreshold: number | ''
   remedialRule: RemedialRule | ''
   remedialMaxScore: number | ''
 }
@@ -37,6 +38,7 @@ function buildGradingPayload(value: GradingFormState) {
     minScore: value.minScore === '' ? undefined : value.minScore,
     maxScore: value.maxScore === '' ? undefined : value.maxScore,
     passingGrade: value.passingGrade === '' ? undefined : value.passingGrade,
+    enrichmentThreshold: value.enrichmentThreshold === '' ? null : value.enrichmentThreshold,
     remedialRule: value.remedialRule === '' ? undefined : value.remedialRule,
     remedialMaxScore:
       value.remedialRule === 'batas_maksimal'
@@ -114,6 +116,7 @@ function GradingSettingsFormContent({
       minScore: settings.minScore ?? ('' as number | ''),
       maxScore: settings.maxScore ?? ('' as number | ''),
       passingGrade: settings.passingGrade ?? ('' as number | ''),
+      enrichmentThreshold: settings.enrichmentThreshold ?? ('' as number | ''),
       remedialRule: settings.remedialRule ?? ('' as RemedialRule | ''),
       remedialMaxScore: settings.remedialMaxScore ?? ('' as number | ''),
     } satisfies GradingFormState,
@@ -222,21 +225,38 @@ function GradingSettingsFormContent({
                 </form.Field>
               </div>
 
-              <form.Field name="passingGrade">
-                {(field) => (
-                  <NumberField
-                    field={field}
-                    label="Batas Ketuntasan"
-                    placeholder="Contoh: 75"
-                    helperText="Nilai minimal siswa agar dinyatakan tuntas pada capaian pembelajaran."
-                    min={0}
-                    max={1000}
-                    step="any"
-                    required
-                    showErrorAlways={hasSubmitted}
-                  />
-                )}
-              </form.Field>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <form.Field name="passingGrade">
+                  {(field) => (
+                    <NumberField
+                      field={field}
+                      label="Batas Ketuntasan"
+                      placeholder="Contoh: 75"
+                      helperText="Nilai minimal siswa agar dinyatakan tuntas (di bawah ini masuk daftar Remedial)."
+                      min={0}
+                      max={1000}
+                      step="any"
+                      required
+                      showErrorAlways={hasSubmitted}
+                    />
+                  )}
+                </form.Field>
+
+                <form.Field name="enrichmentThreshold">
+                  {(field) => (
+                    <NumberField
+                      field={field}
+                      label="Ambang Nilai Pengayaan"
+                      placeholder="Contoh: 85"
+                      helperText="Nilai minimal siswa untuk masuk daftar Pengayaan pada menu Analisis Soal (kosongkan bila belum ditetapkan)."
+                      min={0}
+                      max={1000}
+                      step="any"
+                      showErrorAlways={hasSubmitted}
+                    />
+                  )}
+                </form.Field>
+              </div>
 
               <form.Field name="remedialRule">
                 {(field) => (

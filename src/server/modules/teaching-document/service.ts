@@ -9,6 +9,7 @@ import {
   schoolSettings,
   subjectAssignments,
   subjects,
+  supervisionNotes,
   teachingDocuments,
   teachingSchedules,
   users,
@@ -616,6 +617,15 @@ export async function getTeachingDocumentDetail(
   documentId: string,
   user: AuthUser,
 ): Promise<TeachingDocumentServiceResult<TeachingDocumentDetailDto>> {
+  if (user.role !== USER_ROLES.TEACHER && user.role !== USER_ROLES.HEADMASTER) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Hanya Guru dan Kepala Sekolah yang dapat membuka detail perangkat ajar.',
+    }
+  }
+
   await ensureDatabaseBootstrapped()
   const db = getDb()
   const reviewerUsers = alias(users, 'reviewer_users')
@@ -665,6 +675,15 @@ export async function getTeachingDocumentDetail(
     }
   }
 
+  if (user.role !== USER_ROLES.TEACHER && user.role !== USER_ROLES.HEADMASTER) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Hanya Guru pengampu dan Kepala Sekolah yang dapat membuka rincian perangkat ajar.',
+    }
+  }
+
   if (user.role === USER_ROLES.TEACHER && row.teacherId !== user.id) {
     return {
       ok: false,
@@ -674,7 +693,29 @@ export async function getTeachingDocumentDetail(
     }
   }
 
-  const baseDto: TeachingDocumentListItemDto = {
+  // Ambil riwayat catatan supervisi / review terbaru lebih dulu (tabel catatan_supervisi)
+  const historyRows = await db
+    .select({
+      id: supervisionNotes.id,
+      action: supervisionNotes.action,
+      notes: supervisionNotes.notes,
+      reviewerName: reviewerUsers.name,
+      createdAt: supervisionNotes.createdAt,
+    })
+    .from(supervisionNotes)
+    .leftJoin(reviewerUsers, eq(supervisionNotes.reviewerId, reviewerUsers.id))
+    .where(eq(supervisionNotes.teachingDocumentId, documentId))
+    .orderBy(desc(supervisionNotes.createdAt))
+
+  const reviewHistory = historyRows.map((entry) => ({
+    id: entry.id,
+    action: entry.action,
+    notes: entry.notes ?? null,
+    reviewerName: entry.reviewerName ?? null,
+    createdAt: entry.createdAt.toISOString(),
+  }))
+
+  const baseDto = {
     id: row.id,
     subjectAssignmentId: row.subjectAssignmentId,
     classId: row.classId,
@@ -695,6 +736,7 @@ export async function getTeachingDocumentDetail(
     ...buildRowPermissions(row.status, row.teacherId, user),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+    reviewHistory,
   }
 
   if (row.type === TEACHING_DOCUMENT_TYPES.CP_ATP) {
@@ -1325,6 +1367,15 @@ export async function reviewTeachingDocument(
   payload: ReviewTeachingDocumentPayload,
   user: AuthUser,
 ): Promise<TeachingDocumentServiceResult<{ id: string; status: TeachingDocumentStatus; message: string }>> {
+  if (user.role !== USER_ROLES.HEADMASTER) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Hanya Kepala Sekolah yang berwenang menyetujui atau mengembalikan perangkat ajar.',
+    }
+  }
+
   await ensureDatabaseBootstrapped()
   const db = getDb()
 
@@ -1365,16 +1416,30 @@ export async function reviewTeachingDocument(
   }
 
   const now = new Date()
-  await db
-    .update(teachingDocuments)
-    .set({
-      status: transition.nextStatus,
-      reviewNotes: payload.reviewNotes.trim() || null,
-      reviewedById: user.id,
-      reviewedAt: now,
-      updatedAt: now,
+  const cleanedNotes = payload.reviewNotes.trim() || null
+  const logAction = payload.decision === 'approve' ? 'disetujui' : 'dikembalikan'
+
+  // Simpan status terbaru di perangkat_ajar sekaligus catat riwayatnya ke catatan_supervisi secara atomik
+  await db.transaction(async (tx) => {
+    await tx
+      .update(teachingDocuments)
+      .set({
+        status: transition.nextStatus,
+        reviewNotes: cleanedNotes,
+        reviewedById: user.id,
+        reviewedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(teachingDocuments.id, documentId))
+
+    await tx.insert(supervisionNotes).values({
+      teachingDocumentId: documentId,
+      reviewerId: user.id,
+      action: logAction,
+      notes: cleanedNotes,
+      createdAt: now,
     })
-    .where(eq(teachingDocuments.id, documentId))
+  })
 
   return {
     ok: true,

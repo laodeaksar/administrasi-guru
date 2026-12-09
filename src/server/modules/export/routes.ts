@@ -8,14 +8,18 @@ import {
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   attendanceExportQuerySchema,
+  blueprintExportQuerySchema,
   gradeExportQuerySchema,
   journalExportQuerySchema,
+  supervisionExportQuerySchema,
 } from '@/shared/schemas/export'
 import {
   type ExportBinaryPayload,
   exportAttendanceRecap,
   exportGrades,
   exportJournals,
+  exportQuestionBlueprint,
+  exportSupervisionReport,
 } from './service'
 
 // Modul API Ekspor (/api/ekspor/*) untuk mengunduh laporan PDF dan Excel dengan pemeriksaan hak akses di server
@@ -105,6 +109,58 @@ exportRoutes.get(
 
     const { user } = c.get('session')
     const result = await exportGrades(parsed.data, user)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+
+    return buildBinaryResponse(result.data)
+  },
+)
+
+// GET /api/ekspor/kisi-kisi — Guru (hanya kisi-kisi miliknya) & Kepala Sekolah (Siswa & Admin ditolak 403)
+exportRoutes.get(
+  '/kisi-kisi',
+  requireRole(USER_ROLES.TEACHER, USER_ROLES.HEADMASTER),
+  async (c) => {
+    const parsed = blueprintExportQuerySchema.safeParse(c.req.query())
+    if (!parsed.success) {
+      return c.json(
+        {
+          code: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor kisi-kisi tidak valid.',
+        },
+        400,
+      )
+    }
+
+    const { user } = c.get('session')
+    const result = await exportQuestionBlueprint(parsed.data, user)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+
+    return buildBinaryResponse(result.data)
+  },
+)
+
+// GET /api/ekspor/supervisi — Kepala Sekolah & Admin (baca-saja); Guru & Siswa ditolak 403
+exportRoutes.get(
+  '/supervisi',
+  requireRole(USER_ROLES.HEADMASTER, USER_ROLES.ADMIN),
+  async (c) => {
+    const parsed = supervisionExportQuerySchema.safeParse(c.req.query())
+    if (!parsed.success) {
+      return c.json(
+        {
+          code: 'VALIDATION_ERROR',
+          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor laporan supervisi tidak valid.',
+        },
+        400,
+      )
+    }
+
+    const { user } = c.get('session')
+    const result = await exportSupervisionReport(parsed.data, user)
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }

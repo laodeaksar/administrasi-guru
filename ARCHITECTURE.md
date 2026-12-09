@@ -75,11 +75,11 @@ Aturan: tidak ada layanan berbayar tanpa persetujuan Project Owner.
 
 | Peran | Hak |
 | --- | --- |
-| Guru | Mengelola jurnal, presensi, target pertemuan per semester, perangkat ajar (CP/ATP, Modul Ajar, Prota & Prosem), dan nilai untuk kelas dan mata pelajaran yang ia ampu; membuat, mengubah, dan menghapus catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu; melihat kalender akademik (`/kalender-akademik`); melihat bank materi ajar serta mengelola materi miliknya sendiri |
+| Guru | Mengelola jurnal, presensi, target pertemuan per semester, perangkat ajar (CP/ATP, Modul Ajar, Prota & Prosem), bank soal & kisi-kisi (`/bank-soal`), analisis butir soal & daftar remedial/pengayaan (`/analisis-soal`), dan nilai untuk kelas dan mata pelajaran yang ia ampu; membuat, mengubah, dan menghapus catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu; melihat kalender akademik (`/kalender-akademik`); melihat bank materi ajar serta mengelola materi miliknya sendiri |
 | Wali Kelas | Guru, ditambah **hanya membaca** rekap lintas mata pelajaran serta seluruh catatan sikap & konseling siswa di kelas perwaliannya |
-| Kepala Sekolah | **Hanya membaca** semua data, memantau kelengkapan administrasi dan progres ketercapaian materi guru, membaca seluruh catatan sikap & konseling, kalender akademik, dan bank materi ajar, serta menjadi satu-satunya peninjau (*reviewer*) yang menyetujui atau mengembalikan perangkat ajar guru ke draft |
-| Admin | Mengelola data dasar, kalender akademik (`/pengaturan/kalender-akademik`), membuat akun Guru dan Siswa, serta men-generate kata sandinya. Boleh juga **melihat** jurnal, presensi, nilai, dan kalender akademik. **Tidak** memiliki akses ke catatan sikap & konseling, bank materi ajar, maupun halaman kelola/review perangkat ajar. |
-| Siswa | Hanya membaca nilai dan absensi miliknya sendiri, kalender akademik (`/kalender-akademik`), serta **hanya membaca** bank materi ajar (`/bank-materi`). **Tidak** memiliki akses ke catatan sikap & konseling maupun perangkat ajar. |
+| Kepala Sekolah | **Hanya membaca** semua data, memantau kelengkapan administrasi dan progres ketercapaian materi guru, membaca seluruh catatan sikap & konseling, kalender akademik, bank materi ajar, bank soal & kisi-kisi (termasuk ekspor kisi-kisi), serta analisis butir soal & daftar remedial/pengayaan; menjadi satu-satunya peninjau (*reviewer*) pada `/perangkat-ajar` dan `/supervisi` yang menyetujui atau mengembalikan perangkat ajar guru ke draft beserta riwayat catatan supervisi, serta mengekspor laporan supervisi PDF/Excel |
+| Admin | Mengelola data dasar, kalender akademik (`/pengaturan/kalender-akademik`), membuat akun Guru dan Siswa, serta men-generate kata sandinya. Boleh juga **melihat** jurnal, presensi, nilai, analisis butir soal & daftar remedial/pengayaan, kalender akademik, serta **membaca dan mengekspor** ringkasan supervisi di `/supervisi` (tidak dapat menyetujui/mengembalikan perangkat ajar). **Tidak** memiliki akses ke catatan sikap & konseling, bank materi ajar, rincian perangkat ajar, maupun bank soal & kisi-kisi. |
+| Siswa | Hanya membaca nilai dan absensi miliknya sendiri, kalender akademik (`/kalender-akademik`), serta **hanya membaca** bank materi ajar (`/bank-materi`). **Tidak** memiliki akses ke catatan sikap & konseling, perangkat ajar, bank soal & kisi-kisi, analisis butir soal, maupun supervisi digital. |
 
 ## 5. Alur Data dan Routing
 
@@ -129,7 +129,7 @@ Nilai yang bisa berbeda antar sekolah disimpan sebagai pengaturan di database, b
 | `/pengaturan/akun` | Semua peran | Profil (nama, email atau NISN, peran; hanya dibaca), tombol menuju `/ganti-kata-sandi`, dan Theme toggle |
 | `/pengaturan/sekolah` | Admin | Nama sekolah dan jenjang pendidikan |
 | `/pengaturan/tahun-ajaran` | Admin | Tambah, ubah, hapus tahun ajaran dan semester, serta tandai satu yang **aktif** (hanya boleh satu) |
-| `/pengaturan/penilaian` | Admin | Rentang nilai (terendah dan tertinggi), batas ketuntasan, dan aturan nilai remedial (menggantikan nilai awal, atau dibatasi nilai maksimal) |
+| `/pengaturan/penilaian` | Admin | Rentang nilai (terendah dan tertinggi), batas ketuntasan, ambang nilai pengayaan (opsional, kosong bawaan), dan aturan nilai remedial (menggantikan nilai awal, atau dibatasi nilai maksimal) |
 | `/pengaturan/presensi` | Admin | Apakah status Sakit dihitung hadir, dan apakah status Izin dihitung hadir |
 | `/pengaturan/pengguna` | Admin | Daftar akun, membuat akun (Guru, Siswa, Kepala Sekolah, Admin), generate dan generate ulang kata sandi |
 | `/pengaturan/kalender-akademik` | Admin | Kelola daftar hari libur nasional, libur sekolah, dan kegiatan non-belajar per tahun ajaran |
@@ -156,6 +156,9 @@ Daftar lengkap tabel dan hubungan ada di `PRD.md` bagian 6. Ringkasan prinsipnya
 - `catatan_sikap` menyimpan catatan positif, pelanggaran, dan konseling per siswa & tahun ajaran oleh guru pencatat.
 - `materi_ajar` menyimpan materi berbasis tautan online (`tautan`) maupun metadata unggah file (`file`) ke Supabase Storage / Cloudflare R2.
 - `perangkat_ajar` menyimpan dokumen perencanaan pembelajaran per `pengampu_mapel` (jenis `cp_atp`, `modul_ajar`, `prota`, `prosem`, `lkpd`; isi terstruktur fleksibel `jsonb`; lampiran file opsional; status `draft` / `menunggu_review` / `disetujui`; catatan & informasi review Kepala Sekolah). Kolom `jurnal_mengajar.perangkat_ajar_id` terhubung opsional ke `perangkat_ajar.id` (`ON DELETE SET NULL`).
+- `butir_soal`, `kisi_kisi`, dan `butir_kisi_kisi` menyimpan koleksi butir soal (Pilihan Ganda & Uraian; Mudah/Sedang/Sulit; tautan opsional ke dokumen CP/ATP `perangkat_ajar_id` atau TP manual) serta dokumen kisi-kisi per `pengampu_mapel` lengkap dengan nomor urut, indikator opsional, dan bobot skor.
+- `butir_analisis_asesmen` dan `hasil_butir_siswa` menyimpan daftar nomor soal/skor maksimal serta skor per butir tiap siswa untuk perhitungan **Tingkat Kesukaran (P)** dan **Daya Pembeda (D)** (Standar Arikunto) di server, terpisah dari `nilai_siswa`. Kolom opsional `pengaturan_sekolah.batas_pengayaan` (tanpa nilai bawaan) menentukan daftar siswa **Pengayaan**.
+- `catatan_supervisi` menyimpan riwayat kronologis persetujuan (`disetujui`) dan pengembalian ke draft (`dikembalikan`) perangkat ajar oleh Kepala Sekolah beserta catatan revisinya (tanpa skor kinerja guru), sehingga guru dan Kepala Sekolah dapat menelusuri setiap catatan perbaikan.
 
 ### Tahap Pengerjaan Tabel
 
@@ -164,8 +167,11 @@ Daftar lengkap tabel dan hubungan ada di `PRD.md` bagian 6. Ringkasan prinsipnya
 | MVP | users, tahun_ajaran, kelas, mata_pelajaran, siswa, anggota_kelas, pengampu_mapel, jadwal_mengajar, jurnal_mengajar, presensi_siswa, kategori_penilaian, asesmen, nilai_siswa, pengaturan_sekolah |
 | Tahap 2 (Aktif) | catatan_sikap, kalender_akademik, materi_ajar (serta kolom `pengampu_mapel.target_pertemuan`) |
 | Tahap 3 (Aktif — Tahap A & B) | perangkat_ajar (dipakai bersama untuk CP/ATP, Modul Ajar, Prota & Prosem; serta relasi opsional `jurnal_mengajar.perangkat_ajar_id`) |
+| Tahap 3 (Aktif — Tahap C) | butir_soal, kisi_kisi, butir_kisi_kisi |
+| Tahap 3 (Aktif — Tahap D) | butir_analisis_asesmen, hasil_butir_siswa (serta kolom opsional `pengaturan_sekolah.batas_pengayaan`) |
+| Tahap 3 (Aktif — Tahap E) | catatan_supervisi (riwayat catatan review & supervisi perangkat ajar oleh Kepala Sekolah) |
 
-Buat tabel MVP, tabel Tahap 2 aktif, dan tabel Tahap 3 yang diaktifkan (`perangkat_ajar`) lewat migrasi Drizzle. Tabel untuk tahap lanjutan (bank soal, analisis butir soal, supervisi lanjutan) baru dibuat saat tahap tersebut diinstruksikan.
+Seluruh tabel MVP, Tahap 2, dan Tahap 3 (Tahap A–E) telah dikelola melalui migrasi Drizzle.
 
 ## 7. Komponen UI Reusable
 
@@ -221,13 +227,16 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │       ├── kalender-akademik
     │       ├── bank-materi
     │       ├── perangkat-ajar     daftar, form CP/ATP, Modul Ajar, Prota & Prosem, serta alur review Kepala Sekolah
+    │       ├── bank-soal          bank butir soal (PG & Uraian) dan penyusun kisi-kisi + ekspor PDF/Excel
+    │       ├── analisis-soal      analisis butir soal (Indeks P & D Arikunto), daftar remedial & pengayaan
+    │       ├── supervisi          supervisi digital Kepala Sekolah (kelengkapan guru, review perangkat ajar, ekspor PDF/Excel)
     │       ├── data-dasar/        kelas, siswa, mata-pelajaran, penugasan-mengajar
     │       └── pengaturan/        akun, sekolah, tahun-ajaran, penilaian,
     │                              presensi, pengguna, kalender-akademik, unggah-file, kategori-penilaian
     │
     ├── features/                  TAMPILAN per fitur (hanya sisi layar)
     │   ├── auth/                  login, ganti kata sandi
-    │   ├── dashboard/             dasbor peran + progres ketercapaian materi (Prosem disetujui / manual) & modal target
+    │   ├── dashboard/             dasbor peran + progres ketercapaian materi + ringkasan dokumen menunggu review Kepala Sekolah
     │   ├── master-data/           kelas, siswa, mata pelajaran, penugasan mengajar
     │   ├── schedule/
     │   ├── journal/
@@ -237,9 +246,12 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │   ├── calendar/              kalender akademik & kelola libur admin (Tahap 2 aktif)
     │   ├── material/              bank materi ajar (Tahap 2 aktif)
     │   ├── teaching-document/     perangkat ajar CP/ATP, Modul Ajar, Prota & Prosem (Tahap 3 Tahap A & B aktif)
+    │   ├── question-bank/         bank soal & penyusun kisi-kisi (Tahap 3 Tahap C aktif)
+    │   ├── item-analysis/         analisis butir soal, remedial & pengayaan (Tahap 3 Tahap D aktif)
+    │   ├── supervision/           supervisi digital & review perangkat ajar Kepala Sekolah (Tahap 3 Tahap E aktif)
     │   ├── settings/              sekolah, tahun ajaran, penilaian, presensi, unggah file
     │   ├── user-management/       daftar akun, generate kata sandi
-    │   └── export/                tombol dan alur unduh PDF/Excel
+    │   └── export/                tombol dan alur unduh PDF/Excel (jurnal, presensi, nilai, kisi-kisi, supervisi)
     │       └── (tiap fitur berisi: components/ dan queries/; queries/ berisi query dan mutation)
     │
     ├── components/                KOMPONEN UMUM (tidak tahu apa-apa soal fitur)
@@ -264,7 +276,7 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │   │   ├── auth/         master-data/  schedule/  journal/
     │   │   ├── attendance/   assessment/   settings/  user-management/
     │   │   ├── dashboard/    export/       attitude/  calendar/
-    │   │   └── material/     teaching-document/
+    │   │   └── material/     teaching-document/  question-bank/  item-analysis/  supervision/
     │   └── db/
     │       ├── schema/            Skema Drizzle per kelompok tabel
     │       ├── seed               Akun Admin pertama
@@ -295,7 +307,7 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
 - Nama tabel dan kolom database: mengikuti `PRD.md` bagian 6 (Indonesia).
 - Nama file dan folder kode: huruf kecil dipisah tanda hubung (kebab-case), bahasa Inggris. Pengecualian: file di `routes/` mengikuti nama route (Indonesia) dan aturan file-based routing TanStack.
 - Satu komponen per file.
-- Jangan membuat folder untuk fitur di tahap berikutnya yang belum diinstruksikan (bank soal, analisis butir soal, supervisi lanjutan).
+- Jangan membuat folder fitur baru di luar ruang lingkup yang telah disetujui Project Owner.
 
 ## 10. Deployment
 
@@ -307,13 +319,13 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
 
 ## 11. Ekspor Dokumen
 
-- Ekspor PDF dan Excel (jurnal mengajar, rekap absensi, daftar nilai) dibuat langsung oleh aplikasi memakai pustaka gratis **jsPDF + jspdf-autotable** (PDF) dan **ExcelJS** (Excel `.xlsx`), disertai sanitasi sel formula spreadsheet.
+- Ekspor PDF dan Excel (jurnal mengajar, rekap absensi, daftar nilai, kisi-kisi penilaian, dan laporan supervisi digital) dibuat langsung oleh aplikasi memakai pustaka gratis **jsPDF + jspdf-autotable** (PDF) dan **ExcelJS** (Excel `.xlsx`), disertai sanitasi sel formula spreadsheet.
 
-## 12. Menunggu Tahap Berikutnya (jangan dibangun dulu)
+## 12. Status Kelengkapan Tahap
 
-Bagian lanjutan Tahap 3 pada `PRD.md` yang belum masuk pengerjaan Tahap A & B: bank soal & kisi-kisi (Tahap C), analisis butir soal & daftar remedial/pengayaan (Tahap D), serta supervisi digital lanjutan (Tahap E).
+Seluruh fitur **MVP**, **Tahap 2 (Bagian 1: Tahap A–D)**, dan **Tahap 3 (Bagian 2: Tahap A–E)** pada `PRD.md` telah selesai dibangun, diuji, dan diverifikasi. Fitur tambahan di luar daftar tersebut hanya dikerjakan apabila ada permintaan baru dari Project Owner.
 
-## 13. Hal yang Belum Diputuskan
+## 13. Catatan Keputusan Teknis
 
-- `[Siapa yang mengisi jadwal mengajar: Admin atau Guru]`
-- `[Aturan pemetaan jumlah syarat kata sandi ke tingkat Lemah, Sedang, Kuat]`
+- Jadwal mengajar dikelola oleh **Admin** (Guru dan Kepala Sekolah hanya membaca).
+- Indikator kekuatan kata sandi memetakan 5 syarat menjadi 3 tingkat (0–2 Lemah, 3–4 Sedang, 5 Kuat) menggunakan aturan Zod yang sama di layar dan server.

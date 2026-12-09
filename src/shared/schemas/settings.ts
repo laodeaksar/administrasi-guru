@@ -71,6 +71,13 @@ export const gradingSettingsSchema = z
       .number({ error: 'Batas ketuntasan wajib diisi dengan angka' })
       .min(0, 'Batas ketuntasan minimal 0')
       .max(1000, 'Batas ketuntasan maksimal 1000'),
+    enrichmentThreshold: z
+      .number({ error: 'Ambang pengayaan harus berupa angka' })
+      .min(0, 'Ambang pengayaan minimal 0')
+      .max(1000, 'Ambang pengayaan maksimal 1000')
+      .nullable()
+      .optional()
+      .default(null),
     remedialRule: z.enum(['ganti_nilai_awal', 'batas_maksimal'], {
       error: 'Aturan nilai remedial wajib dipilih',
     }),
@@ -88,6 +95,20 @@ export const gradingSettingsSchema = z
     message: 'Batas ketuntasan harus berada di antara nilai terendah dan tertinggi',
     path: ['passingGrade'],
   })
+  .refine(
+    (data) => {
+      if (data.enrichmentThreshold === null || data.enrichmentThreshold === undefined) {
+        return true
+      }
+      return (
+        data.enrichmentThreshold >= data.passingGrade && data.enrichmentThreshold <= data.maxScore
+      )
+    },
+    {
+      message: 'Ambang pengayaan harus berada di antara batas ketuntasan dan nilai tertinggi',
+      path: ['enrichmentThreshold'],
+    },
+  )
   .refine(
     (data) => {
       if (data.remedialRule !== 'batas_maksimal') {

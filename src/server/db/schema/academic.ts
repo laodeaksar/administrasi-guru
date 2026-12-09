@@ -171,6 +171,7 @@ export const schoolSettings = pgTable(
     minScore: numeric('nilai_min', { precision: 6, scale: 2 }),
     maxScore: numeric('nilai_max', { precision: 6, scale: 2 }),
     passingGrade: numeric('batas_ketuntasan', { precision: 6, scale: 2 }),
+    enrichmentThreshold: numeric('batas_pengayaan', { precision: 6, scale: 2 }),
     remedialRule: remedialRuleEnum('aturan_remedial'),
     remedialMaxScore: numeric('nilai_maksimal_remedial', { precision: 6, scale: 2 }),
     sickCountsAsPresent: boolean('sakit_dihitung_hadir'),

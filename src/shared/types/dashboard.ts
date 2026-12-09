@@ -1,4 +1,5 @@
 import type { UserRole } from '@/shared/constants/roles'
+import type { TeachingDocumentType } from '@/shared/constants/teaching-document'
 import type { GradingRuleSummaryDto } from '@/shared/types/assessment'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { CalendarHolidayMarkerDto } from '@/shared/types/calendar'
@@ -115,6 +116,25 @@ export interface HeadmasterMaterialProgressSummaryDto {
   thresholdPercentage: number
 }
 
+// Ringkasan dokumen perangkat ajar yang menunggu review pada Dasbor Kepala Sekolah (Tahap E)
+export interface HeadmasterPendingReviewDocumentDto {
+  id: string
+  title: string
+  type: TeachingDocumentType
+  teacherName: string
+  className: string
+  subjectCode: string
+  subjectName: string
+  submittedAt: string | null
+}
+
+export interface HeadmasterPendingReviewSummaryDto {
+  waitingReviewCount: number
+  draftCount: number
+  approvedCount: number
+  recentPendingDocuments: HeadmasterPendingReviewDocumentDto[]
+}
+
 // Ringkasan data Dasbor khusus Kepala Sekolah
 export interface HeadmasterDashboardDataDto {
   totalTeachers: number
@@ -128,6 +148,7 @@ export interface HeadmasterDashboardDataDto {
   averageAttendancePercentage: number | null
   materialProgressSummary: HeadmasterMaterialProgressSummaryDto
   teacherMaterialProgress: HeadmasterTeacherMaterialProgressRowDto[]
+  pendingReviewSummary: HeadmasterPendingReviewSummaryDto
 }
 
 // Ringkasan data Dasbor khusus Admin

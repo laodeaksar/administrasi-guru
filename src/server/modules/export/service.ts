@@ -9,13 +9,26 @@ import { getGradesOverview } from '@/server/modules/assessment/service'
 import { getAttendanceRecap } from '@/server/modules/attendance/service'
 import { listTeachingJournals } from '@/server/modules/journal/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
+import { getQuestionBlueprintDetail } from '@/server/modules/question-bank/service'
+import { getSupervisionOverview } from '@/server/modules/supervision/service'
 import { ASSESSMENT_TYPE_LABELS } from '@/shared/constants/academic'
+import {
+  QUESTION_DIFFICULTY_LABELS,
+  QUESTION_TYPE_LABELS,
+} from '@/shared/constants/question-bank'
 import { USER_ROLES } from '@/shared/constants/roles'
+import { SUPERVISION_DOCUMENT_AGGREGATE_LABELS } from '@/shared/constants/supervision'
+import {
+  TEACHING_DOCUMENT_STATUS_LABELS,
+  TEACHING_DOCUMENT_TYPE_LABELS,
+} from '@/shared/constants/teaching-document'
 import type {
   AttendanceExportQueryParams,
+  BlueprintExportQueryParams,
   ExportFormat,
   GradeExportQueryParams,
   JournalExportQueryParams,
+  SupervisionExportQueryParams,
 } from '@/shared/schemas/export'
 import type { AuthUser } from '@/shared/types/auth'
 
@@ -1022,4 +1035,610 @@ export async function exportGrades(
   )
 
   return { ok: true, data: payload }
+}
+
+// ============================================================================
+// 4. EKSPOR KISI-KISI PENILAIAN (PDF & EXCEL) — Guru (milik sendiri) & Kepala Sekolah
+// ============================================================================
+export async function exportQuestionBlueprint(
+  params: BlueprintExportQueryParams,
+  user: AuthUser,
+): Promise<ExportServiceResult> {
+  await ensureDatabaseBootstrapped()
+
+  const detailResult = await getQuestionBlueprintDetail(params.blueprintId, user)
+  if (!detailResult.ok) {
+    return {
+      ok: false,
+      status: detailResult.status === 409 ? 400 : detailResult.status,
+      code: detailResult.code,
+      message: detailResult.message,
+    }
+  }
+
+  const blueprint = detailResult.data
+  const [activeAcademicYear, schoolHeader] = await Promise.all([
+    getActiveAcademicYear(),
+    getSchoolHeaderLabel(),
+  ])
+
+  const difficultyText = blueprint.summary.byDifficulty
+    .map((entry) => `${QUESTION_DIFFICULTY_LABELS[entry.difficulty]}: ${entry.count} (${entry.percentage}%)`)
+    .join(' · ')
+  const typeText = blueprint.summary.byType
+    .map((entry) => `${QUESTION_TYPE_LABELS[entry.questionType]}: ${entry.count}`)
+    .join(' · ')
+
+  const metadataLines: string[] = [
+    `Judul Kisi-Kisi: ${blueprint.title}${blueprint.assessmentLabel ? ` (${blueprint.assessmentLabel})` : ''}`,
+    `Kelas & Mata Pelajaran: Kelas ${blueprint.className} — ${blueprint.subjectName} (${blueprint.subjectCode}) · Guru: ${blueprint.teacherName}`,
+    ...(activeAcademicYear
+      ? [
+          `Tahun Ajaran: ${activeAcademicYear.name} (${
+            activeAcademicYear.semester === 'ganjil' ? 'Semester Ganjil' : 'Semester Genap'
+          })`,
+        ]
+      : []),
+    `Ringkasan Soal: ${blueprint.summary.totalQuestions} butir · Total Bobot: ${blueprint.summary.totalScoreWeight} · ${typeText}`,
+    `Sebaran Tingkat Kesulitan: ${difficultyText}`,
+    `Dicetak pada: ${formatPrintedTimestamp()}`,
+  ]
+
+  const detailColumns: ExportTableColumn[] = [
+    { header: 'No. Soal', width: 9, align: 'center' },
+    { header: 'Tujuan Pembelajaran', width: 32 },
+    { header: 'Indikator Soal', width: 28 },
+    { header: 'Bentuk Soal', width: 14, align: 'center' },
+    { header: 'Kesulitan', width: 12, align: 'center' },
+    { header: 'Bobot', width: 8, align: 'center' },
+    { header: 'Kunci / Pedoman', width: 22 },
+  ]
+
+  const detailRows: Array<Array<string | number>> = blueprint.items.map((item) => [
+    item.questionNumber,
+    item.learningObjectiveCode
+      ? `[${item.learningObjectiveCode}] ${item.learningObjective}`
+      : item.learningObjective,
+    item.indicator || '-',
+    QUESTION_TYPE_LABELS[item.questionType],
+    QUESTION_DIFFICULTY_LABELS[item.difficulty],
+    item.scoreWeight,
+    item.answerKey,
+  ])
+
+  const summaryColumns: ExportTableColumn[] = [
+    { header: 'No', width: 6, align: 'center' },
+    { header: 'Tujuan Pembelajaran', width: 42 },
+    { header: 'Mudah', width: 10, align: 'center' },
+    { header: 'Sedang', width: 10, align: 'center' },
+    { header: 'Sulit', width: 10, align: 'center' },
+    { header: 'Jml Soal', width: 10, align: 'center' },
+    { header: 'Total Bobot', width: 12, align: 'center' },
+    { header: 'Nomor Soal', width: 20 },
+  ]
+
+  const summaryRows: Array<Array<string | number>> = blueprint.summary.byObjective.map(
+    (obj, idx) => [
+      idx + 1,
+      obj.learningObjectiveCode
+        ? `[${obj.learningObjectiveCode}] ${obj.learningObjective}`
+        : obj.learningObjective,
+      obj.easyCount,
+      obj.mediumCount,
+      obj.hardCount,
+      obj.totalQuestions,
+      obj.totalScoreWeight,
+      obj.questionNumbers.join(', '),
+    ],
+  )
+
+  const filePrefix = `kisi-kisi-${blueprint.className}-${blueprint.subjectCode}`
+
+  if (params.format === 'pdf') {
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'pt',
+      format: 'a4',
+    })
+
+    const marginX = 36
+    let cursorY = 38
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(30, 41, 59)
+    doc.text(schoolHeader, marginX, cursorY)
+    cursorY += 16
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.setTextColor(15, 23, 42)
+    doc.text('KISI-KISI PENILAIAN', marginX, cursorY)
+    cursorY += 16
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(71, 85, 105)
+    for (const line of metadataLines) {
+      doc.text(line, marginX, cursorY)
+      cursorY += 12
+    }
+    cursorY += 6
+
+    autoTable(doc, {
+      startY: cursorY,
+      margin: { left: marginX, right: marginX },
+      head: [detailColumns.map((col) => col.header)],
+      body: detailRows.map((row) => row.map((cell) => String(cell))),
+      styles: {
+        font: 'helvetica',
+        fontSize: 8.5,
+        cellPadding: 5,
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        lineWidth: 0.5,
+      },
+      headStyles: {
+        fillColor: [30, 64, 175],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: Object.fromEntries(
+        detailColumns.map((col, idx) => [idx, { halign: col.align ?? 'left' }]),
+      ),
+    })
+
+    const lastY =
+      (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ??
+      cursorY + 60
+
+    let summaryStartY = lastY + 22
+    if (summaryStartY > doc.internal.pageSize.getHeight() - 120) {
+      doc.addPage()
+      summaryStartY = 44
+    }
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(15, 23, 42)
+    doc.text('RINGKASAN SEBARAN PER TUJUAN PEMBELAJARAN & TINGKAT KESULITAN', marginX, summaryStartY)
+
+    autoTable(doc, {
+      startY: summaryStartY + 10,
+      margin: { left: marginX, right: marginX },
+      head: [summaryColumns.map((col) => col.header)],
+      body: summaryRows.map((row) => row.map((cell) => String(cell))),
+      styles: {
+        font: 'helvetica',
+        fontSize: 8.5,
+        cellPadding: 5,
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        lineWidth: 0.5,
+      },
+      headStyles: {
+        fillColor: [15, 118, 110],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: Object.fromEntries(
+        summaryColumns.map((col, idx) => [idx, { halign: col.align ?? 'left' }]),
+      ),
+    })
+
+    const arrayBuffer = doc.output('arraybuffer')
+    return {
+      ok: true,
+      data: {
+        buffer: Buffer.from(arrayBuffer),
+        contentType: 'application/pdf',
+        filename: buildSafeExportFilename(filePrefix, 'pdf'),
+      },
+    }
+  }
+
+  // Format Excel (.xlsx): 2 lembar kerja (Kisi-Kisi Soal + Ringkasan TP & Kesulitan) dengan sanitasi rumus
+  const workbook = new ExcelJS.Workbook()
+  workbook.creator = 'Kasiaar'
+  workbook.created = new Date()
+
+  const detailSheet = workbook.addWorksheet('Kisi-Kisi Soal')
+  const titleRow = detailSheet.addRow([sanitizeSpreadsheetCell(schoolHeader)])
+  titleRow.font = { bold: true, size: 12 }
+  const headingRow = detailSheet.addRow([sanitizeSpreadsheetCell('KISI-KISI PENILAIAN')])
+  headingRow.font = { bold: true, size: 14 }
+  for (const line of metadataLines) {
+    const metaRow = detailSheet.addRow([sanitizeSpreadsheetCell(line)])
+    metaRow.font = { size: 10, color: { argb: 'FF475569' } }
+  }
+  detailSheet.addRow([])
+
+  const detailHeaderRow = detailSheet.addRow(
+    detailColumns.map((col) => sanitizeSpreadsheetCell(col.header)),
+  )
+  detailHeaderRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  detailHeaderRow.eachCell((cell) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E40AF' } }
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
+  })
+
+  for (const row of detailRows) {
+    const added = detailSheet.addRow(row.map((cell) => sanitizeSpreadsheetCell(cell)))
+    added.eachCell((cell, colIdx) => {
+      const col = detailColumns[colIdx - 1]
+      cell.alignment = {
+        vertical: 'top',
+        horizontal: col?.align ?? 'left',
+        wrapText: true,
+      }
+    })
+  }
+  detailColumns.forEach((col, idx) => {
+    detailSheet.getColumn(idx + 1).width = col.width ?? 18
+  })
+
+  const summarySheet = workbook.addWorksheet('Ringkasan TP')
+  const sumHeading = summarySheet.addRow([
+    sanitizeSpreadsheetCell('RINGKASAN SEBARAN TUJUAN PEMBELAJARAN & TINGKAT KESULITAN'),
+  ])
+  sumHeading.font = { bold: true, size: 12 }
+  summarySheet.addRow([sanitizeSpreadsheetCell(`Kisi-Kisi: ${blueprint.title}`)])
+  summarySheet.addRow([])
+
+  const sumHeaderRow = summarySheet.addRow(
+    summaryColumns.map((col) => sanitizeSpreadsheetCell(col.header)),
+  )
+  sumHeaderRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  sumHeaderRow.eachCell((cell) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } }
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
+  })
+
+  for (const row of summaryRows) {
+    const added = summarySheet.addRow(row.map((cell) => sanitizeSpreadsheetCell(cell)))
+    added.eachCell((cell, colIdx) => {
+      const col = summaryColumns[colIdx - 1]
+      cell.alignment = {
+        vertical: 'top',
+        horizontal: col?.align ?? 'left',
+        wrapText: true,
+      }
+    })
+  }
+  summaryColumns.forEach((col, idx) => {
+    summarySheet.getColumn(idx + 1).width = col.width ?? 18
+  })
+
+  const rawBuffer = await workbook.xlsx.writeBuffer()
+  return {
+    ok: true,
+    data: {
+      buffer: Buffer.from(rawBuffer),
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      filename: buildSafeExportFilename(filePrefix, 'excel'),
+    },
+  }
+}
+
+// ============================================================================
+// 5. EKSPOR LAPORAN SUPERVISI DIGITAL (PDF & EXCEL) — Kepala Sekolah & Admin (baca-saja)
+// ============================================================================
+export async function exportSupervisionReport(
+  params: SupervisionExportQueryParams,
+  user: AuthUser,
+): Promise<ExportServiceResult> {
+  if (user.role !== USER_ROLES.HEADMASTER && user.role !== USER_ROLES.ADMIN) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Laporan Supervisi Digital hanya dapat diunduh oleh Kepala Sekolah dan Admin.',
+    }
+  }
+
+  await ensureDatabaseBootstrapped()
+
+  const overviewResult = await getSupervisionOverview(
+    {
+      ...params,
+      page: 1,
+      pageSize: MAX_EXPORT_ROWS,
+    },
+    user,
+    { skipPagination: true },
+  )
+  if (!overviewResult.ok) {
+    return {
+      ok: false,
+      status: overviewResult.status === 409 ? 400 : overviewResult.status,
+      code: overviewResult.code,
+      message: overviewResult.message,
+    }
+  }
+
+  const overview = overviewResult.data
+  if (!overview.activeAcademicYear) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'NO_ACTIVE_ACADEMIC_YEAR',
+      message: 'Belum ada tahun ajaran aktif sehingga laporan supervisi belum dapat diekspor.',
+    }
+  }
+
+  const schoolHeader = await getSchoolHeaderLabel()
+  const periodLabel =
+    overview.period === 'month' && overview.month
+      ? `Bulan ${formatMonthLabel(overview.month)}`
+      : 'Semester Aktif Berjalan'
+
+  const metadataLines: string[] = [
+    `Tahun Ajaran: ${overview.activeAcademicYear.name} (${
+      overview.activeAcademicYear.semester === 'ganjil' ? 'Semester Ganjil' : 'Semester Genap'
+    })`,
+    `Periode Pemantauan: ${periodLabel}`,
+    `Ringkasan Guru: ${overview.summary.totalTeachers} guru · Lengkap: ${overview.summary.completeTeacherCount} · Belum Lengkap: ${overview.summary.incompleteTeacherCount}`,
+    `Ringkasan Perangkat Ajar: Total ${overview.summary.totalDocumentsCount} (Disetujui: ${overview.summary.approvedDocumentsCount}, Menunggu Review: ${overview.summary.waitingReviewDocumentsCount}, Draft: ${overview.summary.draftDocumentsCount}, Guru Belum Ada Perangkat: ${overview.summary.teachersWithoutDocumentsCount})`,
+    `Dicetak pada: ${formatPrintedTimestamp()}`,
+  ]
+
+  const teacherColumns: ExportTableColumn[] = [
+    { header: 'No', width: 6, align: 'center' },
+    { header: 'Nama Guru', width: 24 },
+    { header: 'NIP', width: 16 },
+    { header: 'Mapel', width: 8, align: 'center' },
+    { header: 'Status Perangkat Ajar', width: 28 },
+    { header: 'Jurnal', width: 12, align: 'center' },
+    { header: 'Presensi', width: 12, align: 'center' },
+    { header: 'Nilai', width: 14, align: 'center' },
+    { header: 'Kelengkapan', width: 15, align: 'center' },
+  ]
+
+  const teacherRows: Array<Array<string | number>> = overview.teachers.items.map((row, idx) => {
+    const docDetail =
+      row.totalDocuments === 0
+        ? SUPERVISION_DOCUMENT_AGGREGATE_LABELS.belum_ada
+        : `${SUPERVISION_DOCUMENT_AGGREGATE_LABELS[row.documentStatus]} (Setuju: ${row.approvedDocuments}, Review: ${row.waitingReviewDocuments}, Draft: ${row.draftDocuments})`
+
+    return [
+      idx + 1,
+      row.teacherName,
+      row.teacherNip || '-',
+      row.assignmentCount,
+      docDetail,
+      row.hasJournal ? `Sudah (${row.journalCount})` : 'Belum',
+      row.hasAttendance ? `Sudah (${row.attendanceEntryCount})` : 'Belum',
+      row.hasGrades ? `Sudah (${row.assessmentCount} asesmen)` : 'Belum',
+      row.isComplete ? 'Lengkap' : 'Belum Lengkap',
+    ]
+  })
+
+  const docColumns: ExportTableColumn[] = [
+    { header: 'No', width: 6, align: 'center' },
+    { header: 'Nama Guru', width: 22 },
+    { header: 'Jenis', width: 14, align: 'center' },
+    { header: 'Judul Perangkat Ajar', width: 28 },
+    { header: 'Kelas / Mapel', width: 22 },
+    { header: 'Status', width: 16, align: 'center' },
+    { header: 'Catatan Review Terakhir', width: 28 },
+  ]
+
+  const docRows: Array<Array<string | number>> = overview.documents.items.map((doc, idx) => [
+    idx + 1,
+    doc.teacherName,
+    TEACHING_DOCUMENT_TYPE_LABELS[doc.type],
+    doc.title,
+    `${doc.className} · ${doc.subjectName}`,
+    TEACHING_DOCUMENT_STATUS_LABELS[doc.status],
+    doc.reviewNotes || '-',
+  ])
+
+  const filePrefix =
+    overview.period === 'month' && overview.month
+      ? `laporan-supervisi-${overview.month}`
+      : 'laporan-supervisi-semester'
+
+  if (params.format === 'pdf') {
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'pt',
+      format: 'a4',
+    })
+
+    const marginX = 36
+    let cursorY = 38
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(30, 41, 59)
+    doc.text(schoolHeader, marginX, cursorY)
+    cursorY += 16
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.setTextColor(15, 23, 42)
+    doc.text('LAPORAN SUPERVISI DIGITAL ADMINISTRASI GURU', marginX, cursorY)
+    cursorY += 16
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(71, 85, 105)
+    for (const line of metadataLines) {
+      doc.text(line, marginX, cursorY)
+      cursorY += 12
+    }
+    cursorY += 6
+
+    autoTable(doc, {
+      startY: cursorY,
+      margin: { left: marginX, right: marginX },
+      head: [teacherColumns.map((col) => col.header)],
+      body:
+        teacherRows.length > 0
+          ? teacherRows.map((row) => row.map((cell) => String(cell)))
+          : [['-', 'Belum ada data guru yang sesuai filter.', '-', '-', '-', '-', '-', '-', '-']],
+      styles: {
+        font: 'helvetica',
+        fontSize: 8.2,
+        cellPadding: 4.5,
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        lineWidth: 0.5,
+      },
+      headStyles: {
+        fillColor: [30, 64, 175],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: Object.fromEntries(
+        teacherColumns.map((col, idx) => [idx, { halign: col.align ?? 'left' }]),
+      ),
+    })
+
+    const lastY =
+      (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ??
+      cursorY + 60
+    let secondStartY = lastY + 22
+    if (secondStartY > doc.internal.pageSize.getHeight() - 120) {
+      doc.addPage()
+      secondStartY = 44
+    }
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(15, 23, 42)
+    doc.text('DAFTAR STATUS & CATATAN REVIEW PERANGKAT AJAR', marginX, secondStartY)
+
+    autoTable(doc, {
+      startY: secondStartY + 10,
+      margin: { left: marginX, right: marginX },
+      head: [docColumns.map((col) => col.header)],
+      body:
+        docRows.length > 0
+          ? docRows.map((row) => row.map((cell) => String(cell)))
+          : [['-', 'Belum ada perangkat ajar yang sesuai filter.', '-', '-', '-', '-', '-']],
+      styles: {
+        font: 'helvetica',
+        fontSize: 8.2,
+        cellPadding: 4.5,
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        lineWidth: 0.5,
+      },
+      headStyles: {
+        fillColor: [15, 118, 110],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: Object.fromEntries(
+        docColumns.map((col, idx) => [idx, { halign: col.align ?? 'left' }]),
+      ),
+    })
+
+    const arrayBuffer = doc.output('arraybuffer')
+    return {
+      ok: true,
+      data: {
+        buffer: Buffer.from(arrayBuffer),
+        contentType: 'application/pdf',
+        filename: buildSafeExportFilename(filePrefix, 'pdf'),
+      },
+    }
+  }
+
+  // Format Excel (.xlsx): 2 lembar kerja (Kelengkapan Guru + Status Perangkat Ajar) dengan sanitasi rumus
+  const workbook = new ExcelJS.Workbook()
+  workbook.creator = 'Kasiaar'
+  workbook.created = new Date()
+
+  const teacherSheet = workbook.addWorksheet('Kelengkapan Guru')
+  const titleRow = teacherSheet.addRow([sanitizeSpreadsheetCell(schoolHeader)])
+  titleRow.font = { bold: true, size: 12 }
+  const headingRow = teacherSheet.addRow([
+    sanitizeSpreadsheetCell('LAPORAN SUPERVISI DIGITAL ADMINISTRASI GURU'),
+  ])
+  headingRow.font = { bold: true, size: 14 }
+  for (const line of metadataLines) {
+    const metaRow = teacherSheet.addRow([sanitizeSpreadsheetCell(line)])
+    metaRow.font = { size: 10, color: { argb: 'FF475569' } }
+  }
+  teacherSheet.addRow([])
+
+  const teacherHeaderRow = teacherSheet.addRow(
+    teacherColumns.map((col) => sanitizeSpreadsheetCell(col.header)),
+  )
+  teacherHeaderRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  teacherHeaderRow.eachCell((cell) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E40AF' } }
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
+  })
+
+  for (const row of teacherRows) {
+    const added = teacherSheet.addRow(row.map((cell) => sanitizeSpreadsheetCell(cell)))
+    added.eachCell((cell, colIdx) => {
+      const col = teacherColumns[colIdx - 1]
+      cell.alignment = {
+        vertical: 'top',
+        horizontal: col?.align ?? 'left',
+        wrapText: true,
+      }
+    })
+  }
+  teacherColumns.forEach((col, idx) => {
+    teacherSheet.getColumn(idx + 1).width = col.width ?? 18
+  })
+
+  const docSheet = workbook.addWorksheet('Status Perangkat Ajar')
+  const docHeading = docSheet.addRow([
+    sanitizeSpreadsheetCell('DAFTAR STATUS & CATATAN REVIEW PERANGKAT AJAR'),
+  ])
+  docHeading.font = { bold: true, size: 12 }
+  docSheet.addRow([sanitizeSpreadsheetCell(`Periode: ${periodLabel}`)])
+  docSheet.addRow([])
+
+  const docHeaderRow = docSheet.addRow(
+    docColumns.map((col) => sanitizeSpreadsheetCell(col.header)),
+  )
+  docHeaderRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  docHeaderRow.eachCell((cell) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } }
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
+  })
+
+  for (const row of docRows) {
+    const added = docSheet.addRow(row.map((cell) => sanitizeSpreadsheetCell(cell)))
+    added.eachCell((cell, colIdx) => {
+      const col = docColumns[colIdx - 1]
+      cell.alignment = {
+        vertical: 'top',
+        horizontal: col?.align ?? 'left',
+        wrapText: true,
+      }
+    })
+  }
+  docColumns.forEach((col, idx) => {
+    docSheet.getColumn(idx + 1).width = col.width ?? 18
+  })
+
+  const rawBuffer = await workbook.xlsx.writeBuffer()
+  return {
+    ok: true,
+    data: {
+      buffer: Buffer.from(rawBuffer),
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      filename: buildSafeExportFilename(filePrefix, 'excel'),
+    },
+  }
 }

@@ -141,8 +141,20 @@ export interface TeachingDocumentListResponse {
   }
 }
 
-export type TeachingDocumentDetailDto = TeachingDocumentListItemDto &
-  (
+// Satu entri riwayat catatan supervisi / review Kepala Sekolah (dari tabel catatan_supervisi)
+export type TeachingDocumentReviewAction = 'disetujui' | 'dikembalikan'
+
+export interface TeachingDocumentReviewLogDto {
+  id: string
+  action: TeachingDocumentReviewAction
+  notes: string | null
+  reviewerName: string | null
+  createdAt: string
+}
+
+export type TeachingDocumentDetailDto = TeachingDocumentListItemDto & {
+  reviewHistory: TeachingDocumentReviewLogDto[]
+} & (
     | {
         type: 'cp_atp'
         content: CpAtpContent

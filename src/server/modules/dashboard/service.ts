@@ -39,6 +39,8 @@ import type {
   DashboardTodayScheduleItemDto,
   HeadmasterDashboardDataDto,
   HeadmasterMaterialProgressSummaryDto,
+  HeadmasterPendingReviewDocumentDto,
+  HeadmasterPendingReviewSummaryDto,
   HeadmasterTeacherMaterialProgressRowDto,
   MaterialProgressItemDto,
   MaterialProgressStatus,
@@ -728,6 +730,7 @@ async function buildHeadmasterDashboard(params: {
     classAttendanceRows,
     semesterJournalByAssignmentRows,
     approvedProsemByAssignment,
+    teachingDocumentRows,
   ] =
     assignmentIds.length > 0
       ? await Promise.all([
@@ -818,8 +821,32 @@ async function buildHeadmasterDashboard(params: {
             .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
             .groupBy(teachingJournals.subjectAssignmentId),
           getApprovedProsemTargetsByAssignment(assignmentIds),
+          // Ringkasan perangkat ajar & antrean review Kepala Sekolah (Tahap E)
+          db
+            .select({
+              id: teachingDocuments.id,
+              title: teachingDocuments.title,
+              type: teachingDocuments.type,
+              status: teachingDocuments.status,
+              submittedAt: teachingDocuments.submittedAt,
+              updatedAt: teachingDocuments.updatedAt,
+              teacherName: users.name,
+              className: classes.name,
+              subjectCode: subjects.code,
+              subjectName: subjects.name,
+            })
+            .from(teachingDocuments)
+            .innerJoin(
+              subjectAssignments,
+              eq(teachingDocuments.subjectAssignmentId, subjectAssignments.id),
+            )
+            .innerJoin(users, eq(subjectAssignments.teacherId, users.id))
+            .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
+            .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+            .where(inArray(teachingDocuments.subjectAssignmentId, assignmentIds))
+            .orderBy(desc(teachingDocuments.submittedAt), desc(teachingDocuments.updatedAt)),
         ])
-      : [[], [], [], [], [], [], new Map<string, ApprovedProsemTargetInfo>()]
+      : [[], [], [], [], [], [], new Map<string, ApprovedProsemTargetInfo>(), []]
 
   const assignmentCountMap = new Map<string, number>()
   for (const row of assignmentRows) {
@@ -1052,6 +1079,41 @@ async function buildHeadmasterDashboard(params: {
     )
   }
 
+  // Ringkasan dokumen perangkat ajar menunggu review untuk Dasbor Kepala Sekolah
+  let waitingReviewCount = 0
+  let draftCount = 0
+  let approvedCount = 0
+  const recentPendingDocuments: HeadmasterPendingReviewDocumentDto[] = []
+
+  for (const doc of teachingDocumentRows) {
+    if (doc.status === 'menunggu_review') {
+      waitingReviewCount += 1
+      if (recentPendingDocuments.length < 5) {
+        recentPendingDocuments.push({
+          id: doc.id,
+          title: doc.title,
+          type: doc.type,
+          teacherName: doc.teacherName,
+          className: doc.className,
+          subjectCode: doc.subjectCode,
+          subjectName: doc.subjectName,
+          submittedAt: doc.submittedAt ? doc.submittedAt.toISOString() : null,
+        })
+      }
+    } else if (doc.status === 'draft') {
+      draftCount += 1
+    } else if (doc.status === 'disetujui') {
+      approvedCount += 1
+    }
+  }
+
+  const pendingReviewSummary: HeadmasterPendingReviewSummaryDto = {
+    waitingReviewCount,
+    draftCount,
+    approvedCount,
+    recentPendingDocuments,
+  }
+
   return {
     totalTeachers: allTeacherRows.length,
     completeTeacherCount,
@@ -1064,6 +1126,7 @@ async function buildHeadmasterDashboard(params: {
     averageAttendancePercentage,
     materialProgressSummary,
     teacherMaterialProgress: filteredTeacherProgress,
+    pendingReviewSummary,
   }
 }
 

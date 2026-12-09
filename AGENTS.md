@@ -15,7 +15,7 @@ Jika dokumen bertentangan, ikuti `PRD.md`.
 
 ## 2. Aturan Utama
 
-1. **Kerjakan Fitur MVP, fitur Tahap 2 aktif, dan fitur Tahap 3 yang sudah diaktifkan** (`PRD.md` bagian 4.1, 4.2, dan 4.2.1, dikerjakan bertahap sesuai arahan Project Owner). Jangan membuat fitur atau tabel untuk tahap berikutnya sebelum diinstruksikan (bank soal, analisis butir soal, dan supervisi lanjutan).
+1. **Kerjakan Fitur MVP, fitur Tahap 2 aktif, dan fitur Tahap 3 (Tahap A–E) yang sudah disetujui** (`PRD.md` bagian 4.1, 4.2, dan 4.2.1). Jangan menambah fitur baru di luar daftar tersebut tanpa persetujuan Project Owner.
 2. **Jangan mengarang data atau keputusan.** Bagian bertanda `[...]` belum diputuskan. Berhenti dan tanyakan ke Project Owner. Jangan menebak angka, bobot, aturan nilai, atau nama.
 3. **Tanpa layanan berbayar.** Pakai hanya layanan dengan paket gratis yang tercantum di `PRD.md` bagian 7. Minta persetujuan sebelum menambah layanan atau paket baru.
 4. **Jangan menambah teknologi di luar tech-stack** tanpa persetujuan. Jika perlu pustaka tambahan (misalnya untuk ekspor PDF/Excel), pilih yang gratis dan jelaskan alasannya.
@@ -32,8 +32,8 @@ TanStack Start + TanStack Redact, TanStack Router (SSR) + Router SSR Query, Reac
 
 ### Hak akses
 - Pembatasan akses **wajib di server (API)**. Menyembunyikan menu di layar tidak cukup.
-- Guru hanya mengakses data kelas dan mata pelajaran yang ia ampu, mengatur target pertemuannya sendiri, menyusun & mengajukan review perangkat ajar (CP/ATP, Modul Ajar, Prota & Prosem) untuk penugasannya sendiri, membuat/mengelola catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu, serta mengelola materi ajar miliknya di Bank Materi. Wali Kelas hanya membaca data lintas mapel dan seluruh catatan sikap & konseling di kelas perwaliannya. Siswa hanya membaca nilai dan presensi dirinya sendiri, kalender akademik, dan bank materi ajar (tidak bisa melihat catatan sikap & konseling maupun perangkat ajar).
-- Kepala Sekolah dan Admin adalah **dua peran terpisah** (dan tidak ada peran akun Pengawas terpisah). Kepala Sekolah membaca semua data termasuk catatan sikap & konseling, kalender akademik, bank materi ajar, memantau kelengkapan dan progres ketercapaian materi, serta menjadi satu-satunya peninjau (*reviewer*) yang menyetujui atau mengembalikan perangkat ajar guru ke draft. Admin mengelola data dasar, jadwal mengajar, kalender akademik (`/pengaturan/kalender-akademik`), dan akun pengguna. Admin juga boleh melihat jurnal, presensi, nilai, dan kalender akademik, namun **tidak** memiliki akses ke catatan sikap & konseling, bank materi ajar, maupun halaman perangkat ajar.
+- Guru hanya mengakses data kelas dan mata pelajaran yang ia ampu, mengatur target pertemuannya sendiri, menyusun & mengajukan review perangkat ajar (CP/ATP, Modul Ajar, Prota & Prosem) untuk penugasannya sendiri, mengelola butir soal dan kisi-kisi miliknya sendiri di Bank Soal (`/bank-soal`), menganalisis butir soal & melihat daftar remedial/pengayaan untuk asesmen miliknya di `/analisis-soal`, membuat/mengelola catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu, serta mengelola materi ajar miliknya di Bank Materi. Wali Kelas hanya membaca data lintas mapel dan seluruh catatan sikap & konseling di kelas perwaliannya. Siswa hanya membaca nilai dan presensi dirinya sendiri, kalender akademik, dan bank materi ajar (tidak bisa melihat catatan sikap & konseling, perangkat ajar, bank soal & kisi-kisi, maupun analisis butir soal).
+- Kepala Sekolah dan Admin adalah **dua peran terpisah** (dan tidak ada peran akun Pengawas terpisah). Kepala Sekolah membaca semua data termasuk catatan sikap & konseling, kalender akademik, bank materi ajar, bank soal & kisi-kisi, analisis butir soal & daftar remedial/pengayaan, memantau kelengkapan dan progres ketercapaian materi, serta menjadi satu-satunya peninjau (*reviewer*) pada `/perangkat-ajar` dan `/supervisi` yang menyetujui atau mengembalikan perangkat ajar guru ke draft (tercatat di `catatan_supervisi`). Admin mengelola data dasar, jadwal mengajar, kalender akademik (`/pengaturan/kalender-akademik`), pengaturan unggah file (`/pengaturan/unggah-file`), dan akun pengguna. Admin juga boleh melihat jurnal, presensi, nilai, analisis butir soal & daftar remedial/pengayaan, kalender akademik, serta **membaca dan mengekspor** ringkasan supervisi di `/supervisi` (tidak bisa menyetujui/mengembalikan perangkat ajar), namun **tidak** memiliki akses ke catatan sikap & konseling, bank materi ajar, rincian perangkat ajar, maupun bank soal & kisi-kisi.
 - Daftar peran akun: admin, kepala_sekolah, guru, siswa.
 - Wali Kelas bukan peran akun. Statusnya ditentukan dari kolom wali kelas di tabel `kelas`.
 
@@ -83,7 +83,7 @@ Ikuti `ARCHITECTURE.md` bagian 9. Proyek sudah ada, jadi sesuaikan dengan strukt
 
 ### Routes aplikasi & pengaturan
 - **Routes utama (terautentikasi):**
-  - `/dasbor` (semua peran; memuat progres ketercapaian materi otomatis dari Prosem disetujui dengan cadangan target manual lewat modal **Atur Target** untuk Guru serta pemantauan progres untuk Kepala Sekolah)
+  - `/dasbor` (semua peran; memuat progres ketercapaian materi otomatis dari Prosem disetujui dengan cadangan target manual lewat modal **Atur Target** untuk Guru serta pemantauan progres & ringkasan dokumen menunggu review untuk Kepala Sekolah)
   - `/jadwal-mengajar` (Admin kelola, Guru & Kepala Sekolah baca; terhubung penanda libur kalender)
   - `/jurnal-mengajar` & `/jurnal-mengajar/catat` (Guru kelola milik sendiri; Admin & Kepala Sekolah baca; peringatan hari libur non-pemblokir; tautan opsional ke Modul Ajar)
   - `/presensi` (Guru, Wali Kelas, Admin, Kepala Sekolah, dan Siswa sesuai cakupan)
@@ -92,7 +92,10 @@ Ikuti `ARCHITECTURE.md` bagian 9. Proyek sudah ada, jadi sesuaikan dengan strukt
   - `/catatan-sikap` (Guru & Wali Kelas sesuai cakupan; Kepala Sekolah baca; Admin & Siswa ditolak 403)
   - `/kalender-akademik` (semua peran baca-saja)
   - `/bank-materi` (Guru kelola milik sendiri; Kepala Sekolah & Siswa baca-saja; Admin ditolak 403)
-  - `/perangkat-ajar` & `/perangkat-ajar/form` (Guru kelola CP/ATP, Modul Ajar, Prota & Prosem milik penugasannya dengan bantuan hari efektif kalender & saran jadwal di server; Kepala Sekolah baca & review; Admin & Siswa ditolak 403)
+  - `/perangkat-ajar` & `/perangkat-ajar/form` (Guru kelola CP/ATP, Modul Ajar, Prota & Prosem milik penugasannya dengan bantuan hari efektif kalender & saran jadwal di server serta membaca riwayat catatan supervisi; Kepala Sekolah baca & review; Admin & Siswa ditolak 403)
+  - `/bank-soal` (Guru kelola butir soal PG/Uraian & kisi-kisi milik penugasannya sendiri serta ekspor PDF/Excel; Kepala Sekolah baca & ekspor; Admin & Siswa ditolak 403)
+  - `/analisis-soal` (Guru kelola daftar butir & skor per butir asesmen miliknya dengan perhitungan Indeks P & D Arikunto di server, plus daftar remedial & pengayaan; Kepala Sekolah & Admin baca-saja; Siswa ditolak 403)
+  - `/supervisi` (Kepala Sekolah pantau kelengkapan per guru, tinjau/setujui/kembalikan perangkat ajar dengan catatan riwayat `catatan_supervisi`, dan ekspor PDF/Excel; Admin baca-saja & ekspor; Guru & Siswa ditolak 403)
   - `/data-dasar/kelas`, `/data-dasar/siswa`, `/data-dasar/mata-pelajaran`, `/data-dasar/penugasan-mengajar` (Admin kelola, Kepala Sekolah baca, Guru & Siswa ditolak 403)
 - **Routes pengaturan:**
   - `/pengaturan` (menu, sesuai peran) dan `/pengaturan/akun` (semua peran).
@@ -157,18 +160,18 @@ Berhenti dan tanyakan jika menemukan tanda `[...]` yang menghalangi langkah beri
 
 ## 8. Checklist Sebelum Melaporkan Selesai
 
-- [x] Hanya fitur MVP, Tahap 2 aktif, dan Tahap 3 tahap aktif yang disetujui Project Owner yang dibuat (tanpa fitur tahap berikutnya).
-- [x] Hak akses diperiksa di server untuk setiap peran (termasuk isolasi catatan konseling, kepemilikan materi ajar, dan target pertemuan).
+- [x] Hanya fitur MVP, Tahap 2 aktif, dan Tahap 3 (Tahap A–E) yang disetujui Project Owner yang dibuat (tanpa penambahan fitur di luar daftar).
+- [x] Hak akses diperiksa di server untuk setiap peran (termasuk isolasi catatan konseling, kepemilikan materi ajar, perangkat ajar, bank soal & kisi-kisi, analisis butir soal, target pertemuan, serta persetujuan supervisi khusus Kepala Sekolah).
 - [x] Kata sandi hasil generate memenuhi semua syarat dan hanya tampil satu kali.
 - [x] Pengguna dengan status wajib ganti kata sandi tidak bisa membuka halaman lain.
-- [x] Semua data masuk divalidasi dengan Zod di server (termasuk validasi magic-byte & ukuran 4 MB untuk file materi).
+- [x] Semua data masuk divalidasi dengan Zod di server (termasuk validasi magic-byte & ukuran 1–4 MB sesuai pengaturan unggah Admin untuk file materi dan lampiran perangkat ajar).
 - [x] Komponen reusable dipakai, tidak ada duplikat.
 - [x] Halaman dengan filter memakai `validateSearch`.
 - [x] Setelah Simpan kembali ke halaman sebelumnya.
 - [x] Tidak ada panggilan API langsung dari komponen: semua lewat query dan mutation di `queries/` milik fitur.
-- [x] Tampilan nyaman di HP, tema terang dan gelap berfungsi.
+- [x] Tampilan nyaman di HP dan desktop, tema terang dan gelap berfungsi (100% memakai warna tema DaisyUI tanpa warna ditulis langsung).
 - [x] Tidak ada layanan berbayar, tidak ada rahasia tertulis di proyek.
-- [x] Tidak ada data karangan; keputusan fitur Tahap A–D telah dikonfirmasi Project Owner sebelum dikerjakan.
+- [x] Tidak ada data karangan; keputusan seluruh fitur Tahap A–E telah dikonfirmasi Project Owner sebelum dikerjakan.
 
 ## 9. Cara Melaporkan ke Project Owner
 

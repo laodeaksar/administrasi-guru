@@ -25,6 +25,7 @@ export interface SchoolSettingsDto {
   minScore: number | null
   maxScore: number | null
   passingGrade: number | null
+  enrichmentThreshold: number | null
   remedialRule: RemedialRule | null
   remedialMaxScore: number | null
   sickCountsAsPresent: boolean | null

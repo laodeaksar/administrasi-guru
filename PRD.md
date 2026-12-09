@@ -15,7 +15,7 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 ## 2. Target Pengguna
 
 ### Guru
-- Mengelola kelas dan mata pelajaran yang diampu sendiri: jurnal, absensi, nilai, serta perangkat ajar (CP/ATP, Modul Ajar, Prota, dan Prosem).
+- Mengelola kelas dan mata pelajaran yang diampu sendiri: jurnal, absensi, nilai, perangkat ajar (CP/ATP, Modul Ajar, Prota, dan Prosem), serta bank soal (Pilihan Ganda & Uraian) dan kisi-kisi penilaian.
 - Mencatat catatan sikap (positif, pelanggaran) dan konseling untuk siswa di kelas yang diampu, serta melihat catatan yang dibuatnya sendiri (semua guru boleh membuat catatan konseling, tanpa peran khusus Guru BK).
 
 ### Wali Kelas
@@ -33,7 +33,7 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 
 ### Siswa
 - Hanya **melihat** nilai dan absensi miliknya sendiri.
-- Siswa **tidak** memiliki akses ke catatan sikap maupun catatan konseling.
+- Siswa **tidak** memiliki akses ke catatan sikap, catatan konseling, perangkat ajar, maupun bank soal dan kisi-kisi.
 - Akun dibuat oleh Admin, bukan mendaftar sendiri (lihat bagian 5).
 - Login memakai **NISN** dan kata sandi dari Admin.
 
@@ -91,18 +91,17 @@ Empat fitur berikut telah dipindahkan ke daftar **fitur aktif** (dikerjakan bert
 3. **Bank materi ajar** (Tahap C — aktif): guru menyimpan presentasi, modul PDF, tautan video, dan LKPD di `/bank-materi` memakai tautan online (selalu aktif) maupun unggah file (maksimal 4 MB; format PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) melalui Supabase Storage atau Cloudflare R2 yang dipilih lewat pengaturan lingkungan (`process.env`). Guru hanya dapat mengubah/menghapus materi miliknya; Kepala Sekolah dan Siswa hanya membaca; Admin tidak memiliki akses.
 4. **Dashboard progres ketercapaian materi** (Tahap D — aktif, terhubung Prosem Tahap 3B): target pertemuan otomatis mengambil jumlah rencana pertemuan dari **Prosem yang sudah disetujui Kepala Sekolah**, dengan **target manual** (melalui modal **Atur Target** di `/dasbor`) sebagai cadangan bila belum ada Prosem disetujui atau jika Prosem dikembalikan ke draft. Progres dihitung di server dari jumlah jurnal mengajar dibagi target pertemuan aktif (maksimal 100%, kosong secara bawaan tanpa pembagian nol). Dasbor Guru menampilkan grafik ketercapaian per kelas dan mata pelajaran dengan TanStack Charts; Dasbor Kepala Sekolah menampilkan progres seluruh guru (hanya membaca) dengan penanda **Tertinggal** bagi progres di bawah 50% dari target.
 
-### 4.2.1 Fitur Aktif — Tahap 3 (Bagian 2, dikerjakan bertahap)
+### 4.2.1 Fitur Aktif — Tahap 3 (Bagian 2, seluruh Tahap A–E aktif)
 
-Empat fitur berikut telah dipindahkan ke daftar **fitur aktif** atas persetujuan Project Owner dan dikerjakan bertahap satu per satu:
+Lima fitur berikut telah dipindahkan dari daftar fitur masa depan ke daftar **fitur aktif** atas persetujuan Project Owner dan seluruhnya telah selesai dibangun serta diverifikasi:
 
 1. **Penyusunan perangkat ajar — CP/ATP dan Modul Ajar** *(Tahap A — aktif)*: form digital di `/perangkat-ajar` memakai komponen **Standar Kurikulum Merdeka (Kemendikbudristek)** (CP/ATP: fase, elemen, rumusan CP, daftar TP berurutan & JP, catatan; Modul Ajar: informasi umum, komponen inti, lampiran teks & lampiran file opsional sesuai pengaturan unggah Admin). Alur status: `draft` → `menunggu_review` → `disetujui`. Hanya **Kepala Sekolah** yang melakukan review (menyetujui atau mengembalikan ke draft; tanpa akun Pengawas terpisah). Dokumen berstatus `disetujui` terkunci sampai dikembalikan ke draft oleh Kepala Sekolah. Modul Ajar dapat ditautkan secara opsional ke form Jurnal Mengajar (`/jurnal-mengajar/catat`).
 2. **Program Tahunan (Prota) dan Program Semester (Prosem)** *(Tahap B — aktif)*: bagian dari `/perangkat-ajar` (memakai tabel `perangkat_ajar` tanpa tabel baru) dengan format **Standar Kurikulum Merdeka (Kemendikbudristek)**. Server menghitung otomatis **hari efektif**, **pekan efektif**, dan kalender pekan per bulan (menandai pekan libur penuh) langsung dari **Kalender Akademik** sehingga perubahan hari libur otomatis memperbarui angka hari efektif. Alokasi JP dan jumlah pertemuan per minggu mengambil saran otomatis dari **Jadwal Mengajar** yang sudah ada dan tetap boleh disesuaikan guru. Alur status dan review Kepala Sekolah sama dengan Tahap A (`draft` → `menunggu_review` → `disetujui`). Prosem yang sudah disetujui otomatis menjadi target pertemuan utama pada Dashboard Progres Ketercapaian Materi (dengan target manual guru sebagai cadangan).
-3. **Bank soal dan kisi-kisi** *(Tahap C — menunggu giliran)*: penyimpanan butir soal dan kisi-kisi penilaian.
-4. **Analisis butir soal serta daftar siswa remedial atau pengayaan** *(Tahap D — menunggu giliran)*: tingkat kesukaran, daya pembeda, dan rekomendasi remedial/pengayaan.
-5. **Supervisi digital yang lebih lengkap untuk Kepala Sekolah** *(Tahap E — menunggu giliran)*: memakai peran Kepala Sekolah yang sudah ada (tanpa peran akun Pengawas terpisah).
-- `[Fitur lain yang Anda inginkan]`
+3. **Bank soal dan kisi-kisi** *(Tahap C — aktif)*: halaman `/bank-soal` bagi Guru untuk menyimpan butir soal (**Pilihan Ganda** dan **Uraian**) dengan 3 tingkat kesulitan (**Mudah**, **Sedang**, **Sulit**), kunci/pedoman jawaban, dan tautan Tujuan Pembelajaran (pilih cepat dari dokumen CP/ATP guru atau ketik manual), lalu menyusun **Kisi-Kisi** dari butir soal pilihan lengkap dengan ringkasan otomatis per Tujuan Pembelajaran & tingkat kesulitan serta ekspor PDF/Excel (`/api/ekspor/kisi-kisi`). Guru hanya mengelola butir soal dan kisi-kisi miliknya sendiri; Kepala Sekolah hanya membaca dan mengekspor; Admin dan Siswa ditolak (`403`) di server.
+4. **Analisis butir soal serta daftar siswa remedial atau pengayaan** *(Tahap D — aktif)*: halaman `/analisis-soal` bagi Guru untuk mengatur daftar butir soal pada suatu asesmen (impor otomatis dari Kisi-Kisi Bank Soal atau buat manual) dan memasukkan skor per butir tiap siswa, lalu server menghitung **Tingkat Kesukaran (Indeks P)** dan **Daya Pembeda (Indeks D)** menggunakan **Standar Arikunto** (3 kategori kesukaran: Sukar, Sedang, Mudah; 5 kategori daya pembeda: Sangat Jelek, Jelek, Cukup, Baik, Sangat Baik) tanpa mengubah cara hitung nilai akhir. Menampilkan daftar **Remedial** (mengikuti Batas Ketuntasan, disertai tombol menuju input nilai remedial `/nilai/$assessmentId`) dan daftar **Pengayaan** (mengikuti **Ambang Nilai Pengayaan** yang diatur Admin di `/pengaturan/penilaian`, kosong secara bawaan). Guru hanya mengelola asesmen miliknya; Kepala Sekolah dan Admin hanya membaca; Siswa ditolak (`403`) di server.
+5. **Supervisi digital untuk Kepala Sekolah** *(Tahap E — aktif)*: memakai peran **Kepala Sekolah** yang sudah ada (tanpa peran akun Pengawas terpisah). Halaman `/supervisi` menampilkan kelengkapan administrasi per guru (status perangkat ajar: belum ada, draft, menunggu review, disetujui; ditambah jurnal, presensi, dan nilai pada periode semester/bulan terpilih) tanpa nilai atau skor penilaian kinerja guru, antrean review perangkat ajar (menyetujui atau mengembalikan ke draft beserta catatan revisi yang tercatat di riwayat tabel `catatan_supervisi` dan tampil di layar Guru), serta ekspor laporan supervisi ke PDF dan Excel (`/api/ekspor/supervisi`). Dasbor Kepala Sekolah menampilkan ringkasan dokumen menunggu review beserta tautan langsung ke antrean. Hanya Kepala Sekolah yang berwenang menyetujui/mengembalikan; Admin hanya membaca dan mengekspor; Guru dan Siswa ditolak (`403`) di server.
 
-> **Instruksi untuk AI Builder:** Kerjakan Fitur MVP, fitur Tahap 2 aktif, dan fitur Tahap 3 secara bertahap sesuai tahap yang sedang diinstruksikan Project Owner. Jangan membuat fitur di tahap berikutnya sebelum diminta.
+> **Instruksi untuk AI Builder:** Seluruh fitur MVP, Tahap 2, dan Tahap 3 (Tahap A–E) sudah aktif dan selesai diverifikasi. Jangan menambah fitur baru di luar daftar di atas tanpa persetujuan Project Owner.
 
 ### 4.3 Pengaturan (Routes)
 
@@ -114,7 +113,7 @@ Nilai yang bisa berbeda antar sekolah dibuat sebagai **pengaturan di dalam aplik
 | `/pengaturan/akun` | Semua peran | Profil (nama, email atau NISN, peran; hanya dibaca), tombol menuju `/ganti-kata-sandi`, dan Theme toggle |
 | `/pengaturan/sekolah` | Admin | Nama sekolah dan jenjang pendidikan |
 | `/pengaturan/tahun-ajaran` | Admin | Tambah, ubah, hapus tahun ajaran dan semester, serta tandai satu yang **aktif** (hanya boleh satu) |
-| `/pengaturan/penilaian` | Admin | Rentang nilai (terendah dan tertinggi), batas ketuntasan, dan aturan nilai remedial (menggantikan nilai awal, atau dibatasi nilai maksimal) |
+| `/pengaturan/penilaian` | Admin | Rentang nilai (terendah dan tertinggi), batas ketuntasan, **ambang nilai pengayaan** (opsional, kosong bawaan), dan aturan nilai remedial (menggantikan nilai awal, atau dibatasi nilai maksimal) |
 | `/pengaturan/presensi` | Admin | Apakah status Sakit dihitung hadir, dan apakah status Izin dihitung hadir |
 | `/pengaturan/pengguna` | Admin | Daftar akun, membuat akun (Guru, Siswa, Kepala Sekolah, Admin), generate dan generate ulang kata sandi |
 | `/pengaturan/kalender-akademik` | Admin | Tambah, ubah, dan hapus hari libur nasional, libur sekolah, serta kegiatan non-belajar per tahun ajaran aktif/terpilih |
@@ -146,6 +145,9 @@ Nilai yang bisa berbeda antar sekolah dibuat sebagai **pengaturan di dalam aplik
 - **Bank materi ajar:** Guru dapat menyimpan materi melalui tautan online (selalu aktif) atau unggah file (maksimal 4 MB; format PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) di `/bank-materi` dengan pemeriksaan jenis dan ukuran file di server. Guru hanya mengubah dan menghapus materi miliknya sendiri; Kepala Sekolah dan Siswa hanya membaca; Admin tidak memiliki akses.
 - **Progres ketercapaian materi:** Server otomatis mengambil target jumlah pertemuan per semester dari **Prosem yang sudah disetujui Kepala Sekolah**, dan memakai **target manual** guru (dari modal **Atur Target** di `/dasbor`) sebagai cadangan bila belum ada Prosem disetujui. Progres dihitung dari jumlah jurnal dibagi target pertemuan aktif (maksimal 100%, aman tanpa pembagian nol saat target belum diisi). Kepala Sekolah memantau progres semua guru (hanya membaca) dengan penanda **Tertinggal** untuk progres di bawah 50%.
 - **Perangkat ajar (CP/ATP, Modul Ajar, Prota, dan Prosem):** Guru menyusun perangkat ajar untuk penugasan mengajarnya sendiri di `/perangkat-ajar` memakai komponen Standar Kurikulum Merdeka dan lampiran file opsional (mengikuti pengaturan unggah Admin). Khusus Prota dan Prosem, server menyediakan acuan **hari efektif** dan **pekan efektif** otomatis dari Kalender Akademik serta saran JP/pertemuan mingguan dari Jadwal Mengajar (boleh disesuaikan guru). Guru menyimpan sebagai `draft`, lalu mengirim ke `menunggu_review`. Hanya **Kepala Sekolah** yang dapat menyetujui (`disetujui`) atau mengembalikan ke `draft` beserta catatan review. Dokumen `disetujui` terkunci dari perubahan maupun penghapusan sampai dikembalikan ke `draft`. Form Jurnal Mengajar (`/jurnal-mengajar/catat`) mendukung pemilihan Modul Ajar secara opsional tanpa memengaruhi jurnal lama.
+- **Bank soal dan kisi-kisi:** Guru mengelola koleksi butir soal (**Pilihan Ganda** dan **Uraian**) dengan 3 tingkat kesulitan (**Mudah**, **Sedang**, **Sulit**) di `/bank-soal` untuk penugasan mengajarnya sendiri. Tujuan Pembelajaran dapat dipilih langsung dari dokumen CP/ATP milik guru (tautan opsional `perangkat_ajar_id`) atau diketik manual. Guru menyusun dokumen **Kisi-Kisi** dari butir soal penugasan yang sama dengan ringkasan sebaran per Tujuan Pembelajaran & tingkat kesulitan yang dihitung otomatis di server, serta dapat diekspor ke PDF dan Excel. Kepala Sekolah hanya membaca dan mengekspor; Admin dan Siswa ditolak di server.
+- **Analisis butir soal, remedial, dan pengayaan:** Di `/analisis-soal`, Guru memilih asesmen miliknya, mengatur daftar butir soal (impor dari Kisi-Kisi atau manual), dan mengisi skor per butir tiap siswa tanpa mengubah rumus nilai akhir di menu Nilai. Server menghitung **Tingkat Kesukaran (P)** (*rata-rata skor ÷ skor maksimal*) dan **Daya Pembeda (D)** (*rata-rata proporsi 50% kelompok atas − 50% kelompok bawah*) sesuai kategori **Standar Arikunto** dengan perlindungan penuh terhadap pembagian nol. Daftar **Remedial** mengikuti Batas Ketuntasan (dengan tombol menuju `/nilai/$assessmentId`), dan daftar **Pengayaan** mengikuti **Ambang Nilai Pengayaan** dari `/pengaturan/penilaian`. Kepala Sekolah dan Admin hanya membaca; Siswa ditolak di server.
+- **Supervisi digital Kepala Sekolah:** Di `/supervisi`, Kepala Sekolah memantau kelengkapan per guru (perangkat ajar, jurnal, presensi, dan nilai pada semester aktif atau bulan terpilih tanpa skor kinerja guru), meninjau perangkat ajar yang menunggu review lalu menyetujui atau mengembalikannya ke draft dengan catatan revisi yang tersimpan pada riwayat tabel `catatan_supervisi` (terbaca oleh Guru di `/perangkat-ajar`), serta mengekspor laporan supervisi ke PDF dan Excel. Admin hanya membaca dan mengekspor (persetujuan/pengembalian ditolak `403` di server); Guru dan Siswa ditolak (`403`) mengakses `/supervisi`. Dasbor Kepala Sekolah menampilkan ringkasan perangkat ajar menunggu review dengan tautan langsung ke antrean.
 - **Konfirmasi hapus:** Sebelum menghapus data apa pun, tampilkan pesan konfirmasi.
 - **Tampilan:** Harus nyaman dipakai di layar HP.
 - **Setelah Simpan:** Saat data berhasil disimpan, tampilkan toast berhasil lalu kembalikan pengguna ke **halaman sebelumnya**, lengkap dengan pencarian, filter, dan nomor halaman yang tadi dipakai. Jika gagal, tetap di form, tampilkan toast gagal, dan jangan hapus isian pengguna. Pengecualian: setelah ganti kata sandi wajib saat login pertama, pengguna masuk ke Dashboard.
@@ -174,19 +176,28 @@ Database menyimpan semua data aplikasi dalam tabel-tabel yang saling terhubung (
 | kalender_akademik | Tanggal/rentang tanggal, jenis (libur nasional, libur sekolah, kegiatan non-belajar), dan keterangan per tahun ajaran | Tahap 2 (Aktif) |
 | materi_ajar | Bank materi ajar guru (pemilik guru, mata pelajaran, judul, jenis, sumber tautan atau file, keterangan) | Tahap 2 (Aktif) |
 | perangkat_ajar | Perangkat ajar per penugasan mengajar: jenis (CP/ATP, Modul Ajar, Prota, Prosem, LKPD), judul, isi terstruktur fleksibel (JSONB), lampiran file opsional, status review (`draft`, `menunggu_review`, `disetujui`), serta catatan & jejak review Kepala Sekolah | Tahap 3 (Aktif — Tahap A & B) |
+| butir_soal | Koleksi butir soal per penugasan mengajar: tautan opsional ke CP/ATP (`perangkat_ajar_id`), kode & rumusan Tujuan Pembelajaran, jenis (`pilihan_ganda`, `uraian`), tingkat kesulitan (`mudah`, `sedang`, `sulit`), isi soal, opsi pilihan ganda (JSONB), kunci/pedoman jawaban, dan pedoman penskoran | Tahap 3 (Aktif — Tahap C) |
+| kisi_kisi | Dokumen kisi-kisi penilaian per penugasan mengajar: judul, label asesmen opsional, dan catatan | Tahap 3 (Aktif — Tahap C) |
+| butir_kisi_kisi | Relasi butir soal di dalam satu kisi-kisi: nomor urut soal, indikator soal opsional, dan bobot skor | Tahap 3 (Aktif — Tahap C) |
+| butir_analisis_asesmen | Daftar nomor butir soal, label/indikator, skor maksimal, dan tautan opsional ke `butir_soal` pada satu asesmen | Tahap 3 (Aktif — Tahap D) |
+| hasil_butir_siswa | Skor yang diperoleh setiap siswa pada setiap butir soal di `butir_analisis_asesmen` untuk menghitung Indeks P dan Indeks D | Tahap 3 (Aktif — Tahap D) |
+| catatan_supervisi | Riwayat persetujuan dan pengembalian perangkat ajar (`perangkat_ajar_id`, peninjau Kepala Sekolah, aksi `disetujui`/`dikembalikan`, catatan revisi, dan waktu; tanpa skor kinerja guru) | Tahap 3 (Aktif — Tahap E) |
 
 ### Hubungan Antar Tabel
 
-- **pengampu_mapel adalah pusat relasi.** Jadwal, jurnal, perangkat ajar, dan kategori penilaian semuanya merujuk ke satu penugasan mengajar (guru + kelas + mata pelajaran + tahun ajaran), sehingga data tidak diulang di setiap catatan harian.
+- **pengampu_mapel adalah pusat relasi.** Jadwal, jurnal, perangkat ajar, bank soal, kisi-kisi, dan kategori penilaian semuanya merujuk ke satu penugasan mengajar (guru + kelas + mata pelajaran + tahun ajaran), sehingga data tidak diulang di setiap catatan harian.
 - **Siswa dan kelas dipisah lewat anggota_kelas.** Saat kenaikan kelas, data siswa tidak tertimpa dan arsip nilai serta absensi tahun lalu tetap utuh.
 - **Presensi menempel pada jurnal.** Setiap pertemuan punya satu jurnal, dan presensi tiap siswa disimpan di bawah jurnal itu.
 - **Nilai mengikuti rantai:** penugasan mengajar → kategori penilaian → asesmen → nilai siswa.
 - **Kolom `perangkat_ajar_id` di jurnal mengajar bersifat opsional** dan terhubung ke `perangkat_ajar` (`ON DELETE SET NULL`), sehingga jurnal lama tanpa perangkat ajar tetap utuh dan berjalan normal.
+- **Kolom `perangkat_ajar_id` di `butir_soal` juga bersifat opsional** (`ON DELETE SET NULL`), sehingga guru dapat memilih TP dari dokumen CP/ATP atau mengetik manual, dan butir soal tetap aman meskipun dokumen CP/ATP dihapus.
+- **Analisis butir menempel pada `asesmen`** melalui `butir_analisis_asesmen` → `hasil_butir_siswa`, terpisah dari tabel `nilai_siswa` sehingga tidak mengubah cara hitung nilai akhir yang sudah berjalan.
+- **Riwayat supervisi menempel pada `perangkat_ajar`** melalui `catatan_supervisi` (`ON DELETE CASCADE`), sehingga seluruh jejak persetujuan dan pengembalian tidak tertimpa saat guru merevisi dokumen.
 
 ### Catatan untuk AI Builder
 
 - Gunakan database **PostgreSQL** (tersedia gratis di Supabase, lihat bagian 7).
-- Buat tabel **MVP**, tabel **Tahap 2 (Aktif)** (`catatan_sikap`, `kalender_akademik`, `materi_ajar`), serta tabel **Tahap 3 (Aktif — Tahap A & B)** (`perangkat_ajar`, dipakai bersama untuk CP/ATP, Modul Ajar, Prota, dan Prosem tanpa tabel baru) lewat migrasi Drizzle. Tabel untuk tahap lanjutan (bank soal, analisis butir soal, supervisi lanjutan) jangan dibuat sebelum diminta.
+- Buat tabel **MVP**, tabel **Tahap 2 (Aktif)** (`catatan_sikap`, `kalender_akademik`, `materi_ajar`), serta tabel **Tahap 3 (Aktif — Tahap A–E)** (`perangkat_ajar`, `butir_soal`, `kisi_kisi`, `butir_kisi_kisi`, `butir_analisis_asesmen`, `hasil_butir_siswa`, `catatan_supervisi`, plus kolom opsional `pengaturan_sekolah.batas_pengayaan`) lewat migrasi Drizzle.
 - Pastikan bobot semua kategori penilaian dalam satu penugasan mengajar berjumlah 100 persen.
 - Peran **Wali Kelas** tidak disimpan sebagai peran akun, melainkan ditentukan dari kolom wali kelas di tabel kelas.
 - Peran akun: admin, kepala_sekolah, guru, dan **siswa** (tambahkan peran siswa ke daftar peran pada ERD). Akun siswa dihubungkan ke tabel `siswa` lewat **NISN**, dan NISN dipakai sebagai pengenal login siswa. Cara teknis agar siswa bisa login dengan NISN (bukan email) ditentukan AI Builder, tetap memakai Better Auth.
@@ -289,9 +300,9 @@ TanStack React Query menjadi satu-satunya jalur antara layar dan server. Istilah
 > - Saat memuat tampilkan Loading state, saat kosong tampilkan Empty state, dan nonaktifkan tombol Simpan selama proses berjalan.
 > - Pencarian, urutan, halaman, dan filter dari URL ikut menjadi bagian kunci query.
 
-## 8. Hal yang Masih Perlu Dilengkapi
+## 8. Catatan Keputusan & Hal Opsional
 
-- `[Masalah utama yang ingin diselesaikan]`
-- `[Konfirmasi pembagian MVP, Tahap 2, dan Tahap 3]`
-- `[Siapa yang mengisi jadwal mengajar: Admin atau Guru]`
-- `[Aturan pemetaan jumlah syarat kata sandi ke tingkat Lemah, Sedang, Kuat]`
+- Seluruh pembagian fitur MVP, Tahap 2, dan Tahap 3 (Tahap A–E) telah dikonfirmasi dan selesai dibangun.
+- Pengisian jadwal mengajar telah diputuskan menjadi wewenang **Admin** (Guru & Kepala Sekolah hanya membaca).
+- `[Masalah utama yang ingin diselesaikan — opsional untuk dilengkapi di ringkasan produk]`
+- `[Aturan khusus pemetaan kekuatan kata sandi bila ingin diubah dari bawaan: 0–2 syarat Lemah, 3–4 Sedang, 5 Kuat]`

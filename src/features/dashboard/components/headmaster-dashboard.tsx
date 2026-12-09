@@ -19,6 +19,7 @@ import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { HeadmasterDashboardDataDto } from '@/shared/types/dashboard'
 import { formatDashboardMonthLabel, formatMetricNumber } from '../utils/dashboard-format'
 import { AttendanceChartCard } from './attendance-chart-card'
+import { HeadmasterMaterialProgressCard } from './headmaster-material-progress-card'
 
 export interface HeadmasterDashboardProps {
   data: HeadmasterDashboardDataDto
@@ -153,6 +154,19 @@ export function HeadmasterDashboard({
         averagePercentage={data.averageAttendancePercentage}
         attendanceRule={attendanceRule}
         emptyDescription="Belum ada catatan presensi siswa pada periode yang dipilih."
+      />
+
+      {/* Pantauan Progres Ketercapaian Materi Seluruh Guru (hanya baca) */}
+      <HeadmasterMaterialProgressCard
+        summary={data.materialProgressSummary}
+        rows={data.teacherMaterialProgress}
+        progressFilter={searchState.progressFilter}
+        onProgressFilterChange={(nextFilter) =>
+          onSearchStateChange({
+            ...searchState,
+            progressFilter: nextFilter,
+          })
+        }
       />
 
       {/* Tabel Status Kelengkapan per Guru */}

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   Building2,
+  CalendarDays,
   CalendarRange,
   ChevronRight,
   ClipboardCheck,
@@ -26,6 +27,7 @@ interface SettingsMenuItem {
     | '/pengaturan/penilaian'
     | '/pengaturan/presensi'
     | '/pengaturan/pengguna'
+    | '/pengaturan/kalender-akademik'
     | '/pengaturan/kategori-penilaian'
   title: string
   description: string
@@ -78,6 +80,13 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
     title: 'Kelola Akun Pengguna',
     description: 'Buat akun Guru, Kepala Sekolah, dan Admin serta generate ulang kata sandi.',
     icon: Users,
+    adminOnly: true,
+  },
+  {
+    to: '/pengaturan/kalender-akademik',
+    title: 'Kalender Akademik',
+    description: 'Atur hari libur nasional, libur sekolah, serta kegiatan non-belajar per tahun ajaran.',
+    icon: CalendarDays,
     adminOnly: true,
   },
   {

@@ -8,6 +8,10 @@ import {
   teachingSchedules,
   users,
 } from '@/server/db/schema'
+import {
+  getCurrentWeekHolidayMarkers,
+  getTodayCalendarInfo,
+} from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
 import { DAY_OF_WEEK_LABELS } from '@/shared/constants/academic'
 import { USER_ROLES } from '@/shared/constants/roles'
@@ -135,11 +139,17 @@ export async function listTeachingSchedules(
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
+  const { todayDate, todayWeekday } = getTodayCalendarInfo()
+
   if (!activeAcademicYear) {
     return {
       items: [],
       total: 0,
       activeAcademicYear: null,
+      todayDate,
+      todayWeekday,
+      todayHolidays: [],
+      weekHolidays: [],
     }
   }
 
@@ -249,10 +259,16 @@ export async function listTeachingSchedules(
     createdAt: row.createdAt.toISOString(),
   }))
 
+  const weekHolidayInfo = await getCurrentWeekHolidayMarkers(activeAcademicYear.id, todayDate)
+
   return {
     items,
     total: countRows[0]?.total ?? 0,
     activeAcademicYear,
+    todayDate,
+    todayWeekday,
+    todayHolidays: weekHolidayInfo.todayHolidays,
+    weekHolidays: weekHolidayInfo.weekHolidays,
   }
 }
 

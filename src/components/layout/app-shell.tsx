@@ -5,8 +5,11 @@ import {
   BookOpen,
   BookOpenText,
   CalendarClock,
+  CalendarDays,
   ClipboardCheck,
+  FolderOpen,
   GraduationCap,
+  HeartHandshake,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -20,16 +23,28 @@ import {
 import { type ReactNode, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
 import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
 import type { AuthUser } from '@/shared/types/auth'
 import { ThemeToggle } from './theme-toggle'
 
-export interface AppShellNavItem {
-  to: string
-  label: string
-  icon: typeof LayoutDashboard
-  matchPrefix?: boolean
-}
+export type AppShellNavItem =
+  | {
+      to: string
+      label: string
+      icon: typeof LayoutDashboard
+      matchPrefix?: boolean
+      actionId?: never
+      onClick?: never
+    }
+  | {
+      actionId: string
+      label: string
+      icon: typeof LayoutDashboard
+      onClick: () => void
+      to?: never
+      matchPrefix?: never
+    }
 
 export interface AppShellNavSection {
   title?: string
@@ -87,7 +102,32 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
         icon: Award,
         matchPrefix: true,
       },
+      {
+        to: '/kalender-akademik',
+        label: 'Kalender Akademik',
+        icon: CalendarDays,
+      },
     )
+  }
+
+  if (role === USER_ROLES.TEACHER || role === USER_ROLES.HEADMASTER) {
+    mainItems.push({
+      to: '/catatan-sikap',
+      label: 'Catatan Sikap',
+      icon: HeartHandshake,
+    })
+  }
+
+  if (
+    role === USER_ROLES.TEACHER ||
+    role === USER_ROLES.HEADMASTER ||
+    role === USER_ROLES.STUDENT
+  ) {
+    mainItems.push({
+      to: '/bank-materi',
+      label: 'Bank Materi',
+      icon: FolderOpen,
+    })
   }
 
   if (role === USER_ROLES.TEACHER && user?.isHomeroomTeacher) {
@@ -136,9 +176,10 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
       matchPrefix: true,
     },
     {
-      to: '/ganti-kata-sandi',
+      actionId: 'change-password',
       label: 'Ganti Kata Sandi',
       icon: KeyRound,
+      onClick: openChangePasswordModal,
     },
   ]
 
@@ -184,6 +225,24 @@ export function AppShell({
           ) : null}
           {section.items.map((item) => {
             const Icon = item.icon
+
+            if (item.onClick) {
+              return (
+                <button
+                  key={item.actionId}
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    item.onClick()
+                  }}
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-field px-3 py-2 text-left text-sm font-medium whitespace-nowrap text-base-content/80 transition-colors hover:bg-base-200 hover:text-base-content"
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              )
+            }
+
             const isActive = item.matchPrefix
               ? pathname === item.to || pathname.startsWith(`${item.to}/`)
               : pathname === item.to

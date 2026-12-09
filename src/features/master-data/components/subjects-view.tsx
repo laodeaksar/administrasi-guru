@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { BookMarked, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
@@ -26,7 +25,6 @@ export interface SubjectsViewProps {
 
 // Halaman daftar dan pengelolaan mata pelajaran (/data-dasar/mata-pelajaran)
 export function SubjectsView({ role, searchState, onSearchStateChange }: SubjectsViewProps) {
-  const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
   const canEdit = role === USER_ROLES.ADMIN
@@ -95,7 +93,6 @@ export function SubjectsView({ role, searchState, onSearchStateChange }: Subject
       <PageHeader
         title="Daftar Mata Pelajaran"
         description="Kelola kode dan nama mata pelajaran yang diajarkan di sekolah."
-        onBack={() => void navigate({ to: '/data-dasar' })}
         actions={
           canEdit ? (
             <HeaderButton variant="primary" icon={Plus} onClick={handleOpenCreate}>

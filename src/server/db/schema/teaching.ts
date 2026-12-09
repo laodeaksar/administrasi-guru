@@ -15,11 +15,33 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { students, subjectAssignments } from './academic'
+import { academicYears, students, subjectAssignments, subjects } from './academic'
+import { users } from './auth'
 
 export const attendanceStatusEnum = pgEnum('status_presensi', ['hadir', 'sakit', 'izin', 'alpa'])
 
 export const assessmentTypeEnum = pgEnum('jenis_penilaian', ['formatif', 'sumatif'])
+
+export const attitudeCategoryEnum = pgEnum('kategori_catatan_sikap', [
+  'positif',
+  'pelanggaran',
+  'konseling',
+])
+
+export const academicCalendarTypeEnum = pgEnum('jenis_kalender_akademik', [
+  'libur_nasional',
+  'libur_sekolah',
+  'kegiatan_non_belajar',
+])
+
+export const materialTypeEnum = pgEnum('jenis_materi_ajar', [
+  'presentasi',
+  'modul_pdf',
+  'tautan_video',
+  'lkpd',
+])
+
+export const materialSourceTypeEnum = pgEnum('sumber_materi_ajar', ['tautan', 'file'])
 
 // Tabel jadwal_mengajar: hari (1=Senin..7=Minggu), jam mulai, jam selesai per penugasan mengajar
 export const teachingSchedules = pgTable(
@@ -160,5 +182,94 @@ export const studentScores = pgTable(
     index('nilai_siswa_siswa_idx').on(table.studentId),
     index('nilai_siswa_siswa_asesmen_idx').on(table.studentId, table.assessmentId),
     index('nilai_siswa_asesmen_nilai_akhir_idx').on(table.assessmentId, table.finalScore),
+  ],
+)
+
+// Tabel catatan_sikap (Tahap 2 Aktif): catatan karakter positif, pelanggaran tata tertib, dan konseling siswa
+export const attitudeNotes = pgTable(
+  'catatan_sikap',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    studentId: uuid('siswa_id')
+      .notNull()
+      .references(() => students.id, { onDelete: 'cascade' }),
+    teacherId: text('guru_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    academicYearId: uuid('tahun_ajaran_id')
+      .notNull()
+      .references(() => academicYears.id, { onDelete: 'restrict' }),
+    date: date('tanggal').notNull(),
+    category: attitudeCategoryEnum('kategori').notNull(),
+    description: text('deskripsi').notNull(),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('catatan_sikap_tahun_tanggal_idx').on(table.academicYearId, table.date),
+    index('catatan_sikap_siswa_idx').on(table.studentId),
+    index('catatan_sikap_guru_idx').on(table.teacherId),
+    index('catatan_sikap_kategori_idx').on(table.category),
+  ],
+)
+
+// Tabel kalender_akademik (Tahap 2 Aktif): hari libur nasional, libur sekolah, dan kegiatan non-belajar per tahun ajaran
+export const academicCalendar = pgTable(
+  'kalender_akademik',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    academicYearId: uuid('tahun_ajaran_id')
+      .notNull()
+      .references(() => academicYears.id, { onDelete: 'cascade' }),
+    startDate: date('tanggal_mulai').notNull(),
+    endDate: date('tanggal_selesai').notNull(),
+    type: academicCalendarTypeEnum('jenis').notNull(),
+    description: text('keterangan').notNull(),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('kalender_akademik_tahun_tanggal_idx').on(
+      table.academicYearId,
+      table.startDate,
+      table.endDate,
+    ),
+    index('kalender_akademik_jenis_idx').on(table.type),
+    check(
+      'kalender_akademik_rentang_tanggal_check',
+      sql`${table.endDate} >= ${table.startDate}`,
+    ),
+  ],
+)
+
+// Tabel materi_ajar (Tahap 2 Aktif): bank materi guru (presentasi, modul PDF, tautan video, LKPD)
+export const teachingMaterials = pgTable(
+  'materi_ajar',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    teacherId: text('guru_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    subjectId: uuid('mata_pelajaran_id')
+      .notNull()
+      .references(() => subjects.id, { onDelete: 'restrict' }),
+    title: varchar('judul', { length: 200 }).notNull(),
+    type: materialTypeEnum('jenis').notNull(),
+    sourceType: materialSourceTypeEnum('sumber').notNull(),
+    externalUrl: text('tautan_url'),
+    storageProvider: varchar('penyedia_penyimpanan', { length: 30 }),
+    storageKey: text('lokasi_file'),
+    fileName: varchar('nama_file', { length: 255 }),
+    fileMimeType: varchar('tipe_file', { length: 150 }),
+    fileSizeBytes: integer('ukuran_file'),
+    description: text('keterangan'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('materi_ajar_guru_idx').on(table.teacherId),
+    index('materi_ajar_mapel_idx').on(table.subjectId),
+    index('materi_ajar_jenis_idx').on(table.type),
+    index('materi_ajar_dibuat_pada_idx').on(table.createdAt),
   ],
 )

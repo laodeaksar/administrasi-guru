@@ -1,0 +1,2 @@
+ALTER TABLE "pengampu_mapel" ADD COLUMN "target_pertemuan" integer;--> statement-breakpoint
+ALTER TABLE "pengampu_mapel" ADD CONSTRAINT "pengampu_mapel_target_pertemuan_check" CHECK ("pengampu_mapel"."target_pertemuan" IS NULL OR ("pengampu_mapel"."target_pertemuan" >= 1 AND "pengampu_mapel"."target_pertemuan" <= 200));

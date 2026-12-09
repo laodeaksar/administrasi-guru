@@ -1,3 +1,4 @@
+import type { CalendarHolidayMarkerDto, WeekDayHolidayDto } from './calendar'
 import type { ActiveAcademicYearSummary, ClassOptionDto, TeacherOptionDto } from './master-data'
 
 // Tipe data bersama untuk modul Jadwal Mengajar
@@ -23,6 +24,10 @@ export interface TeachingScheduleListResponse {
   items: TeachingScheduleDto[]
   total: number
   activeAcademicYear: ActiveAcademicYearSummary | null
+  todayDate: string
+  todayWeekday: number
+  todayHolidays: CalendarHolidayMarkerDto[]
+  weekHolidays: WeekDayHolidayDto[]
 }
 
 export interface ScheduleAssignmentOptionDto {

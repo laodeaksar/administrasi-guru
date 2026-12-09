@@ -15,6 +15,34 @@
       "when": 1796473056363,
       "tag": "0001_add_attendance_grade_recap_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796744303462,
+      "tag": "0002_add_catatan_sikap_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796767015373,
+      "tag": "0003_add_kalender_akademik_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796771475648,
+      "tag": "0004_add_materi_ajar_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796773328739,
+      "tag": "0005_add_target_pertemuan_to_pengampu_mapel",
+      "breakpoints": true
     }
   ]
 }

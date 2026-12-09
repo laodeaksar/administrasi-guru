@@ -41,7 +41,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             'Untuk keamanan akun, silakan ganti kata sandi awal Anda terlebih dahulu.',
             'Wajib Ganti Kata Sandi',
           )
-          await navigate({ to: '/ganti-kata-sandi', replace: true })
+          await navigate({ to: '/dasbor', replace: true })
           return
         }
 

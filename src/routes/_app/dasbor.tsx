@@ -7,8 +7,12 @@ import { type DashboardSearchParams, dashboardSearchSchema } from '@/shared/sche
 export const Route = createFileRoute('/_app/dasbor')({
   validateSearch: dashboardSearchSchema,
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(dashboardQueryOptions(deps)),
+  loader: ({ context, deps }) => {
+    if (context.session.user.mustChangePassword) {
+      return null
+    }
+    return context.queryClient.ensureQueryData(dashboardQueryOptions(deps))
+  },
   component: DashboardRoute,
 })
 

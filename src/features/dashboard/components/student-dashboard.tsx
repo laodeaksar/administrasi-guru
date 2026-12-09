@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
+import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
 import type { StudentDashboardDataDto } from '@/shared/types/dashboard'
 import { formatMetricNumber } from '../utils/dashboard-format'
 
@@ -138,12 +139,7 @@ export function StudentDashboard({ data }: StudentDashboardProps) {
 
           <button
             type="button"
-            onClick={() =>
-              void navigate({
-                to: '/ganti-kata-sandi',
-                search: { redirect: '/dasbor' },
-              })
-            }
+            onClick={openChangePasswordModal}
             className="group flex items-center justify-between gap-3 rounded-field border border-base-300 bg-base-200/40 p-4 text-left transition-colors hover:border-primary/40 hover:bg-base-200/80"
           >
             <div className="flex items-center gap-3">

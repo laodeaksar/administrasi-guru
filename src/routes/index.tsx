@@ -7,10 +7,6 @@ export const Route = createFileRoute('/')({
       throw redirect({ to: '/masuk' })
     }
 
-    if (context.session.user.mustChangePassword) {
-      throw redirect({ to: '/ganti-kata-sandi' })
-    }
-
     throw redirect({ to: '/dasbor' })
   },
 })

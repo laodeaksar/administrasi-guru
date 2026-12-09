@@ -18,10 +18,15 @@ import {
 } from '@/server/db/schema'
 import { getGradesOverview } from '@/server/modules/assessment/service'
 import { calculateAttendanceMetrics } from '@/server/modules/attendance/service'
+import { getHolidayMarkersForDate } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { getCurrentYearMonth } from '@/shared/schemas/attendance'
-import type { DashboardSearchParams } from '@/shared/schemas/dashboard'
+import {
+  LAGGING_MATERIAL_PROGRESS_THRESHOLD,
+  type DashboardSearchParams,
+  type UpdateMaterialTargetsPayload,
+} from '@/shared/schemas/dashboard'
 import type { GradingRuleSummaryDto } from '@/shared/types/assessment'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { AuthUser } from '@/shared/types/auth'
@@ -31,6 +36,10 @@ import type {
   DashboardResponse,
   DashboardTodayScheduleItemDto,
   HeadmasterDashboardDataDto,
+  HeadmasterMaterialProgressSummaryDto,
+  HeadmasterTeacherMaterialProgressRowDto,
+  MaterialProgressItemDto,
+  MaterialProgressStatus,
   StudentDashboardDataDto,
   TeacherCompletenessRowDto,
   TeacherDashboardDataDto,
@@ -94,6 +103,68 @@ export function evaluateTeacherCompleteness(input: {
     hasAttendance,
     hasGrades,
     isComplete,
+  }
+}
+
+// Menghitung persentase ketercapaian materi per penugasan mengajar (maksimal 100%, aman dari pembagian nol)
+export function calculateMaterialProgressMetrics(
+  journalCount: number,
+  targetMeetings: number | null | undefined,
+): {
+  progressPercentage: number | null
+  status: MaterialProgressStatus
+  isLagging: boolean
+} {
+  if (targetMeetings === null || targetMeetings === undefined || targetMeetings <= 0) {
+    return {
+      progressPercentage: null,
+      status: 'unconfigured',
+      isLagging: false,
+    }
+  }
+
+  const safeJournals = Math.max(0, journalCount)
+  const rawPercent = (safeJournals / targetMeetings) * 100
+  const cappedPercent = Math.min(100, Number(rawPercent.toFixed(1)))
+  const isLagging = cappedPercent < LAGGING_MATERIAL_PROGRESS_THRESHOLD
+
+  const status: MaterialProgressStatus =
+    cappedPercent >= 100 ? 'completed' : isLagging ? 'lagging' : 'on_track'
+
+  return {
+    progressPercentage: cappedPercent,
+    status,
+    isLagging,
+  }
+}
+
+// Merangkum daftar progres ketercapaian materi milik satu guru atau kumpulan penugasan
+export function summarizeMaterialProgressItems(items: ReadonlyArray<MaterialProgressItemDto>): {
+  configuredTargetCount: number
+  laggingAssignmentCount: number
+  averageProgressPercentage: number | null
+} {
+  const configured = items.filter(
+    (item): item is MaterialProgressItemDto & { progressPercentage: number } =>
+      item.progressPercentage !== null,
+  )
+
+  const averageProgressPercentage =
+    configured.length > 0
+      ? Math.min(
+          100,
+          Number(
+            (
+              configured.reduce((sum, item) => sum + item.progressPercentage, 0) / configured.length
+            ).toFixed(1),
+          ),
+        )
+      : null
+
+  return {
+    configuredTargetCount: configured.length,
+    laggingAssignmentCount: configured.filter((item) => item.isLagging).length,
+    averageProgressPercentage,
   }
 }
 
@@ -246,8 +317,10 @@ async function buildTeacherDashboard(params: {
         id: subjectAssignments.id,
         classId: classes.id,
         className: classes.name,
+        subjectId: subjects.id,
         subjectCode: subjects.code,
         subjectName: subjects.name,
+        targetMeetings: subjectAssignments.targetMeetings,
       })
       .from(subjectAssignments)
       .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
@@ -281,63 +354,79 @@ async function buildTeacherDashboard(params: {
       homeroomClasses: homeroomRows,
       attendanceChart: [],
       averageAttendancePercentage: null,
+      materialProgress: [],
+      configuredTargetCount: 0,
+      laggingAssignmentCount: 0,
+      averageMaterialProgressPercentage: null,
     }
   }
 
   const assignmentIds = myAssignments.map((a) => a.id)
 
-  const [todayScheduleRows, todayJournalRows, attendanceRawRows] = await Promise.all([
-    db
-      .select({
-        scheduleId: teachingSchedules.id,
-        subjectAssignmentId: teachingSchedules.subjectAssignmentId,
-        dayOfWeek: teachingSchedules.dayOfWeek,
-        startTime: teachingSchedules.startTime,
-        endTime: teachingSchedules.endTime,
-        classId: classes.id,
-        className: classes.name,
-        subjectCode: subjects.code,
-        subjectName: subjects.name,
-      })
-      .from(teachingSchedules)
-      .innerJoin(subjectAssignments, eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id))
-      .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
-      .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
-      .where(
-        and(
-          inArray(teachingSchedules.subjectAssignmentId, assignmentIds),
-          eq(teachingSchedules.dayOfWeek, params.todayWeekday),
+  const [todayScheduleRows, todayJournalRows, attendanceRawRows, semesterJournalCountRows] =
+    await Promise.all([
+      db
+        .select({
+          scheduleId: teachingSchedules.id,
+          subjectAssignmentId: teachingSchedules.subjectAssignmentId,
+          dayOfWeek: teachingSchedules.dayOfWeek,
+          startTime: teachingSchedules.startTime,
+          endTime: teachingSchedules.endTime,
+          classId: classes.id,
+          className: classes.name,
+          subjectCode: subjects.code,
+          subjectName: subjects.name,
+        })
+        .from(teachingSchedules)
+        .innerJoin(
+          subjectAssignments,
+          eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id),
+        )
+        .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
+        .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+        .where(
+          and(
+            inArray(teachingSchedules.subjectAssignmentId, assignmentIds),
+            eq(teachingSchedules.dayOfWeek, params.todayWeekday),
+          ),
+        )
+        .orderBy(asc(teachingSchedules.startTime)),
+      db
+        .select({
+          id: teachingJournals.id,
+          subjectAssignmentId: teachingJournals.subjectAssignmentId,
+        })
+        .from(teachingJournals)
+        .where(
+          and(
+            inArray(teachingJournals.subjectAssignmentId, assignmentIds),
+            eq(teachingJournals.date, params.todayDate),
+          ),
         ),
-      )
-      .orderBy(asc(teachingSchedules.startTime)),
-    db
-      .select({
-        id: teachingJournals.id,
-        subjectAssignmentId: teachingJournals.subjectAssignmentId,
-      })
-      .from(teachingJournals)
-      .where(
-        and(
-          inArray(teachingJournals.subjectAssignmentId, assignmentIds),
-          eq(teachingJournals.date, params.todayDate),
-        ),
-      ),
-    params.attendanceRule.configured
-      ? db
-          .select({
-            subjectAssignmentId: teachingJournals.subjectAssignmentId,
-            status: studentAttendances.status,
-            count: sql<number>`count(*)::int`,
-          })
-          .from(studentAttendances)
-          .innerJoin(
-            teachingJournals,
-            eq(studentAttendances.teachingJournalId, teachingJournals.id),
-          )
-          .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
-          .groupBy(teachingJournals.subjectAssignmentId, studentAttendances.status)
-      : Promise.resolve([]),
-  ])
+      params.attendanceRule.configured
+        ? db
+            .select({
+              subjectAssignmentId: teachingJournals.subjectAssignmentId,
+              status: studentAttendances.status,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(studentAttendances)
+            .innerJoin(
+              teachingJournals,
+              eq(studentAttendances.teachingJournalId, teachingJournals.id),
+            )
+            .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
+            .groupBy(teachingJournals.subjectAssignmentId, studentAttendances.status)
+        : Promise.resolve([]),
+      db
+        .select({
+          subjectAssignmentId: teachingJournals.subjectAssignmentId,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(teachingJournals)
+        .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
+        .groupBy(teachingJournals.subjectAssignmentId),
+    ])
 
   const todayJournalByAssignment = new Map<string, string>()
   for (const j of todayJournalRows) {
@@ -413,12 +502,43 @@ async function buildTeacherDashboard(params: {
     averageAttendancePercentage = built.averagePercentage
   }
 
+  // Menghitung progres ketercapaian materi semester berjalan per kelas-mapel
+  const journalCountByAssignment = new Map<string, number>(
+    semesterJournalCountRows.map((row) => [row.subjectAssignmentId, Number(row.count ?? 0)]),
+  )
+
+  const materialProgress: MaterialProgressItemDto[] = myAssignments.map((assignment) => {
+    const journalCount = journalCountByAssignment.get(assignment.id) ?? 0
+    const metrics = calculateMaterialProgressMetrics(journalCount, assignment.targetMeetings)
+    return {
+      subjectAssignmentId: assignment.id,
+      classId: assignment.classId,
+      className: assignment.className,
+      subjectId: assignment.subjectId,
+      subjectCode: assignment.subjectCode,
+      subjectName: assignment.subjectName,
+      label: `${assignment.className} · ${assignment.subjectCode}`,
+      subLabel: `Kelas ${assignment.className} — ${assignment.subjectName}`,
+      journalCount,
+      targetMeetings: assignment.targetMeetings ?? null,
+      progressPercentage: metrics.progressPercentage,
+      status: metrics.status,
+      isLagging: metrics.isLagging,
+    }
+  })
+
+  const progressSummary = summarizeMaterialProgressItems(materialProgress)
+
   return {
     totalAssignments: myAssignments.length,
     todaySchedules,
     homeroomClasses: homeroomRows,
     attendanceChart,
     averageAttendancePercentage,
+    materialProgress,
+    configuredTargetCount: progressSummary.configuredTargetCount,
+    laggingAssignmentCount: progressSummary.laggingAssignmentCount,
+    averageMaterialProgressPercentage: progressSummary.averageProgressPercentage,
   }
 }
 
@@ -454,10 +574,16 @@ async function buildHeadmasterDashboard(params: {
         classId: classes.id,
         className: classes.name,
         gradeLevel: classes.gradeLevel,
+        subjectId: subjects.id,
+        subjectCode: subjects.code,
+        subjectName: subjects.name,
+        targetMeetings: subjectAssignments.targetMeetings,
       })
       .from(subjectAssignments)
       .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
-      .where(eq(subjectAssignments.academicYearId, params.academicYearId)),
+      .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+      .where(eq(subjectAssignments.academicYearId, params.academicYearId))
+      .orderBy(asc(classes.name), asc(subjects.name)),
   ])
 
   const assignmentIds = assignmentRows.map((a) => a.id)
@@ -480,7 +606,14 @@ async function buildHeadmasterDashboard(params: {
     assessmentConditions.push(lte(assessments.date, monthRange.endDate))
   }
 
-  const [journalCounts, attendanceCountsByTeacher, assessmentCounts, scoreCounts, classAttendanceRows] =
+  const [
+    journalCounts,
+    attendanceCountsByTeacher,
+    assessmentCounts,
+    scoreCounts,
+    classAttendanceRows,
+    semesterJournalByAssignmentRows,
+  ] =
     assignmentIds.length > 0
       ? await Promise.all([
           db
@@ -560,8 +693,17 @@ async function buildHeadmasterDashboard(params: {
                 .where(and(...journalConditions))
                 .groupBy(classes.id, classes.name, classes.gradeLevel, studentAttendances.status)
             : Promise.resolve([]),
+          // Jumlah jurnal per penugasan mengajar sepanjang semester aktif (untuk progres ketercapaian materi)
+          db
+            .select({
+              subjectAssignmentId: teachingJournals.subjectAssignmentId,
+              count: sql<number>`count(${teachingJournals.id})::int`,
+            })
+            .from(teachingJournals)
+            .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
+            .groupBy(teachingJournals.subjectAssignmentId),
         ])
-      : [[], [], [], [], []]
+      : [[], [], [], [], [], []]
 
   const assignmentCountMap = new Map<string, number>()
   for (const row of assignmentRows) {
@@ -684,6 +826,108 @@ async function buildHeadmasterDashboard(params: {
     averageAttendancePercentage = built.averagePercentage
   }
 
+  // Menghitung progres ketercapaian materi semua guru untuk Kepala Sekolah (hanya membaca)
+  const semesterJournalByAssignment = new Map<string, number>(
+    semesterJournalByAssignmentRows.map((row) => [
+      row.subjectAssignmentId,
+      Number(row.count ?? 0),
+    ]),
+  )
+
+  const assignmentsByTeacher = new Map<string, MaterialProgressItemDto[]>()
+  const allProgressItems: MaterialProgressItemDto[] = []
+
+  for (const row of assignmentRows) {
+    const journalCount = semesterJournalByAssignment.get(row.id) ?? 0
+    const metrics = calculateMaterialProgressMetrics(journalCount, row.targetMeetings)
+    const item: MaterialProgressItemDto = {
+      subjectAssignmentId: row.id,
+      classId: row.classId,
+      className: row.className,
+      subjectId: row.subjectId,
+      subjectCode: row.subjectCode,
+      subjectName: row.subjectName,
+      label: `${row.className} · ${row.subjectCode}`,
+      subLabel: `Kelas ${row.className} — ${row.subjectName}`,
+      journalCount,
+      targetMeetings: row.targetMeetings ?? null,
+      progressPercentage: metrics.progressPercentage,
+      status: metrics.status,
+      isLagging: metrics.isLagging,
+    }
+    allProgressItems.push(item)
+    const list = assignmentsByTeacher.get(row.teacherId) ?? []
+    list.push(item)
+    assignmentsByTeacher.set(row.teacherId, list)
+  }
+
+  const allTeacherProgressRows: HeadmasterTeacherMaterialProgressRowDto[] = teacherUsers.map(
+    (teacher) => {
+      const items = assignmentsByTeacher.get(teacher.id) ?? []
+      const summary = summarizeMaterialProgressItems(items)
+      const totalJournals = items.reduce((sum, i) => sum + i.journalCount, 0)
+      const totalTargets = items.reduce((sum, i) => sum + (i.targetMeetings ?? 0), 0)
+
+      const isLagging =
+        (summary.averageProgressPercentage !== null &&
+          summary.averageProgressPercentage < LAGGING_MATERIAL_PROGRESS_THRESHOLD) ||
+        summary.laggingAssignmentCount > 0
+
+      let status: HeadmasterTeacherMaterialProgressRowDto['status'] = 'on_track'
+      if (items.length === 0) {
+        status = 'no_assignment'
+      } else if (summary.configuredTargetCount === 0) {
+        status = 'unconfigured'
+      } else if (isLagging) {
+        status = 'lagging'
+      } else if (
+        summary.averageProgressPercentage === 100 &&
+        summary.configuredTargetCount === items.length
+      ) {
+        status = 'completed'
+      }
+
+      return {
+        teacherId: teacher.id,
+        teacherName: teacher.name,
+        teacherEmail: teacher.email,
+        teacherNip: teacher.nip ?? null,
+        assignmentCount: items.length,
+        configuredTargetCount: summary.configuredTargetCount,
+        totalJournals,
+        totalTargets,
+        averageProgressPercentage: summary.averageProgressPercentage,
+        laggingAssignmentCount: summary.laggingAssignmentCount,
+        status,
+        isLagging,
+        assignments: items,
+      }
+    },
+  )
+
+  const overallMaterialSummary = summarizeMaterialProgressItems(allProgressItems)
+  const materialProgressSummary: HeadmasterMaterialProgressSummaryDto = {
+    totalAssignments: allProgressItems.length,
+    configuredAssignments: overallMaterialSummary.configuredTargetCount,
+    laggingTeachersCount: allTeacherProgressRows.filter((row) => row.isLagging).length,
+    laggingAssignmentsCount: overallMaterialSummary.laggingAssignmentCount,
+    averageProgressPercentage: overallMaterialSummary.averageProgressPercentage,
+    thresholdPercentage: LAGGING_MATERIAL_PROGRESS_THRESHOLD,
+  }
+
+  let filteredTeacherProgress = allTeacherProgressRows
+  if (params.searchState.progressFilter === 'lagging') {
+    filteredTeacherProgress = filteredTeacherProgress.filter((row) => row.isLagging)
+  } else if (params.searchState.progressFilter === 'on_track') {
+    filteredTeacherProgress = filteredTeacherProgress.filter(
+      (row) => row.status === 'on_track' || row.status === 'completed',
+    )
+  } else if (params.searchState.progressFilter === 'unconfigured') {
+    filteredTeacherProgress = filteredTeacherProgress.filter(
+      (row) => row.status === 'unconfigured' || row.configuredTargetCount < row.assignmentCount,
+    )
+  }
+
   return {
     totalTeachers: allTeacherRows.length,
     completeTeacherCount,
@@ -694,6 +938,8 @@ async function buildHeadmasterDashboard(params: {
     },
     attendanceChart,
     averageAttendancePercentage,
+    materialProgressSummary,
+    teacherMaterialProgress: filteredTeacherProgress,
   }
 }
 
@@ -911,6 +1157,10 @@ export async function getDashboardData(
     getSchoolDashboardContext(),
   ])
 
+  const todayHolidays = activeAcademicYear
+    ? await getHolidayMarkersForDate(activeAcademicYear.id, todayDate)
+    : []
+
   const base: DashboardResponse = {
     role: user.role,
     isHomeroomTeacher: user.isHomeroomTeacher,
@@ -921,6 +1171,7 @@ export async function getDashboardData(
     month: activeMonth,
     todayDate,
     todayWeekday,
+    todayHolidays,
     attendanceRule: schoolContext.attendanceRule,
     gradingRule: schoolContext.gradingRule,
   }
@@ -972,4 +1223,97 @@ export async function getDashboardData(
   }
 
   return base
+}
+
+export type UpdateMaterialTargetsResult =
+  | { ok: true; data: { updatedCount: number; message: string } }
+  | { ok: false; status: 400 | 403 | 404; code: string; message: string }
+
+// Menyimpan target jumlah pertemuan per semester milik Guru (verifikasi kepemilikan penugasan di server)
+export async function updateTeacherMaterialTargets(
+  payload: UpdateMaterialTargetsPayload,
+  user: AuthUser,
+): Promise<UpdateMaterialTargetsResult> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+
+  const activeAcademicYear = await getActiveAcademicYear()
+  if (!activeAcademicYear) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'NO_ACTIVE_ACADEMIC_YEAR',
+      message: 'Tahun ajaran aktif belum diatur oleh Admin sekolah.',
+    }
+  }
+
+  // Deduplikasi entri jika ada ID penugasan yang sama
+  const targetByAssignmentId = new Map<string, number | null>()
+  for (const item of payload.targets) {
+    targetByAssignmentId.set(item.subjectAssignmentId, item.targetMeetings)
+  }
+
+  const requestedIds = Array.from(targetByAssignmentId.keys())
+  const existingAssignments = await db
+    .select({
+      id: subjectAssignments.id,
+      teacherId: subjectAssignments.teacherId,
+      academicYearId: subjectAssignments.academicYearId,
+    })
+    .from(subjectAssignments)
+    .where(inArray(subjectAssignments.id, requestedIds))
+
+  if (existingAssignments.length !== requestedIds.length) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'ASSIGNMENT_NOT_FOUND',
+      message: 'Sebagian penugasan mengajar tidak ditemukan.',
+    }
+  }
+
+  for (const assignment of existingAssignments) {
+    if (assignment.teacherId !== user.id) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'FORBIDDEN',
+        message: 'Anda tidak berhak mengatur target pertemuan milik guru lain.',
+      }
+    }
+    if (assignment.academicYearId !== activeAcademicYear.id) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'INACTIVE_ACADEMIC_YEAR_ASSIGNMENT',
+        message: 'Target hanya dapat diubah untuk penugasan pada tahun ajaran aktif.',
+      }
+    }
+  }
+
+  const now = new Date()
+  await db.transaction(async (tx) => {
+    for (const [assignmentId, targetMeetings] of targetByAssignmentId.entries()) {
+      await tx
+        .update(subjectAssignments)
+        .set({
+          targetMeetings,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(subjectAssignments.id, assignmentId),
+            eq(subjectAssignments.teacherId, user.id),
+          ),
+        )
+    }
+  })
+
+  return {
+    ok: true,
+    data: {
+      updatedCount: targetByAssignmentId.size,
+      message: 'Target jumlah pertemuan per semester berhasil disimpan.',
+    },
+  }
 }

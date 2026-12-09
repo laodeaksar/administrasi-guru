@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { CalendarRange, Plus, Users } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
@@ -33,7 +32,6 @@ export function SubjectAssignmentsView({
   searchState,
   onSearchStateChange,
 }: SubjectAssignmentsViewProps) {
-  const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
   const canEdit = role === USER_ROLES.ADMIN
@@ -113,7 +111,6 @@ export function SubjectAssignmentsView({
             ? `Atur guru pengampu untuk setiap mata pelajaran dan kelas pada tahun ajaran aktif ${activeAcademicYear.label}.`
             : 'Atur guru pengampu untuk setiap mata pelajaran dan kelas pada tahun ajaran aktif.'
         }
-        onBack={() => void navigate({ to: '/data-dasar' })}
         actions={
           canEdit ? (
             <HeaderButton

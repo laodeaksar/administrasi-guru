@@ -4,11 +4,24 @@ import { Button } from '@/components/ui/button'
 import { DAY_OF_WEEK_LABELS } from '@/shared/constants/academic'
 import type { TeachingScheduleDto } from '@/shared/types/schedule'
 
-export function ScheduleDayCell({ dayOfWeek }: { dayOfWeek: number }) {
+export function ScheduleDayCell({
+  dayOfWeek,
+  isHolidayThisWeek = false,
+}: {
+  dayOfWeek: number
+  isHolidayThisWeek?: boolean
+}) {
   return (
-    <Badge variant="primary" size="xs">
-      {DAY_OF_WEEK_LABELS[dayOfWeek] ?? `Hari ${dayOfWeek}`}
-    </Badge>
+    <div className="inline-flex flex-wrap items-center gap-1.5">
+      <Badge variant="primary" size="xs">
+        {DAY_OF_WEEK_LABELS[dayOfWeek] ?? `Hari ${dayOfWeek}`}
+      </Badge>
+      {isHolidayThisWeek ? (
+        <Badge variant="warning" size="xs">
+          Libur
+        </Badge>
+      ) : null}
+    </div>
   )
 }
 

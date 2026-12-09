@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarRange, Plus, Users } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarOff, CalendarRange, Plus, Users } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
@@ -16,7 +16,9 @@ import {
 } from '@/features/schedule/queries/schedule-queries'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
+import { formatDate } from '@/lib/format'
 import { DAY_OF_WEEK_LABELS, SCHEDULE_DAY_TABS } from '@/shared/constants/academic'
+import { CALENDAR_EVENT_LABELS } from '@/shared/constants/calendar'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import type { TeachingScheduleSearchParams } from '@/shared/schemas/schedule'
 import type { TableSearchParams } from '@/shared/types/common'
@@ -53,6 +55,29 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
   const assignments = options?.assignments ?? []
   const classes = options?.classes ?? []
   const teachers = options?.teachers ?? []
+  const todayDate = data?.todayDate ?? ''
+  const todayHolidays = useMemo(() => data?.todayHolidays ?? [], [data?.todayHolidays])
+  const weekHolidays = useMemo(() => data?.weekHolidays ?? [], [data?.weekHolidays])
+
+  const holidayDaysSet = useMemo(
+    () => new Set(weekHolidays.map((entry) => entry.dayOfWeek)),
+    [weekHolidays],
+  )
+
+  const dayTabs = useMemo(
+    () =>
+      SCHEDULE_DAY_TABS.map((tab) => {
+        const dayNum = Number(tab.value)
+        if (dayNum > 0 && holidayDaysSet.has(dayNum)) {
+          return {
+            value: tab.value,
+            label: `${tab.label} (Libur)`,
+          }
+        }
+        return tab
+      }),
+    [holidayDaysSet],
+  )
 
   const handleOpenCreate = () => {
     setModal({ open: true, row: null })
@@ -99,10 +124,11 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
         isTeacher,
         canEdit,
         busyRowId,
+        holidayDaysSet,
         onEdit: handleOpenEdit,
         onDelete: (item) => void handleDelete(item),
       }),
-    [busyRowId, canEdit, handleDelete, handleOpenEdit, isTeacher],
+    [busyRowId, canEdit, handleDelete, handleOpenEdit, holidayDaysSet, isTeacher],
   )
 
   const noActiveAcademicYear = !isLoading && activeAcademicYear === null
@@ -178,10 +204,49 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
         />
       ) : (
         <div className="space-y-4">
+          {todayHolidays.length > 0 || weekHolidays.length > 0 ? (
+            <div
+              role="status"
+              className="flex flex-col gap-3 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-2.5">
+                <CalendarOff className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-base-content">
+                    {todayHolidays.length > 0
+                      ? `Hari Ini Libur (${formatDate(todayDate, 'full')})`
+                      : 'Terdapat Hari Libur pada Minggu Ini'}
+                  </p>
+                  <p className="text-xs text-base-content/80">
+                    {todayHolidays.length > 0
+                      ? todayHolidays
+                          .map((h) => `${CALENDAR_EVENT_LABELS[h.type]}: ${h.description}`)
+                          .join(' · ')
+                      : weekHolidays
+                          .map(
+                            (entry) =>
+                              `${DAY_OF_WEEK_LABELS[entry.dayOfWeek]} (${formatDate(entry.date, 'medium')}): ${entry.holidays.map((h) => h.description).join(', ')}`,
+                          )
+                          .join(' · ')}
+                  </p>
+                </div>
+              </div>
+              <LinkButton
+                to="/kalender-akademik"
+                variant="outline"
+                size="xs"
+                icon={CalendarDays}
+                className="shrink-0"
+              >
+                Lihat Kalender
+              </LinkButton>
+            </div>
+          ) : null}
+
           {/* Tab filter hari agar Guru & Admin dapat melihat jadwal per hari dengan cepat (tersimpan di URL) */}
           <div className="overflow-x-auto pb-1">
             <Tabs
-              items={SCHEDULE_DAY_TABS}
+              items={dayTabs}
               value={String(searchState.day)}
               onChange={(nextDay) => {
                 onSearchStateChange({

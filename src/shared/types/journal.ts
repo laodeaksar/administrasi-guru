@@ -1,4 +1,5 @@
 import type { AttendanceStatus } from '../constants/academic'
+import type { CalendarHolidayMarkerDto } from './calendar'
 import type { ActiveAcademicYearSummary, ClassOptionDto, TeacherOptionDto } from './master-data'
 
 // Tipe data bersama untuk fitur Jurnal Mengajar & Presensi per pertemuan
@@ -87,6 +88,7 @@ export interface JournalPreparationResponse {
   topic: string
   incidentNotes: string
   reflection: string
+  holidaysOnDate: CalendarHolidayMarkerDto[]
   attendances: StudentAttendanceRowDto[]
 }
 

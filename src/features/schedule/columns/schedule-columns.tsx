@@ -14,6 +14,7 @@ export interface TeachingScheduleColumnOptions {
   isTeacher: boolean
   canEdit: boolean
   busyRowId: string | null
+  holidayDaysSet?: ReadonlySet<number>
   onEdit: (item: TeachingScheduleDto) => void
   onDelete: (item: TeachingScheduleDto) => void
 }
@@ -22,13 +23,22 @@ export function createTeachingScheduleColumns({
   isTeacher,
   canEdit,
   busyRowId,
+  holidayDaysSet,
   onEdit,
   onDelete,
 }: TeachingScheduleColumnOptions): DataTableColumnDef<TeachingScheduleDto>[] {
   const columns: DataTableColumnDef<TeachingScheduleDto>[] = columnHelper.columns([
     columnHelper.accessor('dayOfWeek', {
       header: 'Hari',
-      cell: (info) => <ScheduleDayCell dayOfWeek={info.getValue()} />,
+      cell: (info) => {
+        const day = info.getValue()
+        return (
+          <ScheduleDayCell
+            dayOfWeek={day}
+            isHolidayThisWeek={Boolean(holidayDaysSet?.has(day))}
+          />
+        )
+      },
     }),
     columnHelper.accessor('startTime', {
       header: 'Jam',

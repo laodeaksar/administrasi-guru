@@ -15,7 +15,7 @@ Jika dokumen bertentangan, ikuti `PRD.md`.
 
 ## 2. Aturan Utama
 
-1. **Kerjakan hanya Fitur MVP** (`PRD.md` bagian 4.1). Jangan membuat fitur Tahap 2 atau Tahap 3, dan jangan membuat tabel database untuknya.
+1. **Kerjakan Fitur MVP dan fitur Tahap 2 yang sudah aktif** (`PRD.md` bagian 4.1 dan 4.2, dikerjakan bertahap sesuai arahan Project Owner). Jangan membuat fitur Tahap 3, dan jangan membuat tabel database untuk Tahap 3.
 2. **Jangan mengarang data atau keputusan.** Bagian bertanda `[...]` belum diputuskan. Berhenti dan tanyakan ke Project Owner. Jangan menebak angka, bobot, aturan nilai, atau nama.
 3. **Tanpa layanan berbayar.** Pakai hanya layanan dengan paket gratis yang tercantum di `PRD.md` bagian 7. Minta persetujuan sebelum menambah layanan atau paket baru.
 4. **Jangan menambah teknologi di luar tech-stack** tanpa persetujuan. Jika perlu pustaka tambahan (misalnya untuk ekspor PDF/Excel), pilih yang gratis dan jelaskan alasannya.
@@ -24,7 +24,7 @@ Jika dokumen bertentangan, ikuti `PRD.md`.
 
 ## 3. Tech-Stack
 
-TanStack Start + TanStack Redact, TanStack Router (SSR) + Router SSR Query, React Query, React Form, React Table, React Store, TanStack Charts, Hono, Drizzle, PostgreSQL (Supabase), Better Auth, Zod + @hono/zod-validator, Tailwind CSS + DaisyUI, Lucide, Vercel.
+TanStack Start + TanStack Redact, TanStack Router (SSR) + Router SSR Query, React Query, React Form, React Table, React Store, TanStack Charts, Hono, Drizzle, PostgreSQL (Supabase), Better Auth, Zod + @hono/zod-validator, Tailwind CSS + DaisyUI, Lucide, jsPDF + jspdf-autotable, ExcelJS, (opsional penyimpanan file gratis: Supabase Storage / Cloudflare R2 via `process.env`), Vercel.
 
 **Hono berjalan di dalam TanStack Start.** Hanya ada satu proyek dan satu deployment. Jangan membuat server terpisah.
 
@@ -32,8 +32,8 @@ TanStack Start + TanStack Redact, TanStack Router (SSR) + Router SSR Query, Reac
 
 ### Hak akses
 - Pembatasan akses **wajib di server (API)**. Menyembunyikan menu di layar tidak cukup.
-- Guru hanya mengakses data kelas dan mata pelajaran yang ia ampu. Wali Kelas hanya membaca data kelas perwaliannya. Siswa hanya membaca data dirinya sendiri.
-- Kepala Sekolah dan Admin adalah **dua peran terpisah**. Kepala Sekolah hanya membaca semua data dan memantau kelengkapan. Admin mengelola data dasar dan akun pengguna. Admin juga boleh melihat jurnal, presensi, dan nilai.
+- Guru hanya mengakses data kelas dan mata pelajaran yang ia ampu, mengatur target pertemuannya sendiri, membuat/mengelola catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu, serta mengelola materi ajar miliknya di Bank Materi. Wali Kelas hanya membaca data lintas mapel dan seluruh catatan sikap & konseling di kelas perwaliannya. Siswa hanya membaca nilai dan presensi dirinya sendiri, kalender akademik, dan bank materi ajar (tidak bisa melihat catatan sikap & konseling).
+- Kepala Sekolah dan Admin adalah **dua peran terpisah**. Kepala Sekolah hanya membaca semua data termasuk catatan sikap & konseling, kalender akademik, bank materi ajar, serta memantau kelengkapan dan progres ketercapaian materi. Admin mengelola data dasar, jadwal mengajar, kalender akademik (`/pengaturan/kalender-akademik`), dan akun pengguna. Admin juga boleh melihat jurnal, presensi, nilai, dan kalender akademik, namun **tidak** memiliki akses ke catatan sikap & konseling maupun bank materi ajar.
 - Daftar peran akun: admin, kepala_sekolah, guru, siswa.
 - Wali Kelas bukan peran akun. Statusnya ditentukan dari kolom wali kelas di tabel `kelas`.
 
@@ -79,14 +79,26 @@ Ikuti `ARCHITECTURE.md` bagian 9. Proyek sudah ada, jadi sesuaikan dengan strukt
 - `shared/` berisi aturan Zod, konstanta, dan tipe yang dipakai layar dan server.
 - `server/modules/<nama-fitur>/` berisi handler dan service (aturan bisnis). Rumus kehadiran dan pembobotan nilai ditulis di sini, bukan di komponen.
 - Fitur tidak boleh mengimpor fitur lain. `server/` tidak boleh mengimpor `features/`, `components/`, atau `routes/`.
-- Nama file dan folder kode: kebab-case bahasa Inggris. Jangan membuat folder untuk fitur Tahap 2 dan 3.
+- Nama file dan folder kode: kebab-case bahasa Inggris. Jangan membuat folder untuk fitur Tahap 3 (fitur Tahap 2 aktif sudah memiliki foldernya masing-masing).
 
-### Routes pengaturan
-- `/pengaturan` (menu, sesuai peran) dan `/pengaturan/akun` (semua peran).
-- Admin: `/pengaturan/sekolah`, `/pengaturan/tahun-ajaran`, `/pengaturan/penilaian`, `/pengaturan/presensi`, `/pengaturan/pengguna`.
-- Guru dan Wali Kelas: `/pengaturan/kategori-penilaian`.
-- Kepala Sekolah dan Siswa hanya `/pengaturan/akun`. Route lain menampilkan halaman tanpa akses, dan server juga memeriksa peran.
-- Presensi pada tanggal yang sama diperbarui, bukan digandakan.
+### Routes aplikasi & pengaturan
+- **Routes utama (terautentikasi):**
+  - `/dasbor` (semua peran; memuat progres ketercapaian materi & modal **Atur Target** untuk Guru serta pemantauan progres untuk Kepala Sekolah)
+  - `/jadwal-mengajar` (Admin kelola, Guru & Kepala Sekolah baca; terhubung penanda libur kalender)
+  - `/jurnal-mengajar` & `/jurnal-mengajar/catat` (Guru kelola milik sendiri; Admin & Kepala Sekolah baca; peringatan hari libur non-pemblokir)
+  - `/presensi` (Guru, Wali Kelas, Admin, Kepala Sekolah, dan Siswa sesuai cakupan)
+  - `/nilai` & `/nilai/$assessmentId` (Guru kelola; Admin, Kepala Sekolah, Siswa sesuai cakupan)
+  - `/kelas-perwalian` (khusus Wali Kelas, baca-saja)
+  - `/catatan-sikap` (Guru & Wali Kelas sesuai cakupan; Kepala Sekolah baca; Admin & Siswa ditolak 403)
+  - `/kalender-akademik` (semua peran baca-saja)
+  - `/bank-materi` (Guru kelola milik sendiri; Kepala Sekolah & Siswa baca-saja; Admin ditolak 403)
+  - `/data-dasar/kelas`, `/data-dasar/siswa`, `/data-dasar/mata-pelajaran`, `/data-dasar/penugasan-mengajar` (Admin kelola, Kepala Sekolah baca, Guru & Siswa ditolak 403)
+- **Routes pengaturan:**
+  - `/pengaturan` (menu, sesuai peran) dan `/pengaturan/akun` (semua peran).
+  - Admin: `/pengaturan/sekolah`, `/pengaturan/tahun-ajaran`, `/pengaturan/penilaian`, `/pengaturan/presensi`, `/pengaturan/pengguna`, `/pengaturan/kalender-akademik`.
+  - Guru dan Wali Kelas: `/pengaturan/kategori-penilaian`.
+  - Kepala Sekolah dan Siswa hanya `/pengaturan/akun`. Route lain menampilkan halaman tanpa akses, dan server juga memeriksa peran.
+  - Presensi pada tanggal yang sama diperbarui, bukan digandakan.
 
 ### Perilaku saat menyimpan
 - Berhasil: toast berhasil, lalu kembali ke **halaman sebelumnya** dengan pencarian, filter, dan nomor halaman yang sama.
@@ -124,7 +136,7 @@ Syarat kata sandi: minimal 8 karakter, huruf besar, huruf kecil, angka, simbol. 
 - **Nama variabel, fungsi, dan komponen:** bahasa **Inggris**.
 - **Komentar kode:** bahasa **Indonesia**.
 - **Nama routes (alamat halaman dan alamat API):** bahasa **Indonesia**, huruf kecil, dipisah tanda hubung. Contoh: `/masuk`, `/dasbor`, `/jurnal-mengajar`, `/presensi`, `/nilai`, `/api/jurnal-mengajar`.
-- **Nama tabel dan kolom database:** mengikuti `PRD.md` bagian 6 (Indonesia, huruf kecil dengan garis bawah). `[Konfirmasi: nama variabel di kode yang merujuk ke tabel tetap bahasa Inggris, misalnya tabel jurnal_mengajar menjadi teachingJournal. Jika tidak setuju, kabari Project Owner.]`
+- **Nama tabel dan kolom database:** mengikuti `PRD.md` bagian 6 (Indonesia, huruf kecil dengan garis bawah), sedangkan nama variabel di kode tetap bahasa Inggris (misalnya `teachingJournals`, `attitudeNotes`, `academicCalendar`, `teachingMaterials`).
 - **Teks antarmuka** untuk pengguna tetap bahasa Indonesia.
 
 ## 7. Urutan Kerja yang Disarankan
@@ -144,18 +156,18 @@ Berhenti dan tanyakan jika menemukan tanda `[...]` yang menghalangi langkah beri
 
 ## 8. Checklist Sebelum Melaporkan Selesai
 
-- [ ] Hanya fitur MVP yang dibuat.
-- [ ] Hak akses diperiksa di server untuk setiap peran.
-- [ ] Kata sandi hasil generate memenuhi semua syarat dan hanya tampil satu kali.
-- [ ] Pengguna dengan status wajib ganti kata sandi tidak bisa membuka halaman lain.
-- [ ] Semua data masuk divalidasi dengan Zod di server.
-- [ ] Komponen reusable dipakai, tidak ada duplikat.
-- [ ] Halaman dengan filter memakai `validateSearch`.
-- [ ] Setelah Simpan kembali ke halaman sebelumnya.
-- [ ] Tidak ada panggilan API langsung dari komponen: semua lewat query dan mutation di `queries/` milik fitur.
-- [ ] Tampilan nyaman di HP, tema terang dan gelap berfungsi.
-- [ ] Tidak ada layanan berbayar, tidak ada rahasia tertulis di proyek.
-- [ ] Tidak ada data karangan. Semua `[...]` yang belum terjawab sudah ditanyakan.
+- [x] Hanya fitur MVP dan fitur Tahap 2 aktif yang disetujui Project Owner yang dibuat (tanpa fitur Tahap 3).
+- [x] Hak akses diperiksa di server untuk setiap peran (termasuk isolasi catatan konseling, kepemilikan materi ajar, dan target pertemuan).
+- [x] Kata sandi hasil generate memenuhi semua syarat dan hanya tampil satu kali.
+- [x] Pengguna dengan status wajib ganti kata sandi tidak bisa membuka halaman lain.
+- [x] Semua data masuk divalidasi dengan Zod di server (termasuk validasi magic-byte & ukuran 4 MB untuk file materi).
+- [x] Komponen reusable dipakai, tidak ada duplikat.
+- [x] Halaman dengan filter memakai `validateSearch`.
+- [x] Setelah Simpan kembali ke halaman sebelumnya.
+- [x] Tidak ada panggilan API langsung dari komponen: semua lewat query dan mutation di `queries/` milik fitur.
+- [x] Tampilan nyaman di HP, tema terang dan gelap berfungsi.
+- [x] Tidak ada layanan berbayar, tidak ada rahasia tertulis di proyek.
+- [x] Tidak ada data karangan; keputusan fitur Tahap A–D telah dikonfirmasi Project Owner sebelum dikerjakan.
 
 ## 9. Cara Melaporkan ke Project Owner
 

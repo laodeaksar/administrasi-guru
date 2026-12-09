@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { CalendarRange, Plus, School } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
@@ -29,7 +28,6 @@ export interface ClassesViewProps {
 
 // Halaman daftar dan pengelolaan kelas (/data-dasar/kelas)
 export function ClassesView({ role, searchState, onSearchStateChange }: ClassesViewProps) {
-  const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
   const canEdit = role === USER_ROLES.ADMIN
@@ -106,7 +104,6 @@ export function ClassesView({ role, searchState, onSearchStateChange }: ClassesV
       <PageHeader
         title="Daftar Kelas"
         description="Kelola nama kelas, tingkat, tahun ajaran, dan wali kelas."
-        onBack={() => void navigate({ to: '/data-dasar' })}
         actions={
           canEdit ? (
             <HeaderButton

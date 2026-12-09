@@ -16,7 +16,10 @@ Seluruh teknologi yang digunakan berlisensi terbuka dan dapat dijalankan pada pa
 - **Data Dasar & Jadwal Mengajar:** Kelas (beserta Wali Kelas), Siswa (beserta penempatan kelas dan pembuatan akun NISN), Mata Pelajaran, Penugasan Mengajar, dan Jadwal Mengajar per hari.
 - **Jurnal Mengajar & Presensi:** Pencatatan jurnal dan presensi seluruh siswa kelas dalam satu form dan satu simpan atomik (*semua tersimpan bersama atau batal bersama*), pencegahan duplikasi pertemuan di tanggal yang sama, serta rekap persentase kehadiran per bulan dan per semester.
 - **Penilaian & Kelas Perwalian:** Kategori penilaian per kelas-mapel dengan total bobot wajib **100%**, pencatatan nilai asesmen dan remedial, perhitungan nilai akhir otomatis di server, serta halaman **Kelas Perwalian** (hanya membaca) untuk Wali Kelas.
-- **Dasbor & Ekspor Laporan:** Dasbor sesuai peran (jadwal hari ini, grafik kehadiran, serta status kelengkapan administrasi per guru bagi Kepala Sekolah) dan ekspor **PDF** serta **Excel** untuk Jurnal Mengajar, Rekap Presensi, dan Daftar Nilai.
+- **Dasbor, Progres Ketercapaian Materi & Ekspor Laporan:** Dasbor sesuai peran (jadwal hari ini, grafik kehadiran, target jumlah pertemuan & progres materi per penugasan guru dengan penanda **Tertinggal** di bawah 50% bagi Kepala Sekolah, serta status kelengkapan administrasi per guru) dan ekspor **PDF** serta **Excel** untuk Jurnal Mengajar, Rekap Presensi, dan Daftar Nilai.
+- **Catatan Sikap & Konseling:** Pencatatan karakter positif, pelanggaran tata tertib, prestasi non-akademik, dan konseling oleh Guru untuk siswa di kelas yang diampu, dengan isolasi akses ketat (Guru pencatat, Wali Kelas untuk kelas perwaliannya, dan Kepala Sekolah hanya membaca; Admin dan Siswa tidak memiliki akses).
+- **Kalender Akademik & Hari Efektif:** Pengaturan hari libur nasional, libur sekolah, dan kegiatan non-belajar oleh Admin (`/pengaturan/kalender-akademik`), tampilan kalender baca-saja untuk seluruh peran (`/kalender-akademik`), perhitungan hari efektif semester otomatis di server (5 hari sekolah Senin–Jumat), penanda libur di Jadwal & Dasbor, serta peringatan non-pemblokir di form Jurnal Mengajar.
+- **Bank Materi Ajar:** Penyimpanan presentasi, modul PDF, tautan video, dan LKPD oleh Guru melalui tautan online (selalu aktif) maupun unggah file opsional (maksimal 4 MB; PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) via Supabase Storage atau Cloudflare R2. Kepala Sekolah dan Siswa hanya membaca.
 
 ---
 
@@ -25,7 +28,7 @@ Seluruh teknologi yang digunakan berlisensi terbuka dan dapat dijalankan pada pa
 - **Aplikasi Full-Stack:** React 19, TypeScript, TanStack Start, TanStack Router, TanStack Query, TanStack Form, TanStack Table, TanStack Store, TanStack Charts
 - **Tampilan:** Tailwind CSS v4 + DaisyUI v5 (mendukung mode terang dan gelap, responsif HP dan desktop)
 - **Server & Validasi:** Hono + Zod
-- **Database & Autentikasi:** PostgreSQL (Supabase) + Drizzle ORM + Better Auth
+- **Database, Penyimpanan File & Autentikasi:** PostgreSQL (Supabase) + Drizzle ORM + Better Auth + penyimpanan file opsional Supabase Storage / Cloudflare R2 (`process.env`)
 - **Ekspor Laporan:** `jspdf` + `jspdf-autotable` (PDF) dan `exceljs` (Excel)
 
 ---
@@ -58,6 +61,9 @@ Lalu buka file `.env` dan isi nilainya:
 | `SEED_ADMIN_NAME` | Saat seed | Nama lengkap akun Admin pertama (contoh: `Admin Sekolah`). |
 | `SEED_ADMIN_EMAIL` | Saat seed | Email untuk login Admin pertama. |
 | `SEED_ADMIN_PASSWORD` | Saat seed | Kata sandi awal Admin pertama (wajib minimal 8 karakter, ada huruf besar, huruf kecil, angka, dan simbol). |
+| `STORAGE_PROVIDER` | Opsional | Penyedia unggah file Bank Materi Ajar: `supabase`, `r2`, atau kosongkan untuk mode tautan online saja. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Opsional | Diisi jika memakai `STORAGE_PROVIDER=supabase` (bucket bawaan: `materi-ajar`). |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Opsional | Diisi jika memakai `STORAGE_PROVIDER=r2`. |
 
 > **Penting:** Jangan pernah mengunggah (*commit*) file `.env` ke GitHub atau membagikan isinya di chat. File `.env` sudah masuk daftar pengecualian di `.gitignore`.
 
@@ -89,7 +95,7 @@ Buka browser lalu kunjungi `http://localhost:3000`.
 - `npm run format:check` — memeriksa kerapian format kode dengan Oxfmt
 
 ### Dokumentasi Pemeriksaan Keamanan
-- **[Daftar Periksa Verifikasi Hak Akses Peran API](docs/checklist-verifikasi-hak-akses-api.md)** — matriks lengkap verifikasi validasi peran di server (*Admin*, *Kepala Sekolah*, *Guru*, *Wali Kelas*, *Siswa*) dan skenario isolasi kepemilikan data untuk seluruh 63 *endpoint* API.
+- **[Daftar Periksa Verifikasi Hak Akses Peran API](docs/checklist-verifikasi-hak-akses-api.md)** — matriks lengkap verifikasi validasi peran di server (*Admin*, *Kepala Sekolah*, *Guru*, *Wali Kelas*, *Siswa*) dan skenario isolasi kepemilikan data untuk seluruh 81 *endpoint* API (14 modul).
 
 ---
 
@@ -114,7 +120,7 @@ Vercel bekerja dengan sistem *serverless* (server menyala otomatis saat ada peng
 5. Kode aplikasi di `src/server/db/client.ts` sudah menyiapkan pengaturan `prepare: false`, koneksi SSL otomatis, dan batas koneksi singkat agar bekerja stabil dengan Transaction Pooler Supabase.
 
 ### 3. Daftar Variabel Lingkungan (*Environment Variables*) di Vercel
-Siapkan 6 pengaturan berikut untuk dimasukkan di menu **Settings → Environment Variables** pada proyek Vercel Anda (centang **Production**):
+Siapkan 6 pengaturan wajib berikut (ditambah variabel penyimpanan file opsional bila ingin mengaktifkan unggah file di Bank Materi) di menu **Settings → Environment Variables** pada proyek Vercel Anda (centang **Production**):
 
 | Nama Variabel | Nilai yang Diisi |
 | --- | --- |
@@ -124,8 +130,11 @@ Siapkan 6 pengaturan berikut untuk dimasukkan di menu **Settings → Environment
 | `SEED_ADMIN_NAME` | Nama Admin pertama *(opsional setelah akun Admin selesai dibuat)* |
 | `SEED_ADMIN_EMAIL` | Email Admin pertama *(opsional setelah akun Admin selesai dibuat)* |
 | `SEED_ADMIN_PASSWORD` | Kata sandi awal Admin pertama *(opsional setelah akun Admin selesai dibuat)* |
+| `STORAGE_PROVIDER` | Opsional: `supabase` atau `r2` *(kosongkan jika hanya memakai tautan online di Bank Materi)* |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Opsional: diisi bila `STORAGE_PROVIDER=supabase` |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Opsional: diisi bila `STORAGE_PROVIDER=r2` |
 
-> **Catatan Keamanan:** Saat server menyala pertama kali dan database sudah terhubung, aplikasi otomatis memeriksa migrasi dan membuat akun Admin pertama jika belum ada dan `SEED_ADMIN_*` terisi. Setelah Anda berhasil login sebagai Admin dan mengganti kata sandi, **disarankan menghapus** ketiga variabel `SEED_ADMIN_*` dari Vercel.
+> **Catatan Keamanan:** Saat server menyala pertama kali dan database sudah terhubung, aplikasi otomatis memeriksa migrasi dan membuat akun Admin pertama jika belum ada dan `SEED_ADMIN_*` terisi. Setelah Anda berhasil login sebagai Admin dan mengganti kata sandi, **disarankan menghapus** ketiga variabel `SEED_ADMIN_*` dari Vercel. Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY` atau `R2_SECRET_ACCESS_KEY` di variabel berawalan `VITE_`.
 
 ### 4. Langkah Menghubungkan GitHub ke Vercel
 1. Pastikan kode terbaru sudah berada di repository GitHub `https://github.com/laodeaksar/administrasi.git` branch `main`.
@@ -141,13 +150,16 @@ Siapkan 6 pengaturan berikut untuk dimasukkan di menu **Settings → Environment
    - Atur **Function Region** ke **Singapore (`sin1`)** di **Settings → Functions** lalu Redeploy bila sebelumnya masih di wilayah default.
 8. Buka alamat website Anda, periksa `/api/kesehatan` untuk memastikan database tersambung (`"ok": true`), lalu login sebagai Admin di `/masuk` dan segera ganti kata sandi.
 
-### 5. Pengingat Batas Paket Gratis (*Free Tier*) Vercel & Supabase
-Untuk penggunaan satu sekolah dengan perkiraan **sekitar 20 pengguna aktif (sudah termasuk siswa)**, paket gratis Vercel dan Supabase umumnya **sangat mencukupi**, namun perlu memperhatikan beberapa batasan berikut:
-- **Supabase Free Tier:**
+### 5. Pengingat Batas Paket Gratis (*Free Tier*) Database, Penyimpanan File & Hosting
+Untuk penggunaan satu sekolah dengan perkiraan **sekitar 20 pengguna aktif (sudah termasuk siswa)**, paket gratis yang digunakan **sangat mencukupi**, namun perlu memperhatikan batasan berikut setelah penambahan 4 fitur Tahap 2:
+- **Supabase Database (PostgreSQL Free Tier):**
   - **Jeda otomatis (*auto-pause*):** proyek database gratis akan otomatis dihentikan sementara jika **tidak ada aktivitas sama sekali selama 7 hari berturut-turut** (misalnya saat libur panjang sekolah). Database bisa diaktifkan kembali kapan saja lewat tombol *Restore/Resume* di dasbor Supabase, tanpa kehilangan data.
-  - **Kapasitas database:** batas penyimpanan sekitar **500 MB** (untuk data teks jurnal, presensi, dan nilai dari ~20 pengguna, kapasitas ini biasanya cukup untuk bertahun-tahun).
+  - **Kapasitas database:** batas penyimpanan sekitar **500 MB** (tambahan tabel `catatan_sikap`, `kalender_akademik`, `materi_ajar` hanya menyimpan teks dan tautan/metadata sehingga sangat ringan dan tetap cukup untuk bertahun-tahun).
   - **Batas proyek gratis:** maksimal 2 proyek aktif pada satu akun gratis Supabase.
+- **Penyimpanan File Bank Materi Ajar *(opsional, batas unggah aplikasi 4 MB/file)*:**
+  - **Mode Tautan Online (bawaan, tanpa kuota):** menyimpan tautan Google Drive/Docs/YouTube tidak memakan kuota penyimpanan file maupun trafik unduhan sama sekali.
+  - **Supabase Storage (Free Tier):** kapasitas penyimpanan **1 GB** dan kuota unduhan (*egress*) sekitar **2 GB/bulan** (setara ±250–500 file modul/presentasi, dengan ~500 kali unduhan per bulan untuk file ukuran maksimal 4 MB). Bila proyek Supabase dijeda setelah 7 hari tanpa aktivitas, file juga ikut tertunda sampai proyek di-*Resume*.
+  - **Cloudflare R2 (Free Tier):** kapasitas **10 GB/bulan**, **0 biaya transfer/unduhan (*egress* gratis tanpa batas)**, serta **1 juta operasi tulis (Class A)** dan **10 juta operasi baca (Class B) per bulan** — jauh melampaui kebutuhan 20 pengguna. *(Catatan: aktivasi Cloudflare R2 umumnya meminta verifikasi metode pembayaran, meski tetap Rp0 selama pemakaian di dalam kuota gratis.)*
 - **Vercel Hobby (Gratis):**
-  - Ditujukan untuk penggunaan pribadi/non-komersial dengan kuota transfer data (*bandwidth*) dan pemanggilan fungsi server bulanan yang cukup longgar untuk ~20 pengguna.
-  - Jika nanti jumlah pengguna atau trafik meningkat besar, atau butuh jaminan aktif tanpa jeda saat libur sekolah, Anda dapat mempertimbangkan upgrade ke paket berbayar.
-- Selalu periksa halaman harga resmi terbaru di [vercel.com/pricing](https://vercel.com/pricing) dan [supabase.com/pricing](https://supabase.com/pricing) karena ketentuan paket gratis dapat berubah sewaktu-waktu.
+  - Ditujukan untuk penggunaan pribadi/non-komersial dengan kuota transfer data (*bandwidth*) dan pemanggilan fungsi server bulanan yang cukup longgar untuk ~20 pengguna. Perlu diperhatikan bahwa unggahan file melalui *serverless function* Vercel memiliki batas payload per permintaan sekitar **4,5 MB**, sehingga batas aplikasi **4 MB per file** menjaga proses unggah tetap aman.
+- Selalu periksa halaman harga resmi terbaru di [vercel.com/pricing](https://vercel.com/pricing), [supabase.com/pricing](https://supabase.com/pricing), dan [developers.cloudflare.com/r2/pricing](https://developers.cloudflare.com/r2/pricing) karena ketentuan paket gratis dapat berubah sewaktu-waktu.

@@ -2,7 +2,7 @@
 
 Dokumen ini digunakan untuk melacak dan memverifikasi bahwa **pengecekan hak akses peran dilakukan langsung di server** pada seluruh alamat (*endpoint*) API aplikasi **Kasiaar**, bukan sekadar menyembunyikan menu di layar. Tujuannya adalah memastikan **Admin**, **Kepala Sekolah**, **Guru**, **Wali Kelas**, dan **Siswa** hanya dapat mengakses dan mengubah data yang menjadi haknya.
 
-> **Status Audit Kode Sumber:** Seluruh 63 *endpoint* API pada 11 kelompok modul telah diperiksa langsung terhadap kode server (*middleware* autentikasi, pengecekan peran, dan penyaringan data di lapisan *service*). Kolom **Uji QA** sengaja dibiarkan kosong (`[ ]`) agar penguji dapat mencentangnya saat pengujian langsung menggunakan akun nyata di lingkungan target (lokal / staging / produksi).
+> **Status Audit Kode Sumber:** Seluruh **81 *endpoint* API pada 14 kelompok modul** (MVP + Tahap 2 Aktif) telah diperiksa langsung terhadap kode server (*middleware* autentikasi, pengecekan peran, validasi Zod/magic-byte file, dan penyaringan data di lapisan *service*). Kolom **Uji QA** dibiarkan kosong (`[ ]`) agar penguji dapat mencentangnya saat pengujian manual dengan akun nyata di lingkungan target (lokal / staging / produksi).
 
 ---
 
@@ -188,14 +188,59 @@ Khusus Guru yang tercatat sebagai Wali Kelas di tahun ajaran aktif (**hanya memb
 
 ---
 
-### Modul 11: Dasbor & Ekspor Laporan PDF/Excel (`/api/dasbor`, `/api/ekspor/*`)
+### Modul 11: Dasbor, Target Pertemuan & Ekspor Laporan PDF/Excel (`/api/dasbor/*`, `/api/ekspor/*`)
 
 | Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| `GET /api/dasbor` | ✅ 200 *(ringkasan admin)* | ✅ 200 *(kelengkapan guru + grafik)* | 🔒 200 *(jadwal + grafik sendiri)* | 🔒 200 *(jadwal + grafik diampu/wali)* | 🔒 200 *(ringkasan pribadi)* | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/dasbor` | ✅ 200 *(ringkasan admin)* | ✅ 200 *(kelengkapan + progres semua guru)* | 🔒 200 *(jadwal + grafik + progres sendiri)* | 🔒 200 *(jadwal + grafik + progres sendiri)* | 🔒 200 *(ringkasan pribadi)* | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/dasbor/target-pertemuan` | 🚫 403 | 🚫 403 | 🔒 200 *(penugasan sendiri)* | 🔒 200 *(penugasan sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/ekspor/jurnal-mengajar` | 👁️ 200 | 👁️ 200 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/ekspor/presensi` | 👁️ 200 | 👁️ 200 | 🔒 200 *(kelas diampu)* | 🔒 200 *(diampu + kelas wali)* | 🔒 200 *(NISN sendiri)* | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/ekspor/nilai` | 👁️ 200 | 👁️ 200 | 🔒 200 *(penugasan sendiri)* | 🔒 200 *(penugasan sendiri)* | 🔒 200 *(NISN sendiri)* | ⛔ 401 | Terverifikasi | [ ] |
+
+---
+
+### Modul 12: Catatan Sikap & Konseling (`/api/catatan-sikap/*`)
+
+Seluruh *endpoint* modul ini memblokir **Admin** dan **Siswa** (`403 FORBIDDEN`). Guru hanya dapat mencatat siswa di kelas yang ia ampu serta mengubah/menghapus catatan buatannya sendiri; Wali Kelas hanya membaca tambahan catatan siswa kelas perwaliannya; Kepala Sekolah hanya membaca seluruh catatan.
+
+| Metode & Endpoint | Admin | Kepala Sekolah | Guru *(Non-Wali)* | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `GET /api/catatan-sikap/opsi` | 🚫 403 | 👁️ 200 | 🔒 200 *(siswa kelas diampu)* | 🔒 200 *(opsi kelas wali + diampu)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/catatan-sikap` | 🚫 403 | 👁️ 200 | 🔒 200 *(hanya catatan sendiri)* | 🔒 200 *(sendiri + kelas wali)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/catatan-sikap/:id` | 🚫 403 | 👁️ 200 | 🔒 200 *(hanya catatan sendiri)* | 🔒 200 *(sendiri + kelas wali)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/catatan-sikap` | 🚫 403 | 🚫 403 | 🔒 201 *(siswa kelas diampu)* | 🔒 201 *(siswa kelas diampu)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/catatan-sikap/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(hanya milik sendiri)* | 🔒 200 *(hanya milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `DELETE /api/catatan-sikap/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(hanya milik sendiri)* | 🔒 200 *(hanya milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+
+---
+
+### Modul 13: Kalender Akademik & Kelola Libur (`/api/kalender-akademik`, `/api/pengaturan/kalender-akademik/*`)
+
+Tampilan baca-saja dan perhitungan hari efektif dapat diakses semua peran yang sudah login; tambah, ubah, dan hapus agenda kalender khusus **Admin**.
+
+| Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `GET /api/kalender-akademik` | 👁️ 200 | 👁️ 200 | 👁️ 200 | 👁️ 200 | 👁️ 200 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/pengaturan/kalender-akademik` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/pengaturan/kalender-akademik` | ✅ 201 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/pengaturan/kalender-akademik/:id` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `DELETE /api/pengaturan/kalender-akademik/:id` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+
+---
+
+### Modul 14: Bank Materi Ajar (`/api/bank-materi/*`)
+
+Sesuai keputusan Project Owner: **Guru, Kepala Sekolah, dan Siswa** boleh membaca dan mengunduh materi; **Admin ditolak (`403`)**; hanya **Guru** pemilik materi yang boleh menambah, mengubah, dan menghapus materinya sendiri.
+
+| Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `GET /api/bank-materi/opsi` | 🚫 403 | 👁️ 200 | ✅ 200 | ✅ 200 | 👁️ 200 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/bank-materi` | 🚫 403 | 👁️ 200 | ✅ 200 | ✅ 200 | 👁️ 200 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/bank-materi/:id/unduh` | 🚫 403 | 👁️ 200 | ✅ 200 | ✅ 200 | 👁️ 200 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/bank-materi` | 🚫 403 | 🚫 403 | 🔒 201 | 🔒 201 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/bank-materi/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `DELETE /api/bank-materi/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 
 ---
 
@@ -218,6 +263,11 @@ Bagian ini memverifikasi bahwa meskipun sebuah *endpoint* mengizinkan peran tert
 | ISO-11 | **Siswa A** | Mencoba membuka detail asesmen kelas (`GET /api/nilai/asesmen/:id`) untuk melihat daftar nilai teman sekelas | `403 FORBIDDEN` | Terverifikasi | [ ] |
 | ISO-12 | **Siswa A** | Mencoba mengakses `GET /api/dasbor` | Hanya menerima ringkasan presensi & nilai milik Siswa A (bukan data kelas atau guru) | Terverifikasi | [ ] |
 | ISO-13 | **Admin** | Mencoba me-reset/generate ulang kata sandi akunnya sendiri lewat `POST /api/pengaturan/pengguna/:id_sendiri/generate-ulang-kata-sandi` | Ditolak oleh server (`400`) agar Admin tidak mengunci diri sendiri; ganti sandi pribadi lewat `/pengaturan/akun` | Terverifikasi | [ ] |
+| ISO-14 | **Guru B (Non-Wali)** | Mencoba membaca, mengubah, atau menghapus catatan sikap/konseling buatan **Guru A** (`GET/PUT/DELETE /api/catatan-sikap/:id`) atau melihat di daftar | `403 FORBIDDEN` pada detail/ubah/hapus dan tidak pernah muncul di `GET /api/catatan-sikap` | Terverifikasi | [ ] |
+| ISO-15 | **Guru A** | Mengirim `POST /api/catatan-sikap` untuk siswa di kelas yang **tidak** ia ampu | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-16 | **Guru A** | Mencoba mengubah atau menghapus materi ajar milik **Guru B** (`PUT/DELETE /api/bank-materi/:id`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-17 | **Guru A** | Mengirim `PUT /api/dasbor/target-pertemuan` berisi `subjectAssignmentId` milik **Guru B** | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-18 | **Guru A** | Mengunggah file palsu (misalnya HTML/EXE dinamai `.pdf`), ekstensi terlarang, atau file di atas **4 MB** ke `POST /api/bank-materi` | `400 INVALID_FILE_TYPE` / `400 FILE_TOO_LARGE` (diperiksa magic bytes & ukuran di server) | Terverifikasi | [ ] |
 
 ---
 
@@ -228,12 +278,12 @@ Untuk mencentang kolom **Uji QA** sebelum penayangan ke sekolah:
 1. **Siapkan 6 Akun Uji:**
    - 1 akun **Admin** (dari skrip `npm run db:seed`, sudah ganti kata sandi).
    - 1 akun **Kepala Sekolah**.
-   - 2 akun **Guru** (misalnya **Guru A** yang ditetapkan sebagai **Wali Kelas VII-A**, dan **Guru B** yang **bukan** wali kelas) dengan masing-masing memiliki penugasan mengajar, jurnal, dan nilai.
+   - 2 akun **Guru** (misalnya **Guru A** yang ditetapkan sebagai **Wali Kelas VII-A**, dan **Guru B** yang **bukan** wali kelas) dengan masing-masing memiliki penugasan mengajar, jurnal, nilai, catatan sikap/konseling, dan materi ajar.
    - 2 akun **Siswa** (**Siswa A** di kelas VII-A dan **Siswa B** di kelas berbeda atau sama) yang masuk memakai **NISN**.
    - 1 akun baru yang **belum mengganti kata sandi awal** untuk menguji skenario `G-2` dan `G-3`.
-2. **Uji Tanpa Login:** Buka jendela penyamaran (*Incognito/Private*) lalu akses alamat API terproteksi (misalnya `/api/dasbor`, `/api/pengaturan/sekolah`, `/api/nilai`, `/api/ekspor/nilai?format=pdf`) — pastikan seluruhnya mengembalikan **`401`**.
+2. **Uji Tanpa Login:** Buka jendela penyamaran (*Incognito/Private*) lalu akses alamat API terproteksi (misalnya `/api/dasbor`, `/api/pengaturan/sekolah`, `/api/nilai`, `/api/catatan-sikap`, `/api/kalender-akademik`, `/api/bank-materi`, `/api/ekspor/nilai?format=pdf`) — pastikan seluruhnya mengembalikan **`401`**.
 3. **Uji Lintas Peran:** Masuk bergantian memakai setiap akun uji, lalu gunakan tab *Network* pada *Developer Tools* browser (atau *HTTP client* seperti curl/Hoppscotch dengan cookie sesi masing-masing akun) untuk memastikan permintaan di luar wewenang mengembalikan **`403`** dan bukan sekadar tersembunyi di tampilan.
-4. **Uji Isolasi Kepemilikan (`ISO-01` s.d. `ISO-13`):** Salin ID penugasan, ID jurnal, ID asesmen, atau ID kelas milik Guru B, lalu coba kirimkan menggunakan sesi login Guru A (dan sebaliknya untuk Siswa A terhadap Siswa B). Pastikan seluruhnya ditolak **`403`** atau tersaring ketat pada data pribadi.
+4. **Uji Isolasi Kepemilikan (`ISO-01` s.d. `ISO-18`):** Salin ID penugasan, ID jurnal, ID asesmen, ID catatan konseling, ID materi ajar, atau ID kelas milik Guru B, lalu coba kirimkan menggunakan sesi login Guru A (dan sebaliknya untuk Siswa A terhadap Siswa B). Pastikan seluruhnya ditolak **`403`** atau tersaring ketat pada data pribadi.
 
 ---
 
@@ -241,4 +291,4 @@ Untuk mencentang kolom **Uji QA** sebelum penayangan ke sekolah:
 
 | Tanggal | Penguji | Lingkungan (Lokal / Staging / Produksi) | Modul Diuji | Temuan / Catatan | Status |
 | --- | --- | --- | --- | --- | --- |
-| _YYYY-MM-DD_ | _Nama Penguji_ | _Contoh: Staging Vercel_ | _Seluruh Modul 1–11 & ISO 01–13_ | _Belum ada temuan / jelaskan jika ada_ | _Lulus / Perlu Perbaikan_ |
+| _YYYY-MM-DD_ | _Nama Penguji_ | _Contoh: Staging Vercel_ | _Seluruh Modul 1–14 & ISO 01–18_ | _Belum ada temuan / jelaskan jika ada_ | _Lulus / Perlu Perbaikan_ |

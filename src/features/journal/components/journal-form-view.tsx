@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import {
   AlertCircle,
+  AlertTriangle,
   BookOpenText,
   Calendar,
   CheckCheck,
@@ -33,6 +34,7 @@ import {
   type AttendanceStatus,
   STUDENT_GENDER_LABELS,
 } from '@/shared/constants/academic'
+import { CALENDAR_EVENT_LABELS } from '@/shared/constants/calendar'
 import type { JournalFormSearchParams } from '@/shared/schemas/journal'
 import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { JournalPreparationResponse, StudentAttendanceRowDto } from '@/shared/types/journal'
@@ -414,6 +416,31 @@ function JournalEntryFormContent({
       className="space-y-6"
       noValidate
     >
+      {/* Peringatan jika tanggal yang dipilih tercatat sebagai hari libur (tidak memblokir penyimpanan) */}
+      {preparation.holidaysOnDate.length > 0 ? (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm text-base-content"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">
+              Peringatan Hari Libur ({formatIndonesianDate(preparation.date)})
+            </p>
+            <p className="mt-0.5 text-xs text-base-content/85">
+              Tanggal ini tercatat di Kalender Akademik sebagai{' '}
+              <span className="font-medium">
+                {preparation.holidaysOnDate
+                  .map((h) => `${CALENDAR_EVENT_LABELS[h.type]} (${h.description})`)
+                  .join(', ')}
+              </span>
+              . Anda tetap dapat mengisi dan menyimpan jurnal ini apabila pembelajaran atau kegiatan
+              pengganti tetap dilaksanakan.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {/* Info saat jurnal untuk penugasan + tanggal ini sudah tercatat sebelumnya */}
       {preparation.mode === 'edit' ? (
         <div

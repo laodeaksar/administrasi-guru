@@ -20,7 +20,7 @@ export interface TextFieldApi {
 export interface TextFieldProps {
   field: TextFieldApi
   label: string
-  type?: 'text' | 'email' | 'password' | 'tel' | 'search' | 'time'
+  type?: 'text' | 'email' | 'password' | 'tel' | 'search' | 'time' | 'url'
   placeholder?: string
   helperText?: string
   validatorHint?: string

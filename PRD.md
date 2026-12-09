@@ -16,20 +16,24 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 
 ### Guru
 - Mengelola kelas dan mata pelajaran yang diampu sendiri: jurnal, absensi, dan nilai.
+- Mencatat catatan sikap (positif, pelanggaran) dan konseling untuk siswa di kelas yang diampu, serta melihat catatan yang dibuatnya sendiri (semua guru boleh membuat catatan konseling, tanpa peran khusus Guru BK).
 
 ### Wali Kelas
 - Guru yang juga bisa melihat rekap nilai dan absensi **lintas mata pelajaran** untuk kelas perwaliannya.
+- Dapat melihat seluruh catatan sikap (positif, pelanggaran) dan catatan konseling siswa di kelas perwaliannya.
 
 ### Kepala Sekolah
-- Peran terpisah dari Admin. Memantau kelengkapan administrasi guru dan melihat data (hanya membaca).
+- Peran terpisah dari Admin. Memantau kelengkapan administrasi guru dan melihat data (hanya membaca), termasuk seluruh catatan sikap dan catatan konseling.
 
 ### Admin
 - Peran terpisah dari Kepala Sekolah. Mengelola data dasar (kelas, siswa, mata pelajaran, penugasan guru) dan membuat akun Guru dan Siswa beserta kata sandinya.
 - Admin juga boleh **melihat** jurnal, presensi, dan nilai.
+- Admin **tidak** memiliki akses ke catatan sikap maupun catatan konseling.
 - Akun Admin **pertama** dibuat lewat *seed* (skrip yang dijalankan sekali untuk mengisi data awal ke database). Setelah itu Admin membuat akun Admin lain dan akun Kepala Sekolah. Email dan kata sandi awal diambil dari pengaturan lingkungan, tidak ditulis di dalam kode. `[Usulan, perlu konfirmasi]`
 
 ### Siswa
 - Hanya **melihat** nilai dan absensi miliknya sendiri.
+- Siswa **tidak** memiliki akses ke catatan sikap maupun catatan konseling.
 - Akun dibuat oleh Admin, bukan mendaftar sendiri (lihat bagian 5).
 - Login memakai **NISN** dan kata sandi dari Admin.
 
@@ -78,16 +82,16 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 8. **Dashboard ringkasan**: jadwal hari ini dan grafik kehadiran siswa.
 9. **Pengaturan**: halaman pengaturan sesuai peran (lihat bagian 4.3).
 
-### 4.2 Fitur Masa Depan (JANGAN dikerjakan dulu)
+### 4.2 Fitur Aktif — Tahap 2
 
-**Tahap 2**
+Empat fitur berikut telah dipindahkan ke daftar **fitur aktif** (dikerjakan bertahap sesuai arahan Project Owner):
 
-- Catatan sikap dan konseling (karakter, pelanggaran tata tertib, prestasi non-akademik)
-- Kalender akademik dengan hari efektif sekolah dan hari libur nasional
-- Bank materi ajar (presentasi, modul PDF, tautan video, LKPD)
-- Dashboard progres ketercapaian materi
+1. **Catatan sikap dan konseling** (Tahap A — aktif): pencatatan karakter positif, pelanggaran tata tertib, prestasi non-akademik, dan konseling siswa di `/catatan-sikap`. Semua guru boleh mencatat ketiga kategori untuk siswa di kelas yang diampu. Akses baca: Guru pencatat, Wali Kelas (kelas perwaliannya), dan Kepala Sekolah (hanya baca); Admin dan Siswa tidak memiliki akses.
+2. **Kalender akademik** (Tahap B — aktif): pengaturan hari efektif sekolah (5 hari sekolah per minggu: Senin–Jumat), hari libur nasional, libur sekolah, dan kegiatan non-belajar yang diisi manual oleh Admin di `/pengaturan/kalender-akademik`. Hanya `libur_nasional` dan `libur_sekolah` yang mengurangi hari efektif semester (dihitung otomatis di server). Tampilan kalender baca-saja tersedia untuk semua peran di `/kalender-akademik`, dan terhubung ke `/jadwal-mengajar`, Dasbor, serta peringatan non-pemblokir pada form `/jurnal-mengajar/catat`.
+3. **Bank materi ajar** (Tahap C — aktif): guru menyimpan presentasi, modul PDF, tautan video, dan LKPD di `/bank-materi` memakai tautan online (selalu aktif) maupun unggah file (maksimal 4 MB; format PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) melalui Supabase Storage atau Cloudflare R2 yang dipilih lewat pengaturan lingkungan (`process.env`). Guru hanya dapat mengubah/menghapus materi miliknya; Kepala Sekolah dan Siswa hanya membaca; Admin tidak memiliki akses.
+4. **Dashboard progres ketercapaian materi** (Tahap D — aktif): guru mengisi target jumlah pertemuan per semester untuk tiap penugasan mengajar melalui modal **Atur Target** di `/dasbor`. Progres dihitung di server dari jumlah jurnal mengajar yang dicatat dibagi target pertemuan (maksimal 100%, kosong secara bawaan tanpa pembagian nol). Dasbor Guru menampilkan grafik ketercapaian per kelas dan mata pelajaran dengan TanStack Charts; Dasbor Kepala Sekolah menampilkan progres seluruh guru (hanya membaca) dengan penanda **Tertinggal** bagi progres di bawah 50% dari target.
 
-**Tahap 3**
+### 4.2.1 Fitur Masa Depan — Tahap 3 (JANGAN dikerjakan dulu)
 
 - Penyusunan perangkat ajar: Capaian Pembelajaran (CP), Alur Tujuan Pembelajaran (ATP), Modul Ajar, Program Semester dan Tahunan
 - Bank soal dan kisi-kisi
@@ -95,7 +99,7 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 - Supervisi digital yang lebih lengkap untuk Kepala Sekolah/pengawas
 - `[Fitur lain yang Anda inginkan]`
 
-> **Instruksi untuk AI Builder:** Kerjakan hanya Fitur MVP. Jangan membuat fitur dari daftar Masa Depan.
+> **Instruksi untuk AI Builder:** Kerjakan Fitur MVP dan fitur Tahap 2 yang diinstruksikan secara bertahap. Jangan membuat fitur Tahap 3.
 
 ### 4.3 Pengaturan (Routes)
 
@@ -110,6 +114,7 @@ Nilai yang bisa berbeda antar sekolah dibuat sebagai **pengaturan di dalam aplik
 | `/pengaturan/penilaian` | Admin | Rentang nilai (terendah dan tertinggi), batas ketuntasan, dan aturan nilai remedial (menggantikan nilai awal, atau dibatasi nilai maksimal) |
 | `/pengaturan/presensi` | Admin | Apakah status Sakit dihitung hadir, dan apakah status Izin dihitung hadir |
 | `/pengaturan/pengguna` | Admin | Daftar akun, membuat akun (Guru, Siswa, Kepala Sekolah, Admin), generate dan generate ulang kata sandi |
+| `/pengaturan/kalender-akademik` | Admin | Tambah, ubah, dan hapus hari libur nasional, libur sekolah, serta kegiatan non-belajar per tahun ajaran aktif/terpilih |
 | `/pengaturan/kategori-penilaian` | Guru (termasuk Wali Kelas) | Kelola kategori penilaian dan bobot persen untuk tiap kelas dan mata pelajaran yang diampu. Total bobot wajib 100 persen |
 
 **Aturan menu:** Wali Kelas memakai menu yang sama dengan Guru. Kepala Sekolah dan Siswa hanya melihat `/pengaturan/akun`. Jika pengguna membuka route yang bukan haknya, tampilkan halaman tanpa akses. Pemeriksaan juga dilakukan di server.
@@ -132,6 +137,10 @@ Nilai yang bisa berbeda antar sekolah dibuat sebagai **pengaturan di dalam aplik
 - **Pembobotan nilai:** Nilai akhir adalah jumlah dari nilai tiap komponen dikali bobotnya. Bobot mengikuti kategori penilaian yang diatur Guru di `/pengaturan/kategori-penilaian`. Tolak nilai kosong atau di luar rentang yang diatur di `/pengaturan/penilaian`.
 - **Ekspor:** Saat tombol Unduh ditekan, buat file PDF atau Excel dari data yang sedang ditampilkan, memakai pustaka gratis (tanpa layanan berbayar).
 - **Pemantauan Kepala Sekolah:** Tampilkan status kelengkapan per guru: sudah atau belum mengisi jurnal, presensi, dan nilai pada periode yang dipilih.
+- **Catatan sikap dan konseling:** Guru mencatat kejadian positif, pelanggaran, atau konseling bagi siswa di kelas yang ia ampu di `/catatan-sikap`. Guru hanya melihat catatan buatannya sendiri; Wali Kelas melihat catatan buatannya sendiri serta seluruh catatan siswa di kelas perwaliannya; Kepala Sekolah hanya membaca semua catatan; Admin dan Siswa tidak memiliki akses.
+- **Kalender akademik dan hari efektif:** Hari sekolah berlaku **5 hari per minggu (Senin–Jumat)**. Admin mengisi manual hari libur nasional, libur sekolah, dan kegiatan non-belajar di `/pengaturan/kalender-akademik`. Server menghitung hari efektif per semester dengan mengurangi hari sekolah hanya untuk `libur_nasional` dan `libur_sekolah` (kegiatan non-belajar tidak mengurangi hari efektif). Semua peran dapat melihat kalender di `/kalender-akademik`, dan `/jadwal-mengajar`, Dasbor, serta form `/jurnal-mengajar/catat` menandai hari libur (peringatan di jurnal tidak memblokir penyimpanan).
+- **Bank materi ajar:** Guru dapat menyimpan materi melalui tautan online (selalu aktif) atau unggah file (maksimal 4 MB; format PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) di `/bank-materi` dengan pemeriksaan jenis dan ukuran file di server. Guru hanya mengubah dan menghapus materi miliknya sendiri; Kepala Sekolah dan Siswa hanya membaca; Admin tidak memiliki akses.
+- **Progres ketercapaian materi:** Guru mengatur target jumlah pertemuan per semester untuk tiap penugasan melalui modal **Atur Target** di `/dasbor`. Server menghitung progres dari jumlah jurnal dibagi target pertemuan (maksimal 100%, aman tanpa pembagian nol saat target belum diisi). Kepala Sekolah memantau progres semua guru (hanya membaca) dengan penanda **Tertinggal** untuk progres di bawah 50%.
 - **Konfirmasi hapus:** Sebelum menghapus data apa pun, tampilkan pesan konfirmasi.
 - **Tampilan:** Harus nyaman dipakai di layar HP.
 - **Setelah Simpan:** Saat data berhasil disimpan, tampilkan toast berhasil lalu kembalikan pengguna ke **halaman sebelumnya**, lengkap dengan pencarian, filter, dan nomor halaman yang tadi dipakai. Jika gagal, tetap di form, tampilkan toast gagal, dan jangan hapus isian pengguna. Pengecualian: setelah ganti kata sandi wajib saat login pertama, pengguna masuk ke Dashboard.
@@ -148,7 +157,7 @@ Database menyimpan semua data aplikasi dalam tabel-tabel yang saling terhubung (
 | mata_pelajaran | Kode dan nama mata pelajaran | MVP |
 | siswa | NISN, nama, jenis kelamin, status aktif | MVP |
 | anggota_kelas | Siswa mana berada di kelas mana pada tahun ajaran tertentu | MVP |
-| pengampu_mapel | Guru mana mengajar mata pelajaran apa di kelas mana | MVP |
+| pengampu_mapel | Guru mana mengajar mata pelajaran apa di kelas mana, beserta target pertemuan per semester (opsional) | MVP |
 | jadwal_mengajar | Hari, jam mulai, dan jam selesai untuk tiap penugasan mengajar | MVP |
 | jurnal_mengajar | Tanggal, pertemuan ke berapa, materi, catatan kejadian, refleksi | MVP |
 | presensi_siswa | Status Hadir, Sakit, Izin, Alpa per siswa di tiap jurnal | MVP |
@@ -156,7 +165,9 @@ Database menyimpan semua data aplikasi dalam tabel-tabel yang saling terhubung (
 | asesmen | Satu sesi ulangan atau tugas: judul, tanggal, batas ketercapaian | MVP |
 | nilai_siswa | Nilai awal, nilai remedial, nilai akhir, dan catatan per siswa | MVP |
 | pengaturan_sekolah | Satu baris berisi nama sekolah, jenjang, rentang nilai, batas ketuntasan, aturan nilai remedial, serta apakah Sakit dan Izin dihitung hadir `[Usulan tabel baru]` | MVP |
-| catatan_sikap | Catatan positif, pelanggaran, atau konseling siswa | Tahap 2 |
+| catatan_sikap | Catatan positif, pelanggaran, atau konseling siswa (siswa, guru pencatat, tanggal, kategori, deskripsi) | Tahap 2 (Aktif) |
+| kalender_akademik | Tanggal/rentang tanggal, jenis (libur nasional, libur sekolah, kegiatan non-belajar), dan keterangan per tahun ajaran | Tahap 2 (Aktif) |
+| materi_ajar | Bank materi ajar guru (pemilik guru, mata pelajaran, judul, jenis, sumber tautan atau file, keterangan) | Tahap 2 (Aktif) |
 | perangkat_ajar | CP/ATP, Modul Ajar, Prota, Prosem, LKPD beserta status review | Tahap 3 |
 
 ### Hubungan Antar Tabel
@@ -165,12 +176,12 @@ Database menyimpan semua data aplikasi dalam tabel-tabel yang saling terhubung (
 - **Siswa dan kelas dipisah lewat anggota_kelas.** Saat kenaikan kelas, data siswa tidak tertimpa dan arsip nilai serta absensi tahun lalu tetap utuh.
 - **Presensi menempel pada jurnal.** Setiap pertemuan punya satu jurnal, dan presensi tiap siswa disimpan di bawah jurnal itu.
 - **Nilai mengikuti rantai:** penugasan mengajar → kategori penilaian → asesmen → nilai siswa.
-- **Kolom perangkat_ajar di jurnal dibiarkan kosong** pada MVP, karena tabel perangkat_ajar baru dibuat di Tahap 3.
+- **Kolom perangkat_ajar di jurnal dibiarkan kosong** sampai tabel `perangkat_ajar` dibuat di Tahap 3.
 
 ### Catatan untuk AI Builder
 
 - Gunakan database **PostgreSQL** (tersedia gratis di Supabase, lihat bagian 7).
-- Buat hanya tabel yang bertanda **MVP**. Tabel Tahap 2 dan 3 jangan dibuat dulu.
+- Buat tabel **MVP** dan tabel **Tahap 2 (Aktif)** (`catatan_sikap`, `kalender_akademik`, `materi_ajar`) lewat migrasi baru. Tabel Tahap 3 (`perangkat_ajar`) jangan dibuat dulu.
 - Pastikan bobot semua kategori penilaian dalam satu penugasan mengajar berjumlah 100 persen.
 - Peran **Wali Kelas** tidak disimpan sebagai peran akun, melainkan ditentukan dari kolom wali kelas di tabel kelas.
 - Peran akun: admin, kepala_sekolah, guru, dan **siswa** (tambahkan peran siswa ke daftar peran pada ERD). Akun siswa dihubungkan ke tabel `siswa` lewat **NISN**, dan NISN dipakai sebagai pengenal login siswa. Cara teknis agar siswa bisa login dengan NISN (bukan email) ditentukan AI Builder, tetap memakai Better Auth.
@@ -196,9 +207,11 @@ Database menyimpan semua data aplikasi dalam tabel-tabel yang saling terhubung (
 | Validasi data | Zod + @hono/zod-validator | Memeriksa data yang masuk sebelum disimpan |
 | Tampilan | Tailwind CSS + DaisyUI | Gaya dan komponen siap pakai |
 | Ikon | Lucide | Kumpulan ikon |
+| Ekspor dokumen | jsPDF + jspdf-autotable & ExcelJS | Membuat laporan PDF dan Excel siap cetak secara gratis |
+| Penyimpanan file materi *(opsional)* | Supabase Storage / Cloudflare R2 | Paket gratis opsional untuk unggah file Bank Materi (maksimal 4 MB); mode tautan online selalu aktif |
 | Hosting | Vercel | Tersedia gratis (free tier) untuk proyek kecil |
 
-> **Catatan:** Supabase hanya dipakai sebagai tempat PostgreSQL. Login ditangani Better Auth, bukan Supabase Auth. Perkiraan pengguna sekitar **20 orang, sudah termasuk siswa**, sehingga paket gratis seharusnya cukup. Batasnya bisa berubah, jadi cek halaman resmi tiap layanan.
+> **Catatan:** Supabase (PostgreSQL) dipakai untuk database, sedangkan Supabase Auth tidak dipakai karena login ditangani Better Auth. Untuk Bank Materi Ajar, tautan online selalu aktif tanpa layanan tambahan; jika unggah file diaktifkan lewat pengaturan lingkungan (`STORAGE_PROVIDER`), tersedia pilihan gratis Supabase Storage atau Cloudflare R2. Perkiraan pengguna sekitar **20 orang, sudah termasuk siswa**, sehingga paket gratis mencukupi. Batasnya bisa berubah, jadi cek halaman resmi tiap layanan.
 
 > **Instruksi untuk AI Builder:** Tabel `users` pada Struktur Data **digabung** dengan tabel pengguna milik Better Auth, jadi hanya ada satu sistem akun. Kolom tambahan dari ERD (NIP dan peran) ditambahkan ke tabel pengguna tersebut, sedangkan kata sandi dikelola Better Auth sehingga tidak perlu kolom kata sandi sendiri.
 

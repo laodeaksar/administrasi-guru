@@ -35,6 +35,8 @@ TanStack Start (Router SSR + Redact)  ──►  Hono API  ──►  Drizzle  �
 | Login | Better Auth |
 | Tampilan | Tailwind CSS + DaisyUI |
 | Ikon | Lucide |
+| Ekspor dokumen | jsPDF + jspdf-autotable & ExcelJS |
+| Penyimpanan file *(opsional)* | Supabase Storage atau Cloudflare R2 (free tier, via `process.env`) |
 | Hosting | Vercel (free tier) |
 
 Aturan: tidak ada layanan berbayar tanpa persetujuan Project Owner.
@@ -73,11 +75,11 @@ Aturan: tidak ada layanan berbayar tanpa persetujuan Project Owner.
 
 | Peran | Hak |
 | --- | --- |
-| Guru | Mengelola jurnal, presensi, dan nilai untuk kelas dan mata pelajaran yang ia ampu |
-| Wali Kelas | Guru, ditambah **hanya membaca** rekap lintas mata pelajaran untuk kelas perwaliannya |
-| Kepala Sekolah | **Hanya membaca** semua data dan memantau kelengkapan administrasi guru |
-| Admin | Mengelola data dasar, membuat akun Guru dan Siswa, serta men-generate kata sandinya. Boleh juga **melihat** jurnal, presensi, dan nilai. |
-| Siswa | Hanya membaca nilai dan absensi miliknya sendiri |
+| Guru | Mengelola jurnal, presensi, target pertemuan per semester, dan nilai untuk kelas dan mata pelajaran yang ia ampu; membuat, mengubah, dan menghapus catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu; melihat kalender akademik (`/kalender-akademik`); melihat bank materi ajar serta mengelola materi miliknya sendiri |
+| Wali Kelas | Guru, ditambah **hanya membaca** rekap lintas mata pelajaran serta seluruh catatan sikap & konseling siswa di kelas perwaliannya |
+| Kepala Sekolah | **Hanya membaca** semua data, memantau kelengkapan administrasi dan progres ketercapaian materi guru, membaca seluruh catatan sikap & konseling, kalender akademik, dan bank materi ajar |
+| Admin | Mengelola data dasar, kalender akademik (`/pengaturan/kalender-akademik`), membuat akun Guru dan Siswa, serta men-generate kata sandinya. Boleh juga **melihat** jurnal, presensi, nilai, dan kalender akademik. **Tidak** memiliki akses ke catatan sikap & konseling maupun bank materi ajar. |
+| Siswa | Hanya membaca nilai dan absensi miliknya sendiri, kalender akademik (`/kalender-akademik`), serta **hanya membaca** bank materi ajar (`/bank-materi`). **Tidak** memiliki akses ke catatan sikap & konseling. |
 
 ## 5. Alur Data dan Routing
 
@@ -130,6 +132,7 @@ Nilai yang bisa berbeda antar sekolah disimpan sebagai pengaturan di database, b
 | `/pengaturan/penilaian` | Admin | Rentang nilai (terendah dan tertinggi), batas ketuntasan, dan aturan nilai remedial (menggantikan nilai awal, atau dibatasi nilai maksimal) |
 | `/pengaturan/presensi` | Admin | Apakah status Sakit dihitung hadir, dan apakah status Izin dihitung hadir |
 | `/pengaturan/pengguna` | Admin | Daftar akun, membuat akun (Guru, Siswa, Kepala Sekolah, Admin), generate dan generate ulang kata sandi |
+| `/pengaturan/kalender-akademik` | Admin | Kelola daftar hari libur nasional, libur sekolah, dan kegiatan non-belajar per tahun ajaran |
 | `/pengaturan/kategori-penilaian` | Guru (termasuk Wali Kelas) | Kelola kategori penilaian dan bobot persen untuk tiap kelas dan mata pelajaran yang diampu. Total bobot wajib 100 persen |
 
 - Wali Kelas memakai menu yang sama dengan Guru. Kepala Sekolah dan Siswa hanya melihat `/pengaturan/akun`.
@@ -142,22 +145,25 @@ Nilai yang bisa berbeda antar sekolah disimpan sebagai pengaturan di database, b
 
 Daftar lengkap tabel dan hubungan ada di `PRD.md` bagian 6. Ringkasan prinsipnya:
 
-- `pengampu_mapel` adalah pusat relasi (guru + kelas + mata pelajaran + tahun ajaran). Jadwal, jurnal, dan kategori penilaian merujuk ke sini.
+- `pengampu_mapel` adalah pusat relasi (guru + kelas + mata pelajaran + tahun ajaran), sekaligus menyimpan kolom opsional `target_pertemuan` untuk menghitung progres ketercapaian materi per semester. Jadwal, jurnal, dan kategori penilaian merujuk ke sini.
 - `siswa` dan `kelas` dipisah lewat `anggota_kelas` agar arsip nilai dan absensi tahun lalu tetap utuh saat kenaikan kelas.
 - `presensi_siswa` menempel pada `jurnal_mengajar`.
 - Rantai nilai: `pengampu_mapel` → `kategori_penilaian` → `asesmen` → `nilai_siswa`.
 - Bobot semua `kategori_penilaian` dalam satu penugasan mengajar harus berjumlah 100 persen.
 - Presensi pada tanggal yang sama diperbarui, bukan digandakan.
+- `kalender_akademik` menyimpan hari libur nasional, libur sekolah, dan kegiatan non-belajar per tahun ajaran; hari efektif semester (5 hari sekolah/minggu, Senin–Jumat) dihitung di server dengan pengurangan hanya untuk `libur_nasional` dan `libur_sekolah`.
+- `catatan_sikap` menyimpan catatan positif, pelanggaran, dan konseling per siswa & tahun ajaran oleh guru pencatat.
+- `materi_ajar` menyimpan materi berbasis tautan online (`tautan`) maupun metadata unggah file (`file`) ke Supabase Storage / Cloudflare R2.
 
 ### Tahap Pengerjaan Tabel
 
 | Tahap | Tabel |
 | --- | --- |
 | MVP | users, tahun_ajaran, kelas, mata_pelajaran, siswa, anggota_kelas, pengampu_mapel, jadwal_mengajar, jurnal_mengajar, presensi_siswa, kategori_penilaian, asesmen, nilai_siswa, pengaturan_sekolah |
-| Tahap 2 | catatan_sikap |
+| Tahap 2 (Aktif) | catatan_sikap, kalender_akademik, materi_ajar (serta kolom `pengampu_mapel.target_pertemuan`) |
 | Tahap 3 | perangkat_ajar |
 
-Buat hanya tabel MVP. Kolom `perangkat_ajar_id` pada jurnal dibiarkan kosong sampai Tahap 3.
+Buat tabel MVP dan tabel Tahap 2 yang aktif (`catatan_sikap`, `kalender_akademik`, `materi_ajar`) lewat migrasi Drizzle. Kolom `perangkat_ajar_id` pada jurnal dibiarkan kosong sampai Tahap 3.
 
 ## 7. Komponen UI Reusable
 
@@ -209,18 +215,24 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │       ├── presensi
     │       ├── nilai
     │       ├── kelas-perwalian
+    │       ├── catatan-sikap
+    │       ├── kalender-akademik
+    │       ├── bank-materi
     │       ├── data-dasar/        kelas, siswa, mata-pelajaran, penugasan-mengajar
     │       └── pengaturan/        akun, sekolah, tahun-ajaran, penilaian,
-    │                              presensi, pengguna, kategori-penilaian
+    │                              presensi, pengguna, kalender-akademik, kategori-penilaian
     │
     ├── features/                  TAMPILAN per fitur (hanya sisi layar)
     │   ├── auth/                  login, ganti kata sandi
-    │   ├── dashboard/
+    │   ├── dashboard/             dasbor peran + progres ketercapaian materi & modal target
     │   ├── master-data/           kelas, siswa, mata pelajaran, penugasan mengajar
     │   ├── schedule/
     │   ├── journal/
     │   ├── attendance/
-    │   ├── assessment/            nilai, kategori penilaian
+    │   ├── assessment/            nilai, kategori penilaian, kelas perwalian
+    │   ├── attitude/              catatan sikap & konseling (Tahap 2 aktif)
+    │   ├── calendar/              kalender akademik & kelola libur admin (Tahap 2 aktif)
+    │   ├── material/              bank materi ajar (Tahap 2 aktif)
     │   ├── settings/              sekolah, tahun ajaran, penilaian, presensi
     │   ├── user-management/       daftar akun, generate kata sandi
     │   └── export/                tombol dan alur unduh PDF/Excel
@@ -245,8 +257,9 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │   ├── auth/                  Konfigurasi Better Auth, status wajib ganti kata sandi
     │   ├── middleware/            Cek login dan cek peran
     │   ├── modules/               Satu folder per fitur: handler (routes) dan service (aturan bisnis)
-    │   │   ├── master-data/  schedule/  journal/  attendance/
-    │   │   ├── assessment/   settings/  user-management/  export/
+    │   │   ├── auth/         master-data/  schedule/  journal/
+    │   │   ├── attendance/   assessment/   settings/  user-management/
+    │   │   ├── dashboard/    export/       attitude/  calendar/  material/
     │   └── db/
     │       ├── schema/            Skema Drizzle per kelompok tabel
     │       ├── seed               Akun Admin pertama
@@ -277,23 +290,23 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
 - Nama tabel dan kolom database: mengikuti `PRD.md` bagian 6 (Indonesia).
 - Nama file dan folder kode: huruf kecil dipisah tanda hubung (kebab-case), bahasa Inggris. Pengecualian: file di `routes/` mengikuti nama route (Indonesia) dan aturan file-based routing TanStack.
 - Satu komponen per file.
-- Jangan membuat folder untuk fitur Tahap 2 dan 3.
+- Jangan membuat folder untuk fitur Tahap 3 (fitur Tahap 2 aktif sudah memiliki folder modulnya masing-masing).
 
 ## 10. Deployment
 
 - Hosting: Vercel (free tier).
 - Database: PostgreSQL di Supabase (free tier).
-- Rahasia (kunci database, kunci Better Auth) disimpan sebagai pengaturan lingkungan di Vercel, **tidak** ditulis di dalam proyek.
+- Penyimpanan file Bank Materi Ajar (opsional): tautan online selalu aktif; unggah file maksimal 4 MB dapat diaktifkan via variabel lingkungan (`STORAGE_PROVIDER=supabase` atau `r2` beserta kredensial layanan terkait).
+- Rahasia (kunci database, kunci Better Auth, kunci penyimpanan file) disimpan sebagai pengaturan lingkungan di Vercel, **tidak** ditulis di dalam proyek.
 - Batas paket gratis bisa berubah, cek halaman resmi layanan.
 
 ## 11. Ekspor Dokumen
 
-- Ekspor PDF dan Excel (jurnal mengajar, rekap absensi, daftar nilai) dibuat langsung oleh aplikasi memakai pustaka gratis.
-- `[Pustaka ekspor dipilih AI Builder, harus gratis]`
+- Ekspor PDF dan Excel (jurnal mengajar, rekap absensi, daftar nilai) dibuat langsung oleh aplikasi memakai pustaka gratis **jsPDF + jspdf-autotable** (PDF) dan **ExcelJS** (Excel `.xlsx`), disertai sanitasi sel formula spreadsheet.
 
-## 12. Di Luar Cakupan (jangan dibangun)
+## 12. Di Luar Cakupan Saat Ini (jangan dibangun dulu)
 
-Tahap 2 dan 3 pada `PRD.md`: catatan sikap, kalender akademik, bank materi ajar, perangkat ajar (CP, ATP, Modul Ajar, Prota, Prosem), bank soal, analisis butir soal, dan supervisi digital lanjutan.
+Tahap 3 pada `PRD.md`: perangkat ajar (CP, ATP, Modul Ajar, Prota, Prosem), bank soal, analisis butir soal, dan supervisi digital lanjutan.
 
 ## 13. Hal yang Belum Diputuskan
 

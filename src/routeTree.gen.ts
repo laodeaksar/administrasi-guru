@@ -14,9 +14,32 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as GantiKataSandiRouteImport } from './routes/ganti-kata-sandi'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as TanpaAksesRouteImport } from './routes/tanpa-akses'
+import { Route as AppBankMateriRouteImport } from './routes/_app/bank-materi'
+import { Route as AppCatatanSikapRouteImport } from './routes/_app/catatan-sikap'
 import { Route as AppDasborRouteImport } from './routes/_app/dasbor'
-import { Route as AppUjiKomponenRouteImport } from './routes/_app/uji-komponen'
+import { Route as AppJadwalMengajarRouteImport } from './routes/_app/jadwal-mengajar'
+import { Route as AppKalenderAkademikRouteImport } from './routes/_app/kalender-akademik'
+import { Route as AppKelasPerwalianRouteImport } from './routes/_app/kelas-perwalian'
+import { Route as AppPresensiRouteImport } from './routes/_app/presensi'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as AppDataDasarIndexRouteImport } from './routes/_app/data-dasar/index'
+import { Route as AppDataDasarKelasRouteImport } from './routes/_app/data-dasar/kelas'
+import { Route as AppDataDasarMataPelajaranRouteImport } from './routes/_app/data-dasar/mata-pelajaran'
+import { Route as AppDataDasarPenugasanMengajarRouteImport } from './routes/_app/data-dasar/penugasan-mengajar'
+import { Route as AppDataDasarSiswaRouteImport } from './routes/_app/data-dasar/siswa'
+import { Route as AppJurnalMengajarIndexRouteImport } from './routes/_app/jurnal-mengajar/index'
+import { Route as AppJurnalMengajarCatatRouteImport } from './routes/_app/jurnal-mengajar/catat'
+import { Route as AppNilaiIndexRouteImport } from './routes/_app/nilai/index'
+import { Route as AppNilaiAssessmentIdRouteImport } from './routes/_app/nilai/$assessmentId'
+import { Route as AppPengaturanIndexRouteImport } from './routes/_app/pengaturan/index'
+import { Route as AppPengaturanAkunRouteImport } from './routes/_app/pengaturan/akun'
+import { Route as AppPengaturanKalenderAkademikRouteImport } from './routes/_app/pengaturan/kalender-akademik'
+import { Route as AppPengaturanKategoriPenilaianRouteImport } from './routes/_app/pengaturan/kategori-penilaian'
+import { Route as AppPengaturanPenggunaRouteImport } from './routes/_app/pengaturan/pengguna'
+import { Route as AppPengaturanPenilaianRouteImport } from './routes/_app/pengaturan/penilaian'
+import { Route as AppPengaturanPresensiRouteImport } from './routes/_app/pengaturan/presensi'
+import { Route as AppPengaturanSekolahRouteImport } from './routes/_app/pengaturan/sekolah'
+import { Route as AppPengaturanTahunAjaranRouteImport } from './routes/_app/pengaturan/tahun-ajaran'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,14 +65,39 @@ const TanpaAksesRoute = TanpaAksesRouteImport.update({
   path: '/tanpa-akses',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppBankMateriRoute = AppBankMateriRouteImport.update({
+  id: '/bank-materi',
+  path: '/bank-materi',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCatatanSikapRoute = AppCatatanSikapRouteImport.update({
+  id: '/catatan-sikap',
+  path: '/catatan-sikap',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDasborRoute = AppDasborRouteImport.update({
   id: '/dasbor',
   path: '/dasbor',
   getParentRoute: () => AppRoute,
 } as any)
-const AppUjiKomponenRoute = AppUjiKomponenRouteImport.update({
-  id: '/uji-komponen',
-  path: '/uji-komponen',
+const AppJadwalMengajarRoute = AppJadwalMengajarRouteImport.update({
+  id: '/jadwal-mengajar',
+  path: '/jadwal-mengajar',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKalenderAkademikRoute = AppKalenderAkademikRouteImport.update({
+  id: '/kalender-akademik',
+  path: '/kalender-akademik',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKelasPerwalianRoute = AppKelasPerwalianRouteImport.update({
+  id: '/kelas-perwalian',
+  path: '/kelas-perwalian',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPresensiRoute = AppPresensiRouteImport.update({
+  id: '/presensi',
+  path: '/presensi',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
@@ -57,24 +105,165 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppDataDasarIndexRoute = AppDataDasarIndexRouteImport.update({
+  id: '/data-dasar/',
+  path: '/data-dasar/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDataDasarKelasRoute = AppDataDasarKelasRouteImport.update({
+  id: '/data-dasar/kelas',
+  path: '/data-dasar/kelas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDataDasarMataPelajaranRoute =
+  AppDataDasarMataPelajaranRouteImport.update({
+    id: '/data-dasar/mata-pelajaran',
+    path: '/data-dasar/mata-pelajaran',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDataDasarPenugasanMengajarRoute =
+  AppDataDasarPenugasanMengajarRouteImport.update({
+    id: '/data-dasar/penugasan-mengajar',
+    path: '/data-dasar/penugasan-mengajar',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDataDasarSiswaRoute = AppDataDasarSiswaRouteImport.update({
+  id: '/data-dasar/siswa',
+  path: '/data-dasar/siswa',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppJurnalMengajarIndexRoute = AppJurnalMengajarIndexRouteImport.update({
+  id: '/jurnal-mengajar/',
+  path: '/jurnal-mengajar/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppJurnalMengajarCatatRoute = AppJurnalMengajarCatatRouteImport.update({
+  id: '/jurnal-mengajar/catat',
+  path: '/jurnal-mengajar/catat',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNilaiIndexRoute = AppNilaiIndexRouteImport.update({
+  id: '/nilai/',
+  path: '/nilai/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNilaiAssessmentIdRoute = AppNilaiAssessmentIdRouteImport.update({
+  id: '/nilai/$assessmentId',
+  path: '/nilai/$assessmentId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanIndexRoute = AppPengaturanIndexRouteImport.update({
+  id: '/pengaturan/',
+  path: '/pengaturan/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanAkunRoute = AppPengaturanAkunRouteImport.update({
+  id: '/pengaturan/akun',
+  path: '/pengaturan/akun',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanKalenderAkademikRoute =
+  AppPengaturanKalenderAkademikRouteImport.update({
+    id: '/pengaturan/kalender-akademik',
+    path: '/pengaturan/kalender-akademik',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPengaturanKategoriPenilaianRoute =
+  AppPengaturanKategoriPenilaianRouteImport.update({
+    id: '/pengaturan/kategori-penilaian',
+    path: '/pengaturan/kategori-penilaian',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPengaturanPenggunaRoute = AppPengaturanPenggunaRouteImport.update({
+  id: '/pengaturan/pengguna',
+  path: '/pengaturan/pengguna',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanPenilaianRoute = AppPengaturanPenilaianRouteImport.update({
+  id: '/pengaturan/penilaian',
+  path: '/pengaturan/penilaian',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanPresensiRoute = AppPengaturanPresensiRouteImport.update({
+  id: '/pengaturan/presensi',
+  path: '/pengaturan/presensi',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanSekolahRoute = AppPengaturanSekolahRouteImport.update({
+  id: '/pengaturan/sekolah',
+  path: '/pengaturan/sekolah',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPengaturanTahunAjaranRoute =
+  AppPengaturanTahunAjaranRouteImport.update({
+    id: '/pengaturan/tahun-ajaran',
+    path: '/pengaturan/tahun-ajaran',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ganti-kata-sandi': typeof GantiKataSandiRoute
   '/masuk': typeof MasukRoute
   '/tanpa-akses': typeof TanpaAksesRoute
+  '/bank-materi': typeof AppBankMateriRoute
+  '/catatan-sikap': typeof AppCatatanSikapRoute
   '/dasbor': typeof AppDasborRoute
-  '/uji-komponen': typeof AppUjiKomponenRoute
+  '/jadwal-mengajar': typeof AppJadwalMengajarRoute
+  '/kalender-akademik': typeof AppKalenderAkademikRoute
+  '/kelas-perwalian': typeof AppKelasPerwalianRoute
+  '/presensi': typeof AppPresensiRoute
   '/api/$': typeof ApiSplatRoute
+  '/data-dasar/kelas': typeof AppDataDasarKelasRoute
+  '/data-dasar/mata-pelajaran': typeof AppDataDasarMataPelajaranRoute
+  '/data-dasar/penugasan-mengajar': typeof AppDataDasarPenugasanMengajarRoute
+  '/data-dasar/siswa': typeof AppDataDasarSiswaRoute
+  '/jurnal-mengajar/catat': typeof AppJurnalMengajarCatatRoute
+  '/nilai/$assessmentId': typeof AppNilaiAssessmentIdRoute
+  '/pengaturan/akun': typeof AppPengaturanAkunRoute
+  '/pengaturan/kalender-akademik': typeof AppPengaturanKalenderAkademikRoute
+  '/pengaturan/kategori-penilaian': typeof AppPengaturanKategoriPenilaianRoute
+  '/pengaturan/pengguna': typeof AppPengaturanPenggunaRoute
+  '/pengaturan/penilaian': typeof AppPengaturanPenilaianRoute
+  '/pengaturan/presensi': typeof AppPengaturanPresensiRoute
+  '/pengaturan/sekolah': typeof AppPengaturanSekolahRoute
+  '/pengaturan/tahun-ajaran': typeof AppPengaturanTahunAjaranRoute
+  '/data-dasar/': typeof AppDataDasarIndexRoute
+  '/jurnal-mengajar/': typeof AppJurnalMengajarIndexRoute
+  '/nilai/': typeof AppNilaiIndexRoute
+  '/pengaturan/': typeof AppPengaturanIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ganti-kata-sandi': typeof GantiKataSandiRoute
   '/masuk': typeof MasukRoute
   '/tanpa-akses': typeof TanpaAksesRoute
+  '/bank-materi': typeof AppBankMateriRoute
+  '/catatan-sikap': typeof AppCatatanSikapRoute
   '/dasbor': typeof AppDasborRoute
-  '/uji-komponen': typeof AppUjiKomponenRoute
+  '/jadwal-mengajar': typeof AppJadwalMengajarRoute
+  '/kalender-akademik': typeof AppKalenderAkademikRoute
+  '/kelas-perwalian': typeof AppKelasPerwalianRoute
+  '/presensi': typeof AppPresensiRoute
   '/api/$': typeof ApiSplatRoute
+  '/data-dasar/kelas': typeof AppDataDasarKelasRoute
+  '/data-dasar/mata-pelajaran': typeof AppDataDasarMataPelajaranRoute
+  '/data-dasar/penugasan-mengajar': typeof AppDataDasarPenugasanMengajarRoute
+  '/data-dasar/siswa': typeof AppDataDasarSiswaRoute
+  '/jurnal-mengajar/catat': typeof AppJurnalMengajarCatatRoute
+  '/nilai/$assessmentId': typeof AppNilaiAssessmentIdRoute
+  '/pengaturan/akun': typeof AppPengaturanAkunRoute
+  '/pengaturan/kalender-akademik': typeof AppPengaturanKalenderAkademikRoute
+  '/pengaturan/kategori-penilaian': typeof AppPengaturanKategoriPenilaianRoute
+  '/pengaturan/pengguna': typeof AppPengaturanPenggunaRoute
+  '/pengaturan/penilaian': typeof AppPengaturanPenilaianRoute
+  '/pengaturan/presensi': typeof AppPengaturanPresensiRoute
+  '/pengaturan/sekolah': typeof AppPengaturanSekolahRoute
+  '/pengaturan/tahun-ajaran': typeof AppPengaturanTahunAjaranRoute
+  '/data-dasar': typeof AppDataDasarIndexRoute
+  '/jurnal-mengajar': typeof AppJurnalMengajarIndexRoute
+  '/nilai': typeof AppNilaiIndexRoute
+  '/pengaturan': typeof AppPengaturanIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -83,9 +272,32 @@ export interface FileRoutesById {
   '/ganti-kata-sandi': typeof GantiKataSandiRoute
   '/masuk': typeof MasukRoute
   '/tanpa-akses': typeof TanpaAksesRoute
+  '/_app/bank-materi': typeof AppBankMateriRoute
+  '/_app/catatan-sikap': typeof AppCatatanSikapRoute
   '/_app/dasbor': typeof AppDasborRoute
-  '/_app/uji-komponen': typeof AppUjiKomponenRoute
+  '/_app/jadwal-mengajar': typeof AppJadwalMengajarRoute
+  '/_app/kalender-akademik': typeof AppKalenderAkademikRoute
+  '/_app/kelas-perwalian': typeof AppKelasPerwalianRoute
+  '/_app/presensi': typeof AppPresensiRoute
   '/api/$': typeof ApiSplatRoute
+  '/_app/data-dasar/kelas': typeof AppDataDasarKelasRoute
+  '/_app/data-dasar/mata-pelajaran': typeof AppDataDasarMataPelajaranRoute
+  '/_app/data-dasar/penugasan-mengajar': typeof AppDataDasarPenugasanMengajarRoute
+  '/_app/data-dasar/siswa': typeof AppDataDasarSiswaRoute
+  '/_app/jurnal-mengajar/catat': typeof AppJurnalMengajarCatatRoute
+  '/_app/nilai/$assessmentId': typeof AppNilaiAssessmentIdRoute
+  '/_app/pengaturan/akun': typeof AppPengaturanAkunRoute
+  '/_app/pengaturan/kalender-akademik': typeof AppPengaturanKalenderAkademikRoute
+  '/_app/pengaturan/kategori-penilaian': typeof AppPengaturanKategoriPenilaianRoute
+  '/_app/pengaturan/pengguna': typeof AppPengaturanPenggunaRoute
+  '/_app/pengaturan/penilaian': typeof AppPengaturanPenilaianRoute
+  '/_app/pengaturan/presensi': typeof AppPengaturanPresensiRoute
+  '/_app/pengaturan/sekolah': typeof AppPengaturanSekolahRoute
+  '/_app/pengaturan/tahun-ajaran': typeof AppPengaturanTahunAjaranRoute
+  '/_app/data-dasar/': typeof AppDataDasarIndexRoute
+  '/_app/jurnal-mengajar/': typeof AppJurnalMengajarIndexRoute
+  '/_app/nilai/': typeof AppNilaiIndexRoute
+  '/_app/pengaturan/': typeof AppPengaturanIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -94,18 +306,64 @@ export interface FileRouteTypes {
     | '/ganti-kata-sandi'
     | '/masuk'
     | '/tanpa-akses'
+    | '/bank-materi'
+    | '/catatan-sikap'
     | '/dasbor'
-    | '/uji-komponen'
+    | '/jadwal-mengajar'
+    | '/kalender-akademik'
+    | '/kelas-perwalian'
+    | '/presensi'
     | '/api/$'
+    | '/data-dasar/kelas'
+    | '/data-dasar/mata-pelajaran'
+    | '/data-dasar/penugasan-mengajar'
+    | '/data-dasar/siswa'
+    | '/jurnal-mengajar/catat'
+    | '/nilai/$assessmentId'
+    | '/pengaturan/akun'
+    | '/pengaturan/kalender-akademik'
+    | '/pengaturan/kategori-penilaian'
+    | '/pengaturan/pengguna'
+    | '/pengaturan/penilaian'
+    | '/pengaturan/presensi'
+    | '/pengaturan/sekolah'
+    | '/pengaturan/tahun-ajaran'
+    | '/data-dasar/'
+    | '/jurnal-mengajar/'
+    | '/nilai/'
+    | '/pengaturan/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/ganti-kata-sandi'
     | '/masuk'
     | '/tanpa-akses'
+    | '/bank-materi'
+    | '/catatan-sikap'
     | '/dasbor'
-    | '/uji-komponen'
+    | '/jadwal-mengajar'
+    | '/kalender-akademik'
+    | '/kelas-perwalian'
+    | '/presensi'
     | '/api/$'
+    | '/data-dasar/kelas'
+    | '/data-dasar/mata-pelajaran'
+    | '/data-dasar/penugasan-mengajar'
+    | '/data-dasar/siswa'
+    | '/jurnal-mengajar/catat'
+    | '/nilai/$assessmentId'
+    | '/pengaturan/akun'
+    | '/pengaturan/kalender-akademik'
+    | '/pengaturan/kategori-penilaian'
+    | '/pengaturan/pengguna'
+    | '/pengaturan/penilaian'
+    | '/pengaturan/presensi'
+    | '/pengaturan/sekolah'
+    | '/pengaturan/tahun-ajaran'
+    | '/data-dasar'
+    | '/jurnal-mengajar'
+    | '/nilai'
+    | '/pengaturan'
   id:
     | '__root__'
     | '/'
@@ -113,9 +371,32 @@ export interface FileRouteTypes {
     | '/ganti-kata-sandi'
     | '/masuk'
     | '/tanpa-akses'
+    | '/_app/bank-materi'
+    | '/_app/catatan-sikap'
     | '/_app/dasbor'
-    | '/_app/uji-komponen'
+    | '/_app/jadwal-mengajar'
+    | '/_app/kalender-akademik'
+    | '/_app/kelas-perwalian'
+    | '/_app/presensi'
     | '/api/$'
+    | '/_app/data-dasar/kelas'
+    | '/_app/data-dasar/mata-pelajaran'
+    | '/_app/data-dasar/penugasan-mengajar'
+    | '/_app/data-dasar/siswa'
+    | '/_app/jurnal-mengajar/catat'
+    | '/_app/nilai/$assessmentId'
+    | '/_app/pengaturan/akun'
+    | '/_app/pengaturan/kalender-akademik'
+    | '/_app/pengaturan/kategori-penilaian'
+    | '/_app/pengaturan/pengguna'
+    | '/_app/pengaturan/penilaian'
+    | '/_app/pengaturan/presensi'
+    | '/_app/pengaturan/sekolah'
+    | '/_app/pengaturan/tahun-ajaran'
+    | '/_app/data-dasar/'
+    | '/_app/jurnal-mengajar/'
+    | '/_app/nilai/'
+    | '/_app/pengaturan/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -164,6 +445,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TanpaAksesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/bank-materi': {
+      id: '/_app/bank-materi'
+      path: '/bank-materi'
+      fullPath: '/bank-materi'
+      preLoaderRoute: typeof AppBankMateriRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/catatan-sikap': {
+      id: '/_app/catatan-sikap'
+      path: '/catatan-sikap'
+      fullPath: '/catatan-sikap'
+      preLoaderRoute: typeof AppCatatanSikapRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dasbor': {
       id: '/_app/dasbor'
       path: '/dasbor'
@@ -171,11 +466,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDasborRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/uji-komponen': {
-      id: '/_app/uji-komponen'
-      path: '/uji-komponen'
-      fullPath: '/uji-komponen'
-      preLoaderRoute: typeof AppUjiKomponenRouteImport
+    '/_app/jadwal-mengajar': {
+      id: '/_app/jadwal-mengajar'
+      path: '/jadwal-mengajar'
+      fullPath: '/jadwal-mengajar'
+      preLoaderRoute: typeof AppJadwalMengajarRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kalender-akademik': {
+      id: '/_app/kalender-akademik'
+      path: '/kalender-akademik'
+      fullPath: '/kalender-akademik'
+      preLoaderRoute: typeof AppKalenderAkademikRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kelas-perwalian': {
+      id: '/_app/kelas-perwalian'
+      path: '/kelas-perwalian'
+      fullPath: '/kelas-perwalian'
+      preLoaderRoute: typeof AppKelasPerwalianRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/presensi': {
+      id: '/_app/presensi'
+      path: '/presensi'
+      fullPath: '/presensi'
+      preLoaderRoute: typeof AppPresensiRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/$': {
@@ -185,17 +501,189 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/data-dasar/': {
+      id: '/_app/data-dasar/'
+      path: '/data-dasar'
+      fullPath: '/data-dasar/'
+      preLoaderRoute: typeof AppDataDasarIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/data-dasar/kelas': {
+      id: '/_app/data-dasar/kelas'
+      path: '/data-dasar/kelas'
+      fullPath: '/data-dasar/kelas'
+      preLoaderRoute: typeof AppDataDasarKelasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/data-dasar/mata-pelajaran': {
+      id: '/_app/data-dasar/mata-pelajaran'
+      path: '/data-dasar/mata-pelajaran'
+      fullPath: '/data-dasar/mata-pelajaran'
+      preLoaderRoute: typeof AppDataDasarMataPelajaranRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/data-dasar/penugasan-mengajar': {
+      id: '/_app/data-dasar/penugasan-mengajar'
+      path: '/data-dasar/penugasan-mengajar'
+      fullPath: '/data-dasar/penugasan-mengajar'
+      preLoaderRoute: typeof AppDataDasarPenugasanMengajarRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/data-dasar/siswa': {
+      id: '/_app/data-dasar/siswa'
+      path: '/data-dasar/siswa'
+      fullPath: '/data-dasar/siswa'
+      preLoaderRoute: typeof AppDataDasarSiswaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/jurnal-mengajar/': {
+      id: '/_app/jurnal-mengajar/'
+      path: '/jurnal-mengajar'
+      fullPath: '/jurnal-mengajar/'
+      preLoaderRoute: typeof AppJurnalMengajarIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/jurnal-mengajar/catat': {
+      id: '/_app/jurnal-mengajar/catat'
+      path: '/jurnal-mengajar/catat'
+      fullPath: '/jurnal-mengajar/catat'
+      preLoaderRoute: typeof AppJurnalMengajarCatatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/nilai/': {
+      id: '/_app/nilai/'
+      path: '/nilai'
+      fullPath: '/nilai/'
+      preLoaderRoute: typeof AppNilaiIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/nilai/$assessmentId': {
+      id: '/_app/nilai/$assessmentId'
+      path: '/nilai/$assessmentId'
+      fullPath: '/nilai/$assessmentId'
+      preLoaderRoute: typeof AppNilaiAssessmentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/': {
+      id: '/_app/pengaturan/'
+      path: '/pengaturan'
+      fullPath: '/pengaturan/'
+      preLoaderRoute: typeof AppPengaturanIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/akun': {
+      id: '/_app/pengaturan/akun'
+      path: '/pengaturan/akun'
+      fullPath: '/pengaturan/akun'
+      preLoaderRoute: typeof AppPengaturanAkunRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/kalender-akademik': {
+      id: '/_app/pengaturan/kalender-akademik'
+      path: '/pengaturan/kalender-akademik'
+      fullPath: '/pengaturan/kalender-akademik'
+      preLoaderRoute: typeof AppPengaturanKalenderAkademikRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/kategori-penilaian': {
+      id: '/_app/pengaturan/kategori-penilaian'
+      path: '/pengaturan/kategori-penilaian'
+      fullPath: '/pengaturan/kategori-penilaian'
+      preLoaderRoute: typeof AppPengaturanKategoriPenilaianRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/pengguna': {
+      id: '/_app/pengaturan/pengguna'
+      path: '/pengaturan/pengguna'
+      fullPath: '/pengaturan/pengguna'
+      preLoaderRoute: typeof AppPengaturanPenggunaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/penilaian': {
+      id: '/_app/pengaturan/penilaian'
+      path: '/pengaturan/penilaian'
+      fullPath: '/pengaturan/penilaian'
+      preLoaderRoute: typeof AppPengaturanPenilaianRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/presensi': {
+      id: '/_app/pengaturan/presensi'
+      path: '/pengaturan/presensi'
+      fullPath: '/pengaturan/presensi'
+      preLoaderRoute: typeof AppPengaturanPresensiRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/sekolah': {
+      id: '/_app/pengaturan/sekolah'
+      path: '/pengaturan/sekolah'
+      fullPath: '/pengaturan/sekolah'
+      preLoaderRoute: typeof AppPengaturanSekolahRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pengaturan/tahun-ajaran': {
+      id: '/_app/pengaturan/tahun-ajaran'
+      path: '/pengaturan/tahun-ajaran'
+      fullPath: '/pengaturan/tahun-ajaran'
+      preLoaderRoute: typeof AppPengaturanTahunAjaranRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppBankMateriRoute: typeof AppBankMateriRoute
+  AppCatatanSikapRoute: typeof AppCatatanSikapRoute
   AppDasborRoute: typeof AppDasborRoute
-  AppUjiKomponenRoute: typeof AppUjiKomponenRoute
+  AppJadwalMengajarRoute: typeof AppJadwalMengajarRoute
+  AppKalenderAkademikRoute: typeof AppKalenderAkademikRoute
+  AppKelasPerwalianRoute: typeof AppKelasPerwalianRoute
+  AppPresensiRoute: typeof AppPresensiRoute
+  AppDataDasarKelasRoute: typeof AppDataDasarKelasRoute
+  AppDataDasarMataPelajaranRoute: typeof AppDataDasarMataPelajaranRoute
+  AppDataDasarPenugasanMengajarRoute: typeof AppDataDasarPenugasanMengajarRoute
+  AppDataDasarSiswaRoute: typeof AppDataDasarSiswaRoute
+  AppJurnalMengajarCatatRoute: typeof AppJurnalMengajarCatatRoute
+  AppNilaiAssessmentIdRoute: typeof AppNilaiAssessmentIdRoute
+  AppPengaturanAkunRoute: typeof AppPengaturanAkunRoute
+  AppPengaturanKalenderAkademikRoute: typeof AppPengaturanKalenderAkademikRoute
+  AppPengaturanKategoriPenilaianRoute: typeof AppPengaturanKategoriPenilaianRoute
+  AppPengaturanPenggunaRoute: typeof AppPengaturanPenggunaRoute
+  AppPengaturanPenilaianRoute: typeof AppPengaturanPenilaianRoute
+  AppPengaturanPresensiRoute: typeof AppPengaturanPresensiRoute
+  AppPengaturanSekolahRoute: typeof AppPengaturanSekolahRoute
+  AppPengaturanTahunAjaranRoute: typeof AppPengaturanTahunAjaranRoute
+  AppDataDasarIndexRoute: typeof AppDataDasarIndexRoute
+  AppJurnalMengajarIndexRoute: typeof AppJurnalMengajarIndexRoute
+  AppNilaiIndexRoute: typeof AppNilaiIndexRoute
+  AppPengaturanIndexRoute: typeof AppPengaturanIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppBankMateriRoute: AppBankMateriRoute,
+  AppCatatanSikapRoute: AppCatatanSikapRoute,
   AppDasborRoute: AppDasborRoute,
-  AppUjiKomponenRoute: AppUjiKomponenRoute,
+  AppJadwalMengajarRoute: AppJadwalMengajarRoute,
+  AppKalenderAkademikRoute: AppKalenderAkademikRoute,
+  AppKelasPerwalianRoute: AppKelasPerwalianRoute,
+  AppPresensiRoute: AppPresensiRoute,
+  AppDataDasarKelasRoute: AppDataDasarKelasRoute,
+  AppDataDasarMataPelajaranRoute: AppDataDasarMataPelajaranRoute,
+  AppDataDasarPenugasanMengajarRoute: AppDataDasarPenugasanMengajarRoute,
+  AppDataDasarSiswaRoute: AppDataDasarSiswaRoute,
+  AppJurnalMengajarCatatRoute: AppJurnalMengajarCatatRoute,
+  AppNilaiAssessmentIdRoute: AppNilaiAssessmentIdRoute,
+  AppPengaturanAkunRoute: AppPengaturanAkunRoute,
+  AppPengaturanKalenderAkademikRoute: AppPengaturanKalenderAkademikRoute,
+  AppPengaturanKategoriPenilaianRoute: AppPengaturanKategoriPenilaianRoute,
+  AppPengaturanPenggunaRoute: AppPengaturanPenggunaRoute,
+  AppPengaturanPenilaianRoute: AppPengaturanPenilaianRoute,
+  AppPengaturanPresensiRoute: AppPengaturanPresensiRoute,
+  AppPengaturanSekolahRoute: AppPengaturanSekolahRoute,
+  AppPengaturanTahunAjaranRoute: AppPengaturanTahunAjaranRoute,
+  AppDataDasarIndexRoute: AppDataDasarIndexRoute,
+  AppJurnalMengajarIndexRoute: AppJurnalMengajarIndexRoute,
+  AppNilaiIndexRoute: AppNilaiIndexRoute,
+  AppPengaturanIndexRoute: AppPengaturanIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

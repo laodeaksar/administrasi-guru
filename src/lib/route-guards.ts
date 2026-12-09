@@ -12,7 +12,7 @@ export function assertRouteRoles(
   }
 
   if (session.user.mustChangePassword) {
-    throw redirect({ to: '/ganti-kata-sandi' })
+    throw redirect({ to: '/dasbor', replace: true })
   }
 
   if (!allowedRoles.includes(session.user.role)) {

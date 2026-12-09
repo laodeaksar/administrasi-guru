@@ -6,9 +6,6 @@ import { authRedirectSearchSchema } from '@/shared/schemas/auth'
 export const Route = createFileRoute('/masuk')({
   validateSearch: authRedirectSearchSchema,
   beforeLoad: ({ context }) => {
-    if (context.session?.user.mustChangePassword) {
-      throw redirect({ to: '/ganti-kata-sandi' })
-    }
     if (context.session) {
       throw redirect({ to: '/dasbor' })
     }

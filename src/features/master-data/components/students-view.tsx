@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { GraduationCap, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { GeneratedPasswordModal } from '@/components/feedback/generated-password-modal'
@@ -35,7 +34,6 @@ export interface StudentsViewProps {
 
 // Halaman daftar siswa, penempatan kelas, dan pembuatan akun login NISN (/data-dasar/siswa)
 export function StudentsView({ role, searchState, onSearchStateChange }: StudentsViewProps) {
-  const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
   const canEdit = role === USER_ROLES.ADMIN
@@ -177,7 +175,6 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
             ? `Kelola data siswa, penempatan kelas pada ${activeAcademicYear.label}, dan akun login NISN.`
             : 'Kelola data siswa dan akun login NISN. Aktifkan tahun ajaran untuk menempatkan siswa ke kelas.'
         }
-        onBack={() => void navigate({ to: '/data-dasar' })}
         actions={
           canEdit ? (
             <HeaderButton variant="primary" icon={Plus} onClick={handleOpenCreate}>

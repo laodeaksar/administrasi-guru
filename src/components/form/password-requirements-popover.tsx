@@ -7,14 +7,16 @@ export interface PasswordRequirementsPopoverProps {
   password: string
   open: boolean
   placement?: PasswordPopoverPlacement
+  inline?: boolean
 }
 
-// Kotak melayang daftar syarat kata sandi yang muncul saat kolom kata sandi dipilih.
-// Posisi bawaan di atas input (bottom-full mb-2) dengan kotak datar sesuai tema agar tidak menutupi indikator kekuatan di bawah.
+// Daftar syarat kata sandi yang muncul saat kolom kata sandi dipilih.
+// Mendukung mode melayang (bawaan) maupun mode inline di dalam modal agar tidak terpotong oleh scroll.
 export function PasswordRequirementsPopover({
   password,
   open,
   placement = 'top',
+  inline = false,
 }: PasswordRequirementsPopoverProps) {
   if (!open) {
     return null
@@ -22,13 +24,12 @@ export function PasswordRequirementsPopover({
 
   const rules = evaluatePasswordRules(password)
   const positionClass = placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
+  const containerClass = inline
+    ? 'mt-2 rounded-field border border-base-300 bg-base-200/50 p-3 text-base-content'
+    : `animate-modal-center absolute right-0 left-0 z-30 rounded-box border border-base-300 bg-base-100 p-3.5 text-base-content ${positionClass}`
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={`animate-modal-center absolute right-0 left-0 z-30 rounded-box border border-base-300 bg-base-100 p-3.5 text-base-content ${positionClass}`}
-    >
+    <div role="status" aria-live="polite" className={containerClass}>
       <p className="mb-2 text-xs font-semibold text-base-content/80">
         Syarat kata sandi:
       </p>

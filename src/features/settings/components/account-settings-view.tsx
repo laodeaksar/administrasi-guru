@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
+import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
 import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
 import type { AuthUser } from '@/shared/types/auth'
 
@@ -28,12 +29,7 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
           <HeaderButton
             variant="primary"
             icon={KeyRound}
-            onClick={() =>
-              void navigate({
-                to: '/ganti-kata-sandi',
-                search: { redirect: '/pengaturan/akun' },
-              })
-            }
+            onClick={openChangePasswordModal}
           >
             Ganti Kata Sandi
           </HeaderButton>
@@ -124,15 +120,10 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
               size="sm"
               fullWidth
               icon={KeyRound}
-              onClick={() =>
-                void navigate({
-                  to: '/ganti-kata-sandi',
-                  search: { redirect: '/pengaturan/akun' },
-                })
-              }
+              onClick={openChangePasswordModal}
               className="justify-start gap-2"
             >
-              Buka Halaman Ganti Kata Sandi
+              Ganti Kata Sandi
             </Button>
           </section>
         </div>

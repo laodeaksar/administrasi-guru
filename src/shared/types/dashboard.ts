@@ -1,6 +1,7 @@
 import type { UserRole } from '@/shared/constants/roles'
 import type { GradingRuleSummaryDto } from '@/shared/types/assessment'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
+import type { CalendarHolidayMarkerDto } from '@/shared/types/calendar'
 import type { ActiveAcademicYearSummary } from '@/shared/types/master-data'
 
 // Satu titik data pada grafik batang kehadiran (@tanstack/charts)
@@ -14,6 +15,26 @@ export interface DashboardAttendanceChartPointDto {
   excusedCount: number
   absentCount: number
   totalMeetings: number
+}
+
+// Status ketercapaian materi satu penugasan mengajar (dihitung di server)
+export type MaterialProgressStatus = 'unconfigured' | 'lagging' | 'on_track' | 'completed'
+
+// Satu baris & titik grafik progres ketercapaian materi per kelas-mapel
+export interface MaterialProgressItemDto {
+  subjectAssignmentId: string
+  classId: string
+  className: string
+  subjectId: string
+  subjectCode: string
+  subjectName: string
+  label: string
+  subLabel: string
+  journalCount: number
+  targetMeetings: number | null
+  progressPercentage: number | null
+  status: MaterialProgressStatus
+  isLagging: boolean
 }
 
 // Satu baris jadwal mengajar hari ini untuk Dasbor Guru & Wali Kelas
@@ -38,6 +59,10 @@ export interface TeacherDashboardDataDto {
   homeroomClasses: Array<{ id: string; name: string }>
   attendanceChart: DashboardAttendanceChartPointDto[]
   averageAttendancePercentage: number | null
+  materialProgress: MaterialProgressItemDto[]
+  configuredTargetCount: number
+  laggingAssignmentCount: number
+  averageMaterialProgressPercentage: number | null
 }
 
 // Satu baris status kelengkapan administrasi per guru untuk Dasbor Kepala Sekolah
@@ -57,6 +82,32 @@ export interface TeacherCompletenessRowDto {
   isComplete: boolean
 }
 
+// Satu baris progres ketercapaian materi per guru pada Dasbor Kepala Sekolah (hanya baca)
+export interface HeadmasterTeacherMaterialProgressRowDto {
+  teacherId: string
+  teacherName: string
+  teacherEmail: string
+  teacherNip: string | null
+  assignmentCount: number
+  configuredTargetCount: number
+  totalJournals: number
+  totalTargets: number
+  averageProgressPercentage: number | null
+  laggingAssignmentCount: number
+  status: 'no_assignment' | 'unconfigured' | 'lagging' | 'on_track' | 'completed'
+  isLagging: boolean
+  assignments: MaterialProgressItemDto[]
+}
+
+export interface HeadmasterMaterialProgressSummaryDto {
+  totalAssignments: number
+  configuredAssignments: number
+  laggingTeachersCount: number
+  laggingAssignmentsCount: number
+  averageProgressPercentage: number | null
+  thresholdPercentage: number
+}
+
 // Ringkasan data Dasbor khusus Kepala Sekolah
 export interface HeadmasterDashboardDataDto {
   totalTeachers: number
@@ -68,6 +119,8 @@ export interface HeadmasterDashboardDataDto {
   }
   attendanceChart: DashboardAttendanceChartPointDto[]
   averageAttendancePercentage: number | null
+  materialProgressSummary: HeadmasterMaterialProgressSummaryDto
+  teacherMaterialProgress: HeadmasterTeacherMaterialProgressRowDto[]
 }
 
 // Ringkasan data Dasbor khusus Admin
@@ -109,6 +162,7 @@ export interface DashboardResponse {
   month: string
   todayDate: string
   todayWeekday: number
+  todayHolidays: CalendarHolidayMarkerDto[]
   attendanceRule: AttendanceRuleSummaryDto
   gradingRule: GradingRuleSummaryDto
   teacher?: TeacherDashboardDataDto

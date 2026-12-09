@@ -8,19 +8,25 @@ import {
   Clock,
   Pencil,
   Plus,
+  Target,
   UserCheck,
 } from 'lucide-react'
+import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
+import type { CalendarHolidayMarkerDto } from '@/shared/types/calendar'
 import type { TeacherDashboardDataDto } from '@/shared/types/dashboard'
 import { formatDashboardDateLong, formatMetricNumber } from '../utils/dashboard-format'
 import { AttendanceChartCard } from './attendance-chart-card'
+import { MaterialProgressChartCard } from './material-progress-chart-card'
+import { MaterialTargetModal } from './material-target-modal'
 
 export interface TeacherDashboardProps {
   data: TeacherDashboardDataDto
   todayDate: string
+  todayHolidays?: CalendarHolidayMarkerDto[]
   isHomeroomTeacher: boolean
   attendanceRule: AttendanceRuleSummaryDto
 }
@@ -29,10 +35,12 @@ export interface TeacherDashboardProps {
 export function TeacherDashboard({
   data,
   todayDate,
+  todayHolidays = [],
   isHomeroomTeacher,
   attendanceRule,
 }: TeacherDashboardProps) {
   const navigate = useNavigate()
+  const [targetModalOpen, setTargetModalOpen] = useState(false)
 
   const filledTodayCount = data.todaySchedules.filter((item) => item.journalFilledToday).length
   const todayFormatted = formatDashboardDateLong(todayDate)
@@ -78,28 +86,18 @@ export function TeacherDashboard({
 
         <div className="rounded-box border border-base-300 bg-base-100 p-4">
           <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Status Perwalian</span>
-            <UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Progres Materi</span>
+            <Target className="h-4 w-4 text-info" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-lg font-semibold text-base-content">
-            {isHomeroomTeacher && data.homeroomClasses.length > 0
-              ? data.homeroomClasses.map((c) => c.name).join(', ')
-              : 'Guru Mata Pelajaran'}
+          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
+            {formatMetricNumber(data.averageMaterialProgressPercentage, '%')}
           </p>
-          {isHomeroomTeacher && data.homeroomClasses.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => void navigate({ to: '/kelas-perwalian' })}
-              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-            >
-              <span>Buka Kelas Perwalian</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          ) : (
-            <p className="mt-1 text-xs text-base-content/60">
-              {data.totalAssignments} penugasan aktif semester ini
-            </p>
-          )}
+          <p className="mt-1 text-xs text-base-content/60">
+            {data.configuredTargetCount}/{data.totalAssignments} kelas punya target
+            {isHomeroomTeacher && data.homeroomClasses.length > 0
+              ? ` · Wali ${data.homeroomClasses.map((c) => c.name).join(', ')}`
+              : ''}
+          </p>
         </div>
       </div>
 
@@ -108,7 +106,14 @@ export function TeacherDashboard({
         <section className="rounded-box border border-base-300 bg-base-100 p-5 xl:col-span-5">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-base-content">Jadwal Mengajar Hari Ini</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-base-content">Jadwal Mengajar Hari Ini</h2>
+                {todayHolidays.length > 0 ? (
+                  <Badge variant="warning" size="xs">
+                    Hari Libur
+                  </Badge>
+                ) : null}
+              </div>
               <p className="mt-0.5 text-sm text-base-content/70">{todayFormatted}</p>
             </div>
             <Button
@@ -121,6 +126,13 @@ export function TeacherDashboard({
               Lihat Semua
             </Button>
           </div>
+
+          {todayHolidays.length > 0 ? (
+            <div className="mb-3 rounded-field border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-base-content/85">
+              Tercatat libur ({todayHolidays.map((h) => h.description).join(', ')}). Jadwal tatap
+              muka ditiadakan kecuali ada kegiatan pengganti.
+            </div>
+          ) : null}
 
           {data.todaySchedules.length === 0 ? (
             <EmptyState
@@ -205,6 +217,41 @@ export function TeacherDashboard({
           />
         </div>
       </div>
+
+      {/* Grafik Progres Ketercapaian Materi Semester Ini */}
+      <MaterialProgressChartCard
+        items={data.materialProgress}
+        averagePercentage={data.averageMaterialProgressPercentage}
+        configuredTargetCount={data.configuredTargetCount}
+        laggingAssignmentCount={data.laggingAssignmentCount}
+        onOpenTargetModal={() => setTargetModalOpen(true)}
+      />
+
+      {isHomeroomTeacher && data.homeroomClasses.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-sm">
+          <div className="flex items-center gap-2 text-base-content/85">
+            <UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>
+              Anda tercatat sebagai Wali Kelas{' '}
+              <strong>{data.homeroomClasses.map((c) => c.name).join(', ')}</strong>.
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            trailingIcon={ArrowRight}
+            onClick={() => void navigate({ to: '/kelas-perwalian' })}
+          >
+            Buka Kelas Perwalian
+          </Button>
+        </div>
+      ) : null}
+
+      <MaterialTargetModal
+        open={targetModalOpen}
+        assignments={data.materialProgress}
+        onClose={() => setTargetModalOpen(false)}
+      />
     </div>
   )
 }

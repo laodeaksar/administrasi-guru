@@ -12,6 +12,7 @@ import {
   teachingSchedules,
   users,
 } from '@/server/db/schema'
+import { getHolidayMarkersForDate } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
 import { DAY_OF_WEEK_LABELS, type AttendanceStatus } from '@/shared/constants/academic'
 import { USER_ROLES } from '@/shared/constants/roles'
@@ -456,6 +457,10 @@ export async function prepareJournalForm(params: {
     .limit(1)
 
   const existingJournal = existingJournalRows[0]
+  const holidaysOnDate = await getHolidayMarkersForDate(
+    activeAcademicYear.id,
+    existingJournal ? existingJournal.date : params.date,
+  )
 
   const assignmentDto: JournalAssignmentOptionDto = {
     id: assignment.id,
@@ -523,6 +528,7 @@ export async function prepareJournalForm(params: {
         topic: existingJournal.topic,
         incidentNotes: existingJournal.incidentNotes ?? '',
         reflection: existingJournal.reflection ?? '',
+        holidaysOnDate,
         attendances: mergedAttendances,
       },
     }
@@ -550,6 +556,7 @@ export async function prepareJournalForm(params: {
       topic: '',
       incidentNotes: '',
       reflection: '',
+      holidaysOnDate,
       attendances: rosterRows.map((student) => ({
         studentId: student.studentId,
         nisn: student.nisn,

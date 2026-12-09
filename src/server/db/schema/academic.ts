@@ -4,6 +4,7 @@ import {
   check,
   date,
   index,
+  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -139,6 +140,7 @@ export const subjectAssignments = pgTable(
     academicYearId: uuid('tahun_ajaran_id')
       .notNull()
       .references(() => academicYears.id, { onDelete: 'restrict' }),
+    targetMeetings: integer('target_pertemuan'),
     createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -151,6 +153,10 @@ export const subjectAssignments = pgTable(
     index('pengampu_mapel_guru_idx').on(table.teacherId),
     index('pengampu_mapel_tahun_guru_idx').on(table.academicYearId, table.teacherId),
     index('pengampu_mapel_tahun_kelas_idx').on(table.academicYearId, table.classId),
+    check(
+      'pengampu_mapel_target_pertemuan_check',
+      sql`${table.targetMeetings} IS NULL OR (${table.targetMeetings} >= 1 AND ${table.targetMeetings} <= 200)`,
+    ),
   ],
 )
 

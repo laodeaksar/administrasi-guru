@@ -8,11 +8,14 @@ import {
   homeroomRoutes,
 } from '@/server/modules/assessment/routes'
 import { attendanceRoutes } from '@/server/modules/attendance/routes'
+import { attitudeRoutes } from '@/server/modules/attitude/routes'
 import { authRoutes } from '@/server/modules/auth/routes'
+import { adminCalendarRoutes, calendarRoutes } from '@/server/modules/calendar/routes'
 import { dashboardRoutes } from '@/server/modules/dashboard/routes'
 import { exportRoutes } from '@/server/modules/export/routes'
 import { journalRoutes } from '@/server/modules/journal/routes'
 import { masterDataRoutes } from '@/server/modules/master-data/routes'
+import { materialRoutes } from '@/server/modules/material/routes'
 import { scheduleRoutes } from '@/server/modules/schedule/routes'
 import { settingsRoutes } from '@/server/modules/settings/routes'
 import { userManagementRoutes } from '@/server/modules/user-management/routes'
@@ -56,6 +59,7 @@ apiApp.route('/autentikasi', authRoutes)
 
 // Modul pengaturan Admin, kategori penilaian Guru, & manajemen akun pengguna (jalur spesifik lebih dulu)
 apiApp.route('/pengaturan/pengguna', userManagementRoutes)
+apiApp.route('/pengaturan/kalender-akademik', adminCalendarRoutes)
 apiApp.route('/pengaturan/kategori-penilaian', assessmentCategoryRoutes)
 apiApp.route('/pengaturan', settingsRoutes)
 
@@ -68,6 +72,9 @@ apiApp.route('/jurnal-mengajar', journalRoutes)
 apiApp.route('/presensi', attendanceRoutes)
 apiApp.route('/nilai', assessmentRoutes)
 apiApp.route('/kelas-perwalian', homeroomRoutes)
+apiApp.route('/catatan-sikap', attitudeRoutes)
+apiApp.route('/kalender-akademik', calendarRoutes)
+apiApp.route('/bank-materi', materialRoutes)
 
 // Modul Dasbor & Ekspor Laporan (PDF dan Excel)
 apiApp.route('/dasbor', dashboardRoutes)

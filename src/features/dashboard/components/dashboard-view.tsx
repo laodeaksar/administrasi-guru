@@ -2,6 +2,8 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   AlertCircle,
   Calendar,
+  CalendarDays,
+  CalendarOff,
   KeyRound,
   Plus,
   RefreshCw,
@@ -12,10 +14,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
+import { LinkButton } from '@/components/ui/link-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
 import { useDashboardQuery } from '@/features/dashboard/queries/dashboard-queries'
 import { getErrorMessage } from '@/lib/api-error'
+import { formatDate } from '@/lib/format'
+import { CALENDAR_EVENT_LABELS } from '@/shared/constants/calendar'
 import { USER_ROLES, USER_ROLE_LABELS } from '@/shared/constants/roles'
 import type { DashboardSearchParams } from '@/shared/schemas/dashboard'
 import type { AuthUser } from '@/shared/types/auth'
@@ -42,11 +48,11 @@ export function DashboardView({ user, searchState, onSearchStateChange }: Dashbo
   const subtitle = (() => {
     if (user.role === USER_ROLES.TEACHER) {
       return user.isHomeroomTeacher
-        ? 'Pantau jadwal mengajar hari ini, grafik kehadiran kelas yang Anda ampu, dan kelas perwalian.'
-        : 'Pantau jadwal mengajar hari ini dan grafik kehadiran kelas yang Anda ampu.'
+        ? 'Pantau jadwal hari ini, kehadiran siswa, progres ketercapaian materi, dan kelas perwalian.'
+        : 'Pantau jadwal mengajar hari ini, kehadiran siswa, dan progres ketercapaian materi.'
     }
     if (user.role === USER_ROLES.HEADMASTER) {
-      return 'Pantau kelengkapan jurnal, presensi, dan nilai seluruh guru serta grafik kehadiran sekolah.'
+      return 'Pantau kelengkapan administrasi, kehadiran sekolah, dan progres ketercapaian materi seluruh guru.'
     }
     if (user.role === USER_ROLES.ADMIN) {
       return 'Ringkasan data dasar sekolah, kesiapan pengaturan, dan pintasan pengelolaan Kasiaar.'
@@ -109,12 +115,7 @@ export function DashboardView({ user, searchState, onSearchStateChange }: Dashbo
               <HeaderButton
                 variant="outline"
                 icon={KeyRound}
-                onClick={() =>
-                  void navigate({
-                    to: '/ganti-kata-sandi',
-                    search: { redirect: '/dasbor' },
-                  })
-                }
+                onClick={openChangePasswordModal}
               >
                 Ganti Kata Sandi
               </HeaderButton>
@@ -122,6 +123,36 @@ export function DashboardView({ user, searchState, onSearchStateChange }: Dashbo
           </>
         }
       />
+
+      {data?.todayHolidays && data.todayHolidays.length > 0 ? (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2.5">
+            <CalendarOff className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-base-content">
+                Hari Ini Libur · {formatDate(data.todayDate, 'full')}
+              </p>
+              <p className="mt-0.5 text-xs text-base-content/80">
+                {data.todayHolidays
+                  .map((h) => `${CALENDAR_EVENT_LABELS[h.type]}: ${h.description}`)
+                  .join(' · ')}
+              </p>
+            </div>
+          </div>
+          <LinkButton
+            to="/kalender-akademik"
+            variant="outline"
+            size="xs"
+            icon={CalendarDays}
+            className="shrink-0"
+          >
+            Buka Kalender
+          </LinkButton>
+        </div>
+      ) : null}
 
       {dashboardQuery.isLoading && !data ? (
         <LoadingState variant="card" rows={3} label="Memuat ringkasan dasbor..." />
@@ -158,6 +189,7 @@ export function DashboardView({ user, searchState, onSearchStateChange }: Dashbo
         <TeacherDashboard
           data={data.teacher}
           todayDate={data.todayDate}
+          todayHolidays={data.todayHolidays}
           isHomeroomTeacher={data.isHomeroomTeacher}
           attendanceRule={data.attendanceRule}
         />

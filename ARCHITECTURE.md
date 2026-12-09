@@ -152,7 +152,7 @@ Daftar lengkap tabel dan hubungan ada di `PRD.md` bagian 6. Ringkasan prinsipnya
 - Rantai nilai: `pengampu_mapel` → `kategori_penilaian` → `asesmen` → `nilai_siswa`.
 - Bobot semua `kategori_penilaian` dalam satu penugasan mengajar harus berjumlah 100 persen.
 - Presensi pada tanggal yang sama diperbarui, bukan digandakan.
-- `kalender_akademik` menyimpan hari libur nasional, libur sekolah, dan kegiatan non-belajar per tahun ajaran; hari efektif semester (5 hari sekolah/minggu, Senin–Jumat) dihitung di server dengan pengurangan hanya untuk `libur_nasional` dan `libur_sekolah`, dan dipakai otomatis sebagai acuan alokasi waktu pada Prota & Prosem.
+- `kalender_akademik` menyimpan hari libur nasional, libur sekolah, dan kegiatan non-belajar per tahun ajaran; hari efektif semester (mengikuti `pengaturan_sekolah.hari_masuk_per_minggu`: bawaan 5 hari Senin–Jumat atau 6 hari Senin–Sabtu) dihitung di server dengan pengurangan hanya untuk `libur_nasional` dan `libur_sekolah`, dan dipakai otomatis sebagai acuan alokasi waktu pada Prota & Prosem serta validasi hari di Jadwal Mengajar.
 - `catatan_sikap` menyimpan catatan positif, pelanggaran, dan konseling per siswa & tahun ajaran oleh guru pencatat.
 - `materi_ajar` menyimpan materi berbasis tautan online (`tautan`) maupun metadata unggah file (`file`) ke Supabase Storage / Cloudflare R2.
 - `perangkat_ajar` menyimpan dokumen perencanaan pembelajaran per `pengampu_mapel` (jenis `cp_atp`, `modul_ajar`, `prota`, `prosem`, `lkpd`; isi terstruktur fleksibel `jsonb`; lampiran file opsional; status `draft` / `menunggu_review` / `disetujui`; catatan & informasi review Kepala Sekolah). Kolom `jurnal_mengajar.perangkat_ajar_id` terhubung opsional ke `perangkat_ajar.id` (`ON DELETE SET NULL`).

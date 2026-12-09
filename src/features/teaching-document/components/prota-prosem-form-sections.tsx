@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { getSchoolDaysRangeLabel } from '@/shared/constants/calendar'
 import {
   CURRICULUM_PHASE_OPTIONS,
   type CurriculumPhase,
@@ -109,8 +110,10 @@ function CalendarAndScheduleHelperBanner({
               Acuan Otomatis dari Kalender Akademik (Dihitung Server)
             </p>
             <p className="mt-0.5 text-xs text-base-content/75">
-              Hari efektif dihitung otomatis dari rentang Tahun Ajaran (5 hari sekolah Senin–Jumat)
-              dikurangi hari libur nasional &amp; libur sekolah.
+              Hari efektif dihitung otomatis dari rentang Tahun Ajaran (
+              {calendarContext.schoolDaysPerWeek} hari sekolah{' '}
+              {getSchoolDaysRangeLabel(calendarContext.schoolDaysPerWeek)}) dikurangi hari libur
+              nasional &amp; libur sekolah.
             </p>
           </div>
         </div>
@@ -201,7 +204,9 @@ function CalendarAndScheduleHelperBanner({
                   ? `±${formatDecimalId(targetSemesterCalendar.effectiveWeeks)} mgg`
                   : '—'}
               </p>
-              <p className="text-[11px] text-base-content/60">Basis 5 hari/minggu</p>
+              <p className="text-[11px] text-base-content/60">
+                Basis {calendarContext.schoolDaysPerWeek} hari/minggu
+              </p>
             </div>
 
             <div className="rounded-field border border-base-300 bg-base-100 p-2.5 text-xs">

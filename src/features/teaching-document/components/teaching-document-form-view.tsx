@@ -27,6 +27,7 @@ import {
   useUpdateTeachingDocumentMutation,
 } from '@/features/teaching-document/queries/teaching-document-queries'
 import { getErrorMessage } from '@/lib/api-error'
+import { DEFAULT_SCHOOL_DAYS_PER_WEEK } from '@/shared/constants/calendar'
 import {
   ALLOWED_MATERIAL_ACCEPT_ATTR,
   ALLOWED_MATERIAL_FILE_EXTENSIONS,
@@ -185,6 +186,7 @@ export function TeachingDocumentFormView({
   const assignments = optionsQuery.data?.assignments ?? []
   const calendarContext: TeachingDocumentCalendarContextDto = optionsQuery.data
     ?.calendarContext ?? {
+    schoolDaysPerWeek: DEFAULT_SCHOOL_DAYS_PER_WEEK,
     activeSemester: null,
     schoolYearSemesters: [],
     defaultJpDurationMinutes: 40,

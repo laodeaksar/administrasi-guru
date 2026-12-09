@@ -2,11 +2,14 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-o
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import { academicCalendar, academicYears } from '@/server/db/schema'
+import { getSchoolDaysPerWeek } from '@/server/modules/settings/service'
 import {
   type AcademicCalendarEventType,
   CALENDAR_EVENT_TYPES,
+  DEFAULT_SCHOOL_DAYS_PER_WEEK,
   isHolidayCalendarType,
-  SCHOOL_DAYS_PER_WEEK,
+  normalizeSchoolDaysPerWeek,
+  type SchoolDaysPerWeek,
 } from '@/shared/constants/calendar'
 import type {
   AcademicCalendarPayload,
@@ -60,18 +63,23 @@ export function getTodayCalendarInfo(): { todayDate: string; todayWeekday: numbe
   }
 }
 
-// Menghitung jumlah hari sekolah (Senin–Jumat) dalam rentang tanggal inklusif [startDate, endDate]
-export function countSchoolWeekdaysInRange(startDate: string, endDate: string): number {
+// Menghitung jumlah hari sekolah (5 hari Senin–Jumat atau 6 hari Senin–Sabtu) dalam rentang tanggal inklusif [startDate, endDate]
+export function countSchoolWeekdaysInRange(
+  startDate: string,
+  endDate: string,
+  schoolDaysPerWeek: SchoolDaysPerWeek = DEFAULT_SCHOOL_DAYS_PER_WEEK,
+): number {
   if (!startDate || !endDate || endDate < startDate) {
     return 0
   }
+  const normalizedDays = normalizeSchoolDaysPerWeek(schoolDaysPerWeek)
   const cursor = parseIsoDateUtc(startDate)
   const endMs = parseIsoDateUtc(endDate).getTime()
   let count = 0
 
   while (cursor.getTime() <= endMs) {
     const weekday = getIsoWeekdayFromUtcDate(cursor)
-    if (weekday >= 1 && weekday <= SCHOOL_DAYS_PER_WEEK) {
+    if (weekday >= 1 && weekday <= normalizedDays) {
       count += 1
     }
     cursor.setUTCDate(cursor.getUTCDate() + 1)
@@ -84,16 +92,18 @@ function collectSchoolWeekdaysInRange(
   startDate: string,
   endDate: string,
   targetSet: Set<string>,
+  schoolDaysPerWeek: SchoolDaysPerWeek = DEFAULT_SCHOOL_DAYS_PER_WEEK,
 ): void {
   if (!startDate || !endDate || endDate < startDate) {
     return
   }
+  const normalizedDays = normalizeSchoolDaysPerWeek(schoolDaysPerWeek)
   const cursor = parseIsoDateUtc(startDate)
   const endMs = parseIsoDateUtc(endDate).getTime()
 
   while (cursor.getTime() <= endMs) {
     const weekday = getIsoWeekdayFromUtcDate(cursor)
-    if (weekday >= 1 && weekday <= SCHOOL_DAYS_PER_WEEK) {
+    if (weekday >= 1 && weekday <= normalizedDays) {
       targetSet.add(formatUtcDateIso(cursor))
     }
     cursor.setUTCDate(cursor.getUTCDate() + 1)
@@ -101,7 +111,7 @@ function collectSchoolWeekdaysInRange(
 }
 
 // Menghitung hari efektif sekolah per semester secara deterministik di server:
-// Aturan Project Owner: 5 hari sekolah/minggu (Senin–Jumat), hanya libur_nasional & libur_sekolah yang mengurangi hari efektif.
+// Mengikuti pengaturan hari masuk sekolah (5 atau 6 hari/minggu); hanya libur_nasional & libur_sekolah yang mengurangi hari efektif.
 export function calculateEffectiveSchoolDays(params: {
   academicYear: CalendarAcademicYearOptionDto
   events: ReadonlyArray<{
@@ -109,8 +119,10 @@ export function calculateEffectiveSchoolDays(params: {
     endDate: string
     type: AcademicCalendarEventType
   }>
+  schoolDaysPerWeek?: SchoolDaysPerWeek
 }): EffectiveDaysSummaryDto {
   const { academicYear, events } = params
+  const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(params.schoolDaysPerWeek)
   const hasDateRange = Boolean(
     academicYear.startDate &&
       academicYear.endDate &&
@@ -135,18 +147,35 @@ export function calculateEffectiveSchoolDays(params: {
     }
 
     if (event.type === CALENDAR_EVENT_TYPES.NATIONAL_HOLIDAY) {
-      collectSchoolWeekdaysInRange(effectiveStart, effectiveEnd, nationalHolidayDates)
-      collectSchoolWeekdaysInRange(effectiveStart, effectiveEnd, holidayDates)
+      collectSchoolWeekdaysInRange(
+        effectiveStart,
+        effectiveEnd,
+        nationalHolidayDates,
+        schoolDaysPerWeek,
+      )
+      collectSchoolWeekdaysInRange(effectiveStart, effectiveEnd, holidayDates, schoolDaysPerWeek)
     } else if (event.type === CALENDAR_EVENT_TYPES.SCHOOL_HOLIDAY) {
-      collectSchoolWeekdaysInRange(effectiveStart, effectiveEnd, schoolHolidayDates)
-      collectSchoolWeekdaysInRange(effectiveStart, effectiveEnd, holidayDates)
+      collectSchoolWeekdaysInRange(
+        effectiveStart,
+        effectiveEnd,
+        schoolHolidayDates,
+        schoolDaysPerWeek,
+      )
+      collectSchoolWeekdaysInRange(effectiveStart, effectiveEnd, holidayDates, schoolDaysPerWeek)
     } else {
-      collectSchoolWeekdaysInRange(effectiveStart, effectiveEnd, nonLearningDates)
+      collectSchoolWeekdaysInRange(
+        effectiveStart,
+        effectiveEnd,
+        nonLearningDates,
+        schoolDaysPerWeek,
+      )
     }
   }
 
   const totalSchoolDays =
-    rangeStart && rangeEnd ? countSchoolWeekdaysInRange(rangeStart, rangeEnd) : null
+    rangeStart && rangeEnd
+      ? countSchoolWeekdaysInRange(rangeStart, rangeEnd, schoolDaysPerWeek)
+      : null
   const holidayDaysCount = holidayDates.size
   const effectiveDays =
     totalSchoolDays !== null ? Math.max(0, totalSchoolDays - holidayDaysCount) : null
@@ -157,7 +186,7 @@ export function calculateEffectiveSchoolDays(params: {
     startDate: academicYear.startDate,
     endDate: academicYear.endDate,
     hasDateRange,
-    schoolDaysPerWeek: SCHOOL_DAYS_PER_WEEK,
+    schoolDaysPerWeek,
     totalSchoolDays,
     holidayDaysCount,
     effectiveDays,
@@ -186,6 +215,7 @@ function mapAcademicYearOption(
 function mapCalendarEventDto(
   row: typeof academicCalendar.$inferSelect,
   academicYearLabel: string,
+  schoolDaysPerWeek: SchoolDaysPerWeek = DEFAULT_SCHOOL_DAYS_PER_WEEK,
 ): AcademicCalendarEventDto {
   return {
     id: row.id,
@@ -196,7 +226,7 @@ function mapCalendarEventDto(
     type: row.type,
     description: row.description,
     reducesEffectiveDays: isHolidayCalendarType(row.type),
-    weekdayCount: countSchoolWeekdaysInRange(row.startDate, row.endDate),
+    weekdayCount: countSchoolWeekdaysInRange(row.startDate, row.endDate, schoolDaysPerWeek),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
@@ -266,16 +296,21 @@ export async function getHolidayMarkersForDate(
   return rows
 }
 
-// Mengambil penanda hari libur untuk minggu berjalan (Senin..Minggu) pada halaman Jadwal Mengajar
+// Mengambil penanda hari libur untuk minggu berjalan sesuai pola hari masuk sekolah pada halaman Jadwal Mengajar
 export async function getCurrentWeekHolidayMarkers(
   academicYearId: string,
   referenceDateIso: string,
+  schoolDaysPerWeek?: SchoolDaysPerWeek,
 ): Promise<{
   todayHolidays: CalendarHolidayMarkerDto[]
   weekHolidays: WeekDayHolidayDto[]
 }> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
+  const activeSchoolDays =
+    schoolDaysPerWeek !== undefined
+      ? normalizeSchoolDaysPerWeek(schoolDaysPerWeek)
+      : await getSchoolDaysPerWeek()
 
   const refDate = parseIsoDateUtc(referenceDateIso)
   const refWeekday = getIsoWeekdayFromUtcDate(refDate)
@@ -310,7 +345,7 @@ export async function getCurrentWeekHolidayMarkers(
     .orderBy(asc(academicCalendar.startDate), asc(academicCalendar.type))
 
   const weekHolidays: WeekDayHolidayDto[] = []
-  for (let offset = 0; offset < 7; offset += 1) {
+  for (let offset = 0; offset < activeSchoolDays; offset += 1) {
     const dayDate = new Date(mondayDate.getTime())
     dayDate.setUTCDate(mondayDate.getUTCDate() + offset)
     const iso = formatUtcDateIso(dayDate)
@@ -338,10 +373,14 @@ export async function getAcademicCalendarOverview(
   await ensureDatabaseBootstrapped()
   const db = getDb()
   const { todayDate } = getTodayCalendarInfo()
-  const { selected, allOptions } = await resolveSelectedAcademicYear(params.academicYearId)
+  const [{ selected, allOptions }, schoolDaysPerWeek] = await Promise.all([
+    resolveSelectedAcademicYear(params.academicYearId),
+    getSchoolDaysPerWeek(),
+  ])
 
   if (!selected) {
     return {
+      schoolDaysPerWeek,
       selectedAcademicYear: null,
       academicYears: allOptions,
       effectiveDaysSummary: null,
@@ -357,10 +396,13 @@ export async function getAcademicCalendarOverview(
     .where(eq(academicCalendar.academicYearId, selected.id))
     .orderBy(asc(academicCalendar.startDate), asc(academicCalendar.endDate))
 
-  const allMapped = allEventsRows.map((row) => mapCalendarEventDto(row, selected.label))
+  const allMapped = allEventsRows.map((row) =>
+    mapCalendarEventDto(row, selected.label, schoolDaysPerWeek),
+  )
   const effectiveDaysSummary = calculateEffectiveSchoolDays({
     academicYear: selected,
     events: allMapped,
+    schoolDaysPerWeek,
   })
 
   const filteredEvents =
@@ -384,6 +426,7 @@ export async function getAcademicCalendarOverview(
     }))
 
   return {
+    schoolDaysPerWeek,
     selectedAcademicYear: selected,
     academicYears: allOptions,
     effectiveDaysSummary,
@@ -399,10 +442,14 @@ export async function listAdminCalendarEvents(
 ): Promise<AdminCalendarListResponse> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
-  const { selected, allOptions } = await resolveSelectedAcademicYear(params.academicYearId)
+  const [{ selected, allOptions }, schoolDaysPerWeek] = await Promise.all([
+    resolveSelectedAcademicYear(params.academicYearId),
+    getSchoolDaysPerWeek(),
+  ])
 
   if (!selected) {
     return {
+      schoolDaysPerWeek,
       items: [],
       total: 0,
       selectedAcademicYear: null,
@@ -423,6 +470,7 @@ export async function listAdminCalendarEvents(
       endDate: row.endDate,
       type: row.type,
     })),
+    schoolDaysPerWeek,
   })
 
   const conditions = [eq(academicCalendar.academicYearId, selected.id)]
@@ -477,7 +525,8 @@ export async function listAdminCalendarEvents(
   ])
 
   return {
-    items: rows.map((row) => mapCalendarEventDto(row, selected.label)),
+    schoolDaysPerWeek,
+    items: rows.map((row) => mapCalendarEventDto(row, selected.label, schoolDaysPerWeek)),
     total: countRows[0]?.total ?? 0,
     selectedAcademicYear: selected,
     academicYears: allOptions,
@@ -512,22 +561,25 @@ export async function createCalendarEvent(
     }
   }
 
-  const inserted = await db
-    .insert(academicCalendar)
-    .values({
-      academicYearId: input.academicYearId,
-      startDate: input.startDate,
-      endDate: input.endDate,
-      type: input.type,
-      description: input.description,
-    })
-    .returning()
+  const [inserted, schoolDaysPerWeek] = await Promise.all([
+    db
+      .insert(academicCalendar)
+      .values({
+        academicYearId: input.academicYearId,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        type: input.type,
+        description: input.description,
+      })
+      .returning(),
+    getSchoolDaysPerWeek(),
+  ])
 
   const yearOption = mapAcademicYearOption(targetYear)
   return {
     ok: true,
     data: {
-      item: mapCalendarEventDto(inserted[0], yearOption.label),
+      item: mapCalendarEventDto(inserted[0], yearOption.label, schoolDaysPerWeek),
       message: 'Agenda kalender akademik berhasil ditambahkan.',
     },
   }
@@ -572,24 +624,27 @@ export async function updateCalendarEvent(
     }
   }
 
-  const updatedRows = await db
-    .update(academicCalendar)
-    .set({
-      academicYearId: input.academicYearId,
-      startDate: input.startDate,
-      endDate: input.endDate,
-      type: input.type,
-      description: input.description,
-      updatedAt: new Date(),
-    })
-    .where(eq(academicCalendar.id, id))
-    .returning()
+  const [updatedRows, schoolDaysPerWeek] = await Promise.all([
+    db
+      .update(academicCalendar)
+      .set({
+        academicYearId: input.academicYearId,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        type: input.type,
+        description: input.description,
+        updatedAt: new Date(),
+      })
+      .where(eq(academicCalendar.id, id))
+      .returning(),
+    getSchoolDaysPerWeek(),
+  ])
 
   const yearOption = mapAcademicYearOption(targetYear)
   return {
     ok: true,
     data: {
-      item: mapCalendarEventDto(updatedRows[0], yearOption.label),
+      item: mapCalendarEventDto(updatedRows[0], yearOption.label, schoolDaysPerWeek),
       message: 'Agenda kalender akademik berhasil diperbarui.',
     },
   }

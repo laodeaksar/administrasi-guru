@@ -200,6 +200,8 @@ Khusus Guru yang tercatat sebagai Wali Kelas di tahun ajaran aktif (**hanya memb
 | `GET /api/ekspor/nilai` | 👁️ 200 | 👁️ 200 | 🔒 200 *(penugasan sendiri)* | 🔒 200 *(penugasan sendiri)* | 🔒 200 *(NISN sendiri)* | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/ekspor/kisi-kisi` | 🚫 403 | 👁️ 200 | 🔒 200 *(kisi-kisi sendiri)* | 🔒 200 *(kisi-kisi sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/ekspor/supervisi` | 👁️ 200 | 👁️ 200 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/ekspor/kisi-kisi` | 🚫 403 | 👁️ 200 | 🔒 200 *(kisi-kisi sendiri)* | 🔒 200 *(kisi-kisi sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/ekspor/supervisi` | 👁️ 200 | 👁️ 200 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 
 ---
 
@@ -341,6 +343,13 @@ Bagian ini memverifikasi bahwa meskipun sebuah *endpoint* mengizinkan peran tert
 | ISO-20 | **Guru A** | Mencoba mengubah, menarik ke draft, atau menghapus perangkat ajar miliknya yang sudah berstatus **`disetujui`** (`PUT/DELETE /api/perangkat-ajar/:id`, `POST .../tarik-draft`) | `409 DOCUMENT_LOCKED` (terkunci sampai dikembalikan ke draft oleh Kepala Sekolah) | Terverifikasi | [ ] |
 | ISO-21 | **Guru A** | Mencoba menyetujui sendiri perangkat ajarnya lewat `POST /api/perangkat-ajar/:id/review` | `403 FORBIDDEN` (khusus Kepala Sekolah) | Terverifikasi | [ ] |
 | ISO-22 | **Guru A** | Menautkan `teachingDocumentId` milik **Guru B** atau berjenis `cp_atp` saat menyimpan Jurnal Mengajar (`POST /api/jurnal-mengajar/simpan`) | `403 FORBIDDEN` (beda penugasan) / `400 INVALID_TEACHING_DOCUMENT_TYPE` (bukan Modul Ajar) | Terverifikasi | [ ] |
+| ISO-23 | **Guru A** | Membaca, mengubah, atau menghapus butir soal maupun kisi-kisi milik **Guru B** (`/api/bank-soal/:id`, `/api/bank-soal/kisi-kisi/:id`, `/api/ekspor/kisi-kisi`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-24 | **Siswa A / Admin** | Mencoba membuka daftar atau detail Bank Soal dan Kisi-Kisi (`/api/bank-soal*`, `/api/ekspor/kisi-kisi`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-25 | **Guru A** | Membaca, mengatur butir, mengimpor kisi-kisi, menyimpan skor butir, atau mereset analisis pada asesmen milik **Guru B** (`/api/analisis-soal/:assessmentId*`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-26 | **Siswa A** | Mencoba membuka halaman atau API Analisis Butir Soal (`/api/analisis-soal*`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-27 | **Admin / Kepala Sekolah** | Mencoba mengubah butir soal atau menginput skor analisis di `/api/analisis-soal/:assessmentId/*` | `403 FORBIDDEN` (hanya membaca) | Terverifikasi | [ ] |
+| ISO-28 | **Admin** | Mencoba membuka detail atau menyetujui/mengembalikan perangkat ajar di `/api/supervisi/dokumen/:id*` atau `/api/perangkat-ajar/:id/review` | `403 FORBIDDEN` (khusus Kepala Sekolah) | Terverifikasi | [ ] |
+| ISO-29 | **Guru A / Siswa A** | Mencoba membuka `/api/supervisi*` atau mengekspor `/api/ekspor/supervisi` | `403 FORBIDDEN` | Terverifikasi | [ ] |
 | ISO-23 | **Guru A** | Membaca, mengubah, atau menghapus butir soal maupun kisi-kisi milik **Guru B** (`/api/bank-soal/:id`, `/api/bank-soal/kisi-kisi/:id`, `/api/ekspor/kisi-kisi`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
 | ISO-24 | **Siswa A / Admin** | Mencoba membuka daftar atau detail Bank Soal dan Kisi-Kisi (`/api/bank-soal*`, `/api/ekspor/kisi-kisi`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
 | ISO-25 | **Guru A** | Membaca, mengatur butir, mengimpor kisi-kisi, menyimpan skor butir, atau mereset analisis pada asesmen milik **Guru B** (`/api/analisis-soal/:assessmentId*`) | `403 FORBIDDEN` | Terverifikasi | [ ] |

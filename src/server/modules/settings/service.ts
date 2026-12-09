@@ -7,6 +7,11 @@ import {
   getServerStorageCapabilities,
 } from '@/server/modules/material/storage'
 import {
+  DEFAULT_SCHOOL_DAYS_PER_WEEK,
+  normalizeSchoolDaysPerWeek,
+  type SchoolDaysPerWeek,
+} from '@/shared/constants/calendar'
+import {
   normalizeUploadFormatGroups,
   type UploadProviderPreference,
 } from '@/shared/constants/material'
@@ -44,9 +49,11 @@ function mapSchoolSettingsRow(
 
   if (!row) {
     // Jangan pernah mengisi nilai bawaan untuk rentang nilai, ketuntasan, remedial, dan aturan Sakit/Izin
+    // Khusus hari masuk sekolah, bawaan awal adalah 5 hari (Senin–Jumat) sesuai keputusan Project Owner
     return {
       schoolName: null,
       educationLevel: null,
+      schoolDaysPerWeek: DEFAULT_SCHOOL_DAYS_PER_WEEK,
       minScore: null,
       maxScore: null,
       passingGrade: null,
@@ -67,6 +74,7 @@ function mapSchoolSettingsRow(
   return {
     schoolName: row.schoolName ?? null,
     educationLevel: row.educationLevel ?? null,
+    schoolDaysPerWeek: normalizeSchoolDaysPerWeek(row.schoolDaysPerWeek),
     minScore: parseNumericOrNull(row.minScore),
     maxScore: parseNumericOrNull(row.maxScore),
     passingGrade: parseNumericOrNull(row.passingGrade),
@@ -112,13 +120,27 @@ export async function getSchoolSettings(): Promise<SchoolSettingsDto> {
   return mapSchoolSettingsRow(rows[0])
 }
 
-// Menyimpan nama sekolah dan jenjang pendidikan (/pengaturan/sekolah)
+// Membaca pola hari masuk sekolah aktif (5 = Senin–Jumat, 6 = Senin–Sabtu) untuk Kalender, Prota/Prosem, dan Jadwal
+export async function getSchoolDaysPerWeek(): Promise<SchoolDaysPerWeek> {
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+  const rows = await db
+    .select({ schoolDaysPerWeek: schoolSettings.schoolDaysPerWeek })
+    .from(schoolSettings)
+    .where(eq(schoolSettings.id, 1))
+    .limit(1)
+
+  return normalizeSchoolDaysPerWeek(rows[0]?.schoolDaysPerWeek)
+}
+
+// Menyimpan nama sekolah, jenjang pendidikan, dan pola hari masuk sekolah (/pengaturan/sekolah)
 export async function updateSchoolIdentity(
   input: SchoolIdentityFormValues,
 ): Promise<SchoolSettingsDto> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
   const now = new Date()
+  const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(input.schoolDaysPerWeek)
 
   const rows = await db
     .insert(schoolSettings)
@@ -126,6 +148,7 @@ export async function updateSchoolIdentity(
       id: 1,
       schoolName: input.schoolName,
       educationLevel: input.educationLevel,
+      schoolDaysPerWeek,
       updatedAt: now,
     })
     .onConflictDoUpdate({
@@ -133,6 +156,7 @@ export async function updateSchoolIdentity(
       set: {
         schoolName: input.schoolName,
         educationLevel: input.educationLevel,
+        schoolDaysPerWeek,
         updatedAt: now,
       },
     })

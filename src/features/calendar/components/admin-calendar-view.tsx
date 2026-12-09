@@ -27,6 +27,8 @@ import { formatDate } from '@/lib/format'
 import {
   CALENDAR_EVENT_FILTER_OPTIONS,
   CALENDAR_EVENT_LABELS,
+  DEFAULT_SCHOOL_DAYS_PER_WEEK,
+  getSchoolDaysRangeLabel,
 } from '@/shared/constants/calendar'
 import type { AdminCalendarSearchParams } from '@/shared/schemas/calendar'
 import type { AcademicCalendarEventDto } from '@/shared/types/calendar'
@@ -62,6 +64,8 @@ export function AdminCalendarView({
   const academicYears = data?.academicYears ?? []
   const selectedAcademicYear = data?.selectedAcademicYear ?? null
   const summary = data?.effectiveDaysSummary ?? null
+  const schoolDaysPerWeek =
+    data?.schoolDaysPerWeek ?? summary?.schoolDaysPerWeek ?? DEFAULT_SCHOOL_DAYS_PER_WEEK
 
   const hasExtraFilters = searchState.type !== 'all'
 
@@ -131,7 +135,7 @@ export function AdminCalendarView({
     <div className="space-y-6">
       <PageHeader
         title="Kelola Kalender Akademik"
-        description="Isi hari libur nasional, libur sekolah, dan kegiatan non-belajar secara manual. Hari efektif semester dihitung otomatis dengan pola 5 hari sekolah (Senin–Jumat)."
+        description={`Isi hari libur nasional, libur sekolah, dan kegiatan non-belajar secara manual. Hari efektif semester dihitung otomatis dengan pola ${schoolDaysPerWeek} hari sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}).`}
         onBack={() => void navigate({ to: '/pengaturan' })}
         actions={
           <>

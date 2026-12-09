@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { lockBodyScroll } from '@/lib/scroll-lock'
 import { Button } from './button'
 
 const emptySubscribe = () => () => {}
@@ -184,10 +185,9 @@ function ModalDialogContent({
     () => SERVER_VIEWPORT_SNAPSHOT,
   )
 
-  // Menutup modal saat tombol Escape ditekan dan mengunci scroll halaman belakang
+  // Menutup modal saat tombol Escape ditekan dan mengunci scroll halaman belakang secara terpusat
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockBodyScroll()
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (closeOnEscape && event.key === 'Escape') {
@@ -197,7 +197,7 @@ function ModalDialogContent({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => {
-      document.body.style.overflow = previousOverflow
+      unlockScroll()
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [closeOnEscape, onClose])
@@ -330,7 +330,7 @@ function ModalDialogContent({
     >
       {/* Lapisan latar belakang gelap semi-transparan dari warna neutral tema */}
       <div
-        className="fixed inset-0 bg-neutral/60 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 touch-none overscroll-none bg-neutral/60 backdrop-blur-[1px] transition-opacity"
         style={backdropStyle}
         onClick={closeOnBackdrop ? onClose : undefined}
         aria-hidden="true"

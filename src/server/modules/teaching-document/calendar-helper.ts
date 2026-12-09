@@ -1,8 +1,10 @@
 import { calculateEffectiveSchoolDays } from '@/server/modules/calendar/service'
 import {
   type AcademicCalendarEventType,
+  DEFAULT_SCHOOL_DAYS_PER_WEEK,
   isHolidayCalendarType,
-  SCHOOL_DAYS_PER_WEEK,
+  normalizeSchoolDaysPerWeek,
+  type SchoolDaysPerWeek,
 } from '@/shared/constants/calendar'
 import { PROSEM_WEEK_SLOTS, type ProsemWeekSlot } from '@/shared/constants/teaching-document'
 import type {
@@ -72,9 +74,11 @@ function collectHolidayDatesInRange(params: {
     endDate: string
     type: AcademicCalendarEventType
   }>
+  schoolDaysPerWeek?: SchoolDaysPerWeek
 }): Set<string> {
   const holidayDates = new Set<string>()
   const { startDate, endDate, events } = params
+  const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(params.schoolDaysPerWeek)
 
   for (const event of events) {
     if (!isHolidayCalendarType(event.type)) {
@@ -90,7 +94,7 @@ function collectHolidayDatesInRange(params: {
     const endMs = parseIsoDateUtc(effectiveEnd).getTime()
     while (cursor.getTime() <= endMs) {
       const weekday = getIsoWeekdayFromUtcDate(cursor)
-      if (weekday >= 1 && weekday <= SCHOOL_DAYS_PER_WEEK) {
+      if (weekday >= 1 && weekday <= schoolDaysPerWeek) {
         holidayDates.add(formatUtcDateIso(cursor))
       }
       cursor.setUTCDate(cursor.getUTCDate() + 1)
@@ -115,8 +119,10 @@ export function buildSemesterCalendarBreakdown(params: {
     endDate: string
     type: AcademicCalendarEventType
   }>
+  schoolDaysPerWeek?: SchoolDaysPerWeek
 }): TeachingDocumentSemesterCalendarDto {
   const { academicYear, events } = params
+  const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(params.schoolDaysPerWeek)
   const semesterLabel = academicYear.semester === 'ganjil' ? 'Ganjil' : 'Genap'
   const fullLabel = `${academicYear.name} — Semester ${semesterLabel}`
 
@@ -131,11 +137,12 @@ export function buildSemesterCalendarBreakdown(params: {
       isActive: academicYear.isActive,
     },
     events,
+    schoolDaysPerWeek,
   })
 
   const effectiveWeeks =
     summary.effectiveDays !== null
-      ? Math.round((summary.effectiveDays / SCHOOL_DAYS_PER_WEEK) * 10) / 10
+      ? Math.round((summary.effectiveDays / schoolDaysPerWeek) * 10) / 10
       : null
 
   if (!summary.hasDateRange || !academicYear.startDate || !academicYear.endDate) {
@@ -147,6 +154,7 @@ export function buildSemesterCalendarBreakdown(params: {
       startDate: academicYear.startDate,
       endDate: academicYear.endDate,
       hasDateRange: false,
+      schoolDaysPerWeek,
       totalSchoolDays: null,
       holidayDaysCount: summary.holidayDaysCount,
       nonLearningDaysCount: summary.nonLearningDaysCount,
@@ -160,6 +168,7 @@ export function buildSemesterCalendarBreakdown(params: {
     startDate: academicYear.startDate,
     endDate: academicYear.endDate,
     events,
+    schoolDaysPerWeek,
   })
 
   const monthAccumulator = new Map<
@@ -199,7 +208,7 @@ export function buildSemesterCalendarBreakdown(params: {
     }
 
     const weekday = getIsoWeekdayFromUtcDate(cursor)
-    if (weekday >= 1 && weekday <= SCHOOL_DAYS_PER_WEEK) {
+    if (weekday >= 1 && weekday <= schoolDaysPerWeek) {
       const isoDate = formatUtcDateIso(cursor)
       const isHoliday = holidayDates.has(isoDate)
       const weekNumber = Math.min(5, Math.floor((dayOfMonth - 1) / 7) + 1) as ProsemWeekSlot
@@ -224,7 +233,7 @@ export function buildSemesterCalendarBreakdown(params: {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([yearMonth, bucket]) => {
       const effectiveDays = Math.max(0, bucket.totalSchoolDays - bucket.holidayDays)
-      const monthEffectiveWeeks = Math.round((effectiveDays / SCHOOL_DAYS_PER_WEEK) * 10) / 10
+      const monthEffectiveWeeks = Math.round((effectiveDays / schoolDaysPerWeek) * 10) / 10
       const shortName = INDONESIAN_MONTH_SHORT[bucket.monthIndex] ?? yearMonth.slice(5)
 
       const weeks: ProsemWeekCalendarSlotDto[] = PROSEM_WEEK_SLOTS.map((weekNumber) => {
@@ -261,6 +270,7 @@ export function buildSemesterCalendarBreakdown(params: {
     startDate: academicYear.startDate,
     endDate: academicYear.endDate,
     hasDateRange: true,
+    schoolDaysPerWeek,
     totalSchoolDays: summary.totalSchoolDays,
     holidayDaysCount: summary.holidayDaysCount,
     nonLearningDaysCount: summary.nonLearningDaysCount,
@@ -280,15 +290,19 @@ export function countEffectiveScheduledMeetings(params: {
     type: AcademicCalendarEventType
   }>
   slotWeekdays: ReadonlyArray<number>
+  schoolDaysPerWeek?: SchoolDaysPerWeek
 }): number | null {
   const { startDate, endDate, events, slotWeekdays } = params
+  const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(
+    params.schoolDaysPerWeek ?? DEFAULT_SCHOOL_DAYS_PER_WEEK,
+  )
   if (!startDate || !endDate || endDate < startDate || slotWeekdays.length === 0) {
     return null
   }
 
   const slotsPerWeekday = new Map<number, number>()
   for (const weekday of slotWeekdays) {
-    if (weekday >= 1 && weekday <= SCHOOL_DAYS_PER_WEEK) {
+    if (weekday >= 1 && weekday <= schoolDaysPerWeek) {
       slotsPerWeekday.set(weekday, (slotsPerWeekday.get(weekday) ?? 0) + 1)
     }
   }
@@ -296,7 +310,12 @@ export function countEffectiveScheduledMeetings(params: {
     return null
   }
 
-  const holidayDates = collectHolidayDatesInRange({ startDate, endDate, events })
+  const holidayDates = collectHolidayDatesInRange({
+    startDate,
+    endDate,
+    events,
+    schoolDaysPerWeek,
+  })
   const cursor = parseIsoDateUtc(startDate)
   const endMs = parseIsoDateUtc(endDate).getTime()
   let effectiveSessions = 0
@@ -333,8 +352,10 @@ export function computeAssignmentScheduleHint(params: {
       type: AcademicCalendarEventType
     }>
   } | null
+  schoolDaysPerWeek?: SchoolDaysPerWeek
 }): TeachingDocumentScheduleHintDto {
   const { slots, jpDurationMinutes, activeSemesterRange } = params
+  const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(params.schoolDaysPerWeek)
   if (slots.length === 0) {
     return {
       hasSchedule: false,
@@ -375,6 +396,7 @@ export function computeAssignmentScheduleHint(params: {
         endDate: activeSemesterRange.endDate,
         events: activeSemesterRange.events,
         slotWeekdays,
+        schoolDaysPerWeek,
       })
     : null
 

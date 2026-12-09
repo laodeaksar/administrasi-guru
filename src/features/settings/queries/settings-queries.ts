@@ -46,7 +46,13 @@ export function useUpdateSchoolIdentityMutation() {
         payload,
       ),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: settingsQueryKeys.school() })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: settingsQueryKeys.school() }),
+        queryClient.invalidateQueries({ queryKey: ['academic-calendar'] }),
+        queryClient.invalidateQueries({ queryKey: ['schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['teaching-documents'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      ])
     },
   })
 }

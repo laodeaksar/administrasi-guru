@@ -61,6 +61,24 @@ export const SCHEDULE_DAY_TABS = [
   { value: '7', label: 'Minggu' },
 ] as const
 
+// Daftar pilihan hari pada form Jadwal Mengajar mengikuti pola hari masuk sekolah (5 = Senin–Jumat, 6 = Senin–Sabtu)
+export function getDayOfWeekOptions(schoolDaysPerWeek: number) {
+  const maxDay = schoolDaysPerWeek === 6 ? 6 : 5
+  return DAY_OF_WEEK_OPTIONS.filter((opt) => Number(opt.value) <= maxDay)
+}
+
+// Daftar tab filter hari mengikuti pola hari masuk sekolah + tetap menampilkan hari lama jika masih ada jadwal tersisa
+export function getScheduleDayTabs(
+  schoolDaysPerWeek: number,
+  extraDays?: ReadonlySet<number>,
+) {
+  const maxDay = schoolDaysPerWeek === 6 ? 6 : 5
+  return SCHEDULE_DAY_TABS.filter((tab) => {
+    const dayNum = Number(tab.value)
+    return dayNum === 0 || dayNum <= maxDay || Boolean(extraDays?.has(dayNum))
+  })
+}
+
 // Status presensi siswa sesuai PRD & tabel presensi_siswa
 export const ATTENDANCE_STATUSES = {
   PRESENT: 'hadir',

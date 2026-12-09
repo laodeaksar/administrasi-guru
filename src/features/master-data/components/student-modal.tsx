@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { CheckboxField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { CheckboxField, RadioField, SelectField, SubmitButton, TextField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
@@ -195,11 +195,12 @@ function StudentModalBody({
 
             <form.Field name="gender">
               {(field) => (
-                <SelectField
+                <RadioField
                   field={field}
                   label="Jenis Kelamin"
                   options={STUDENT_GENDER_OPTIONS}
-                  placeholder="Pilih jenis kelamin..."
+                  variant="card"
+                  columns={2}
                   required
                   showErrorAlways={hasSubmitted}
                 />

@@ -52,6 +52,11 @@ export const schoolIdentitySchema = z.object({
     .trim()
     .min(2, 'Jenjang pendidikan wajib dipilih')
     .max(50, 'Jenjang pendidikan maksimal 50 karakter'),
+  schoolDaysPerWeek: z
+    .union([z.literal(5), z.literal(6)], {
+      error: 'Hari masuk sekolah wajib dipilih (Senin–Jumat atau Senin–Sabtu)',
+    })
+    .default(5),
 })
 
 export type SchoolIdentityFormValues = z.infer<typeof schoolIdentitySchema>

@@ -1,4 +1,13 @@
-import { CalendarClock, CalendarDays, CalendarOff, CalendarRange, Plus, Users } from 'lucide-react'
+import {
+  AlertTriangle,
+  CalendarClock,
+  CalendarDays,
+  CalendarOff,
+  CalendarRange,
+  Plus,
+  Settings,
+  Users,
+} from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
@@ -17,8 +26,12 @@ import {
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import { formatDate } from '@/lib/format'
-import { DAY_OF_WEEK_LABELS, SCHEDULE_DAY_TABS } from '@/shared/constants/academic'
-import { CALENDAR_EVENT_LABELS } from '@/shared/constants/calendar'
+import { DAY_OF_WEEK_LABELS, getScheduleDayTabs } from '@/shared/constants/academic'
+import {
+  CALENDAR_EVENT_LABELS,
+  DEFAULT_SCHOOL_DAYS_PER_WEEK,
+  getSchoolDaysRangeLabel,
+} from '@/shared/constants/calendar'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import type { TeachingScheduleSearchParams } from '@/shared/schemas/schedule'
 import type { TableSearchParams } from '@/shared/types/common'
@@ -52,6 +65,11 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
   const [busyRowId, setBusyRowId] = useState<string | null>(null)
 
   const activeAcademicYear = data?.activeAcademicYear ?? options?.activeAcademicYear ?? null
+  const schoolDaysPerWeek =
+    data?.schoolDaysPerWeek ?? options?.schoolDaysPerWeek ?? DEFAULT_SCHOOL_DAYS_PER_WEEK
+  const outOfRangeDayScheduleCount = data?.outOfRangeDayScheduleCount ?? 0
+  const outOfRangeDays = useMemo(() => data?.outOfRangeDays ?? [], [data?.outOfRangeDays])
+  const outOfRangeDaysSet = useMemo(() => new Set(outOfRangeDays), [outOfRangeDays])
   const assignments = options?.assignments ?? []
   const classes = options?.classes ?? []
   const teachers = options?.teachers ?? []
@@ -66,8 +84,14 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
 
   const dayTabs = useMemo(
     () =>
-      SCHEDULE_DAY_TABS.map((tab) => {
+      getScheduleDayTabs(schoolDaysPerWeek, outOfRangeDaysSet).map((tab) => {
         const dayNum = Number(tab.value)
+        if (dayNum > schoolDaysPerWeek) {
+          return {
+            value: tab.value,
+            label: `${tab.label} (Nonaktif)`,
+          }
+        }
         if (dayNum > 0 && holidayDaysSet.has(dayNum)) {
           return {
             value: tab.value,
@@ -76,8 +100,13 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
         }
         return tab
       }),
-    [holidayDaysSet],
+    [holidayDaysSet, outOfRangeDaysSet, schoolDaysPerWeek],
   )
+
+  const activeDayTabValue = useMemo(() => {
+    const requested = String(searchState.day)
+    return dayTabs.some((tab) => tab.value === requested) ? requested : '0'
+  }, [dayTabs, searchState.day])
 
   const handleOpenCreate = () => {
     setModal({ open: true, row: null })
@@ -243,11 +272,47 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
             </div>
           ) : null}
 
+          {outOfRangeDayScheduleCount > 0 ? (
+            <div
+              role="status"
+              className="flex flex-col gap-3 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-base-content">
+                    Terdapat {outOfRangeDayScheduleCount} jadwal pada hari di luar pola masuk
+                    sekolah ({getSchoolDaysRangeLabel(schoolDaysPerWeek)})
+                  </p>
+                  <p className="text-xs text-base-content/80">
+                    Jadwal lama pada hari{' '}
+                    {outOfRangeDays.map((d) => DAY_OF_WEEK_LABELS[d] ?? `Hari ${d}`).join(', ')}{' '}
+                    tetap ditampilkan agar tidak hilang.{' '}
+                    {canEdit
+                      ? `Pindahkan ke ${getSchoolDaysRangeLabel(schoolDaysPerWeek)} atau hapus jika sudah tidak berlaku.`
+                      : 'Hubungi Admin sekolah bila jadwal tersebut perlu disesuaikan.'}
+                  </p>
+                </div>
+              </div>
+              {canEdit ? (
+                <LinkButton
+                  to="/pengaturan/sekolah"
+                  variant="outline"
+                  size="xs"
+                  icon={Settings}
+                  className="shrink-0"
+                >
+                  Atur Hari Masuk
+                </LinkButton>
+              ) : null}
+            </div>
+          ) : null}
+
           {/* Tab filter hari agar Guru & Admin dapat melihat jadwal per hari dengan cepat (tersimpan di URL) */}
           <div className="overflow-x-auto pb-1">
             <Tabs
               items={dayTabs}
-              value={String(searchState.day)}
+              value={activeDayTabValue}
               onChange={(nextDay) => {
                 onSearchStateChange({
                   ...searchState,
@@ -346,7 +411,10 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
         <ScheduleModal
           open={modal.open}
           initialData={modal.row}
-          defaultDayOfWeek={searchState.day > 0 ? searchState.day : 1}
+          defaultDayOfWeek={
+            searchState.day >= 1 && searchState.day <= schoolDaysPerWeek ? searchState.day : 1
+          }
+          schoolDaysPerWeek={schoolDaysPerWeek}
           activeAcademicYear={activeAcademicYear}
           assignments={assignments}
           onClose={() => setModal({ open: false, row: null })}

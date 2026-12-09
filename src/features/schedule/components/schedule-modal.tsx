@@ -10,7 +10,8 @@ import {
   useUpdateTeachingScheduleMutation,
 } from '@/features/schedule/queries/schedule-queries'
 import { getErrorMessage } from '@/lib/api-error'
-import { DAY_OF_WEEK_OPTIONS } from '@/shared/constants/academic'
+import { DAY_OF_WEEK_LABELS, getDayOfWeekOptions } from '@/shared/constants/academic'
+import { getSchoolDaysRangeLabel, type SchoolDaysPerWeek } from '@/shared/constants/calendar'
 import { teachingScheduleSchema } from '@/shared/schemas/schedule'
 import type { ActiveAcademicYearSummary } from '@/shared/types/master-data'
 import type { ScheduleAssignmentOptionDto, TeachingScheduleDto } from '@/shared/types/schedule'
@@ -19,6 +20,7 @@ export interface ScheduleModalProps {
   open: boolean
   initialData: TeachingScheduleDto | null
   defaultDayOfWeek: number
+  schoolDaysPerWeek: SchoolDaysPerWeek
   activeAcademicYear: ActiveAcademicYearSummary | null
   assignments: ScheduleAssignmentOptionDto[]
   onClose: () => void
@@ -36,6 +38,7 @@ export function ScheduleModal({
   open,
   initialData,
   defaultDayOfWeek,
+  schoolDaysPerWeek,
   activeAcademicYear,
   assignments,
   onClose,
@@ -47,16 +50,17 @@ export function ScheduleModal({
       title={initialData ? 'Ubah Jadwal Mengajar' : 'Tambah Jadwal Mengajar'}
       description={
         activeAcademicYear
-          ? `Atur hari dan jam mengajar pada tahun ajaran aktif ${activeAcademicYear.label}.`
-          : 'Atur hari, jam mulai, dan jam selesai mengajar.'
+          ? `Atur hari (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}) dan jam mengajar pada tahun ajaran aktif ${activeAcademicYear.label}.`
+          : `Atur hari (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}), jam mulai, dan jam selesai mengajar.`
       }
       size="md"
     >
       {open ? (
         <ScheduleModalBody
-          key={initialData?.id ?? `create-${defaultDayOfWeek}`}
+          key={`${initialData?.id ?? `create-${defaultDayOfWeek}`}-${schoolDaysPerWeek}`}
           initialData={initialData}
           defaultDayOfWeek={defaultDayOfWeek}
+          schoolDaysPerWeek={schoolDaysPerWeek}
           assignments={assignments}
           onClose={onClose}
         />
@@ -68,6 +72,7 @@ export function ScheduleModal({
 function ScheduleModalBody({
   initialData,
   defaultDayOfWeek,
+  schoolDaysPerWeek,
   assignments,
   onClose,
 }: Omit<ScheduleModalProps, 'open' | 'activeAcademicYear'>) {
@@ -88,9 +93,21 @@ function ScheduleModalBody({
     [assignments],
   )
 
+  const dayOptions = useMemo(
+    () => getDayOfWeekOptions(schoolDaysPerWeek),
+    [schoolDaysPerWeek],
+  )
+
+  const isLegacyOutOfRangeDay = Boolean(initialData && initialData.dayOfWeek > schoolDaysPerWeek)
+  const legacyDayLabel = initialData
+    ? (DAY_OF_WEEK_LABELS[initialData.dayOfWeek] ?? `Hari ${initialData.dayOfWeek}`)
+    : ''
+
   const initialDayValue = initialData
-    ? String(initialData.dayOfWeek)
-    : defaultDayOfWeek >= 1 && defaultDayOfWeek <= 7
+    ? initialData.dayOfWeek <= schoolDaysPerWeek
+      ? String(initialData.dayOfWeek)
+      : ''
+    : defaultDayOfWeek >= 1 && defaultDayOfWeek <= schoolDaysPerWeek
       ? String(defaultDayOfWeek)
       : '1'
 
@@ -107,18 +124,20 @@ function ScheduleModalBody({
           ...value,
           dayOfWeek: Number(value.dayOfWeek),
         })
-        if (parsed.success) {
-          return undefined
-        }
-
         const fields: Partial<Record<keyof ScheduleFormState, string>> = {}
-        for (const issue of parsed.error.issues) {
-          const fieldKey = issue.path[0] as keyof ScheduleFormState | undefined
-          if (fieldKey && !fields[fieldKey]) {
-            fields[fieldKey] = issue.message
+        if (!parsed.success) {
+          for (const issue of parsed.error.issues) {
+            const fieldKey = issue.path[0] as keyof ScheduleFormState | undefined
+            if (fieldKey && !fields[fieldKey]) {
+              fields[fieldKey] = issue.message
+            }
           }
         }
-        return { fields }
+        const dayNum = Number(value.dayOfWeek)
+        if (!fields.dayOfWeek && (dayNum < 1 || dayNum > schoolDaysPerWeek)) {
+          fields.dayOfWeek = `Pilih hari sesuai pola masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)})`
+        }
+        return Object.keys(fields).length > 0 ? { fields } : undefined
       },
     },
     onSubmit: async ({ value }) => {
@@ -127,7 +146,7 @@ function ScheduleModalBody({
         ...value,
         dayOfWeek: Number(value.dayOfWeek),
       })
-      if (!parsed.success) {
+      if (!parsed.success || parsed.data.dayOfWeek > schoolDaysPerWeek) {
         return
       }
 
@@ -198,8 +217,13 @@ function ScheduleModalBody({
                 <SelectField
                   field={field}
                   label="Hari"
-                  options={DAY_OF_WEEK_OPTIONS}
+                  options={dayOptions}
                   placeholder="Pilih hari..."
+                  helperText={
+                    isLegacyOutOfRangeDay
+                      ? `Jadwal ini sebelumnya berada di hari ${legacyDayLabel} yang kini nonaktif. Pilih hari antara ${getSchoolDaysRangeLabel(schoolDaysPerWeek)} untuk menyimpannya.`
+                      : `Pilihan hari mengikuti pengaturan sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}).`
+                  }
                   required
                   showErrorAlways={hasSubmitted}
                 />

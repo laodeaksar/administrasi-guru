@@ -25,6 +25,9 @@ import {
   CALENDAR_EVENT_LABELS,
   CALENDAR_EVENT_SHORT_LABELS,
   CALENDAR_EVENT_TYPES,
+  DEFAULT_SCHOOL_DAYS_PER_WEEK,
+  getSchoolDaysRangeLabel,
+  type SchoolDaysPerWeek,
 } from '@/shared/constants/calendar'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import {
@@ -80,6 +83,7 @@ function buildMonthCells(
   yearMonth: string,
   todayDate: string,
   events: AcademicCalendarEventDto[],
+  schoolDaysPerWeek: SchoolDaysPerWeek,
 ): MonthCell[] {
   const [year, month] = yearMonth.split('-').map(Number)
   const firstDay = new Date(Date.UTC(year, month - 1, 1))
@@ -103,7 +107,8 @@ function buildMonthCells(
     const isoDate = toUtcIso(cellDate)
     const cellMonth = cellDate.getUTCMonth() + 1
     const weekdayJs = cellDate.getUTCDay()
-    const isWeekend = weekdayJs === 0 || weekdayJs === 6
+    const cellIsoDay = weekdayJs === 0 ? 7 : weekdayJs
+    const isWeekend = cellIsoDay > schoolDaysPerWeek
 
     const dayEvents = events.filter(
       (event) => event.startDate <= isoDate && event.endDate >= isoDate,
@@ -154,6 +159,8 @@ export function AcademicCalendarView({
   const academicYears = data?.academicYears ?? []
   const selectedAcademicYear = data?.selectedAcademicYear ?? null
   const summary = data?.effectiveDaysSummary ?? null
+  const schoolDaysPerWeek =
+    data?.schoolDaysPerWeek ?? summary?.schoolDaysPerWeek ?? DEFAULT_SCHOOL_DAYS_PER_WEEK
   const events = data?.events ?? []
   const todayDate = data?.todayDate ?? ''
   const todayHolidays = data?.todayHolidays ?? []
@@ -169,8 +176,8 @@ export function AcademicCalendarView({
   }, [searchState.month, todayDate])
 
   const monthCells = useMemo(
-    () => buildMonthCells(activeMonth, todayDate, events),
-    [activeMonth, events, todayDate],
+    () => buildMonthCells(activeMonth, todayDate, events, schoolDaysPerWeek),
+    [activeMonth, events, schoolDaysPerWeek, todayDate],
   )
 
   const monthEvents = useMemo(() => {
@@ -185,7 +192,7 @@ export function AcademicCalendarView({
     <div className="space-y-6">
       <PageHeader
         title="Kalender Akademik"
-        description="Informasi hari efektif sekolah (Senin–Jumat), hari libur nasional, libur sekolah, dan agenda kegiatan non-belajar."
+        description={`Informasi hari efektif sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}), hari libur nasional, libur sekolah, dan agenda kegiatan non-belajar.`}
         actions={
           <>
             {selectedAcademicYear ? (
@@ -342,7 +349,9 @@ export function AcademicCalendarView({
                   {formatYearMonthLabel(activeMonth)}
                 </h2>
                 <p className="text-xs text-base-content/65">
-                  Sabtu &amp; Minggu ditandai sebagai akhir pekan (bukan hari sekolah).
+                  {schoolDaysPerWeek === 6
+                    ? 'Minggu ditandai sebagai akhir pekan (bukan hari sekolah).'
+                    : 'Sabtu & Minggu ditandai sebagai akhir pekan (bukan hari sekolah).'}
                 </p>
               </div>
 
@@ -395,7 +404,7 @@ export function AcademicCalendarView({
                 <div
                   key={label}
                   className={`py-1.5 text-center text-xs font-semibold ${
-                    idx >= 5 ? 'text-base-content/50' : 'text-base-content/80'
+                    idx >= schoolDaysPerWeek ? 'text-base-content/50' : 'text-base-content/80'
                   }`}
                 >
                   {label}

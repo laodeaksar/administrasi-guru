@@ -2,7 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
-import { SelectField, SubmitButton, TextField } from '@/components/form'
+import { RadioField, SelectField, SubmitButton, TextField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -13,6 +13,10 @@ import {
   useUpdateSchoolIdentityMutation,
 } from '@/features/settings/queries/settings-queries'
 import { getErrorMessage } from '@/lib/api-error'
+import {
+  normalizeSchoolDaysPerWeek,
+  SCHOOL_DAYS_PER_WEEK_OPTIONS,
+} from '@/shared/constants/calendar'
 import { EDUCATION_LEVEL_OPTIONS, schoolIdentitySchema } from '@/shared/schemas/settings'
 import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { SchoolSettingsDto } from '@/shared/types/settings'
@@ -21,7 +25,13 @@ export interface SchoolSettingsFormProps {
   returnTo?: string
 }
 
-// Halaman pengaturan identitas sekolah: nama sekolah dan jenjang pendidikan
+interface SchoolIdentityFormState {
+  schoolName: string
+  educationLevel: string
+  schoolDaysPerWeek: '5' | '6'
+}
+
+// Halaman pengaturan identitas sekolah: nama sekolah, jenjang pendidikan, dan pola hari masuk sekolah
 export function SchoolSettingsForm({ returnTo }: SchoolSettingsFormProps) {
   const navigate = useNavigate()
   const backTarget = sanitizeRedirectPath(returnTo, '/pengaturan')
@@ -35,13 +45,13 @@ export function SchoolSettingsForm({ returnTo }: SchoolSettingsFormProps) {
     <div className="space-y-6">
       <PageHeader
         title="Identitas Sekolah"
-        description="Atur nama sekolah dan jenjang pendidikan yang tampil pada aplikasi."
+        description="Atur nama sekolah, jenjang pendidikan, dan pola hari masuk sekolah (5 hari atau 6 hari)."
         onBack={handleBack}
       />
 
       {isLoading ? (
         <div className="max-w-2xl">
-          <LoadingState variant="form" rows={2} label="Memuat pengaturan identitas sekolah..." />
+          <LoadingState variant="form" rows={3} label="Memuat pengaturan identitas sekolah..." />
         </div>
       ) : isError || !settings ? (
         <EmptyState
@@ -56,7 +66,7 @@ export function SchoolSettingsForm({ returnTo }: SchoolSettingsFormProps) {
         />
       ) : (
         <SchoolSettingsFormContent
-          key={settings.updatedAt ?? 'initial'}
+          key={`${settings.updatedAt ?? 'initial'}-${settings.schoolDaysPerWeek}`}
           settings={settings}
           backTarget={backTarget}
         />
@@ -81,17 +91,42 @@ function SchoolSettingsFormContent({
     defaultValues: {
       schoolName: settings.schoolName ?? '',
       educationLevel: settings.educationLevel ?? '',
-    },
+      schoolDaysPerWeek: String(normalizeSchoolDaysPerWeek(settings.schoolDaysPerWeek)) as '5' | '6',
+    } satisfies SchoolIdentityFormState,
     validators: {
-      onSubmit: schoolIdentitySchema,
+      onSubmit: ({ value }) => {
+        const parsed = schoolIdentitySchema.safeParse({
+          schoolName: value.schoolName,
+          educationLevel: value.educationLevel,
+          schoolDaysPerWeek: Number(value.schoolDaysPerWeek),
+        })
+        if (parsed.success) {
+          return undefined
+        }
+
+        const fields: Partial<Record<keyof SchoolIdentityFormState, string>> = {}
+        for (const issue of parsed.error.issues) {
+          const fieldKey = issue.path[0] as keyof SchoolIdentityFormState | undefined
+          if (fieldKey && !fields[fieldKey]) {
+            fields[fieldKey] = issue.message
+          }
+        }
+        return { fields }
+      },
     },
     onSubmit: async ({ value }) => {
       setServerError(null)
+      const parsed = schoolIdentitySchema.safeParse({
+        schoolName: value.schoolName,
+        educationLevel: value.educationLevel,
+        schoolDaysPerWeek: Number(value.schoolDaysPerWeek),
+      })
+      if (!parsed.success) {
+        return
+      }
+
       try {
-        const result = await updateMutation.mutateAsync({
-          schoolName: value.schoolName.trim(),
-          educationLevel: value.educationLevel.trim(),
-        })
+        const result = await updateMutation.mutateAsync(parsed.data)
         toast.success(result.message, 'Tersimpan')
         await navigate({ to: backTarget, replace: true })
       } catch (err) {
@@ -145,6 +180,21 @@ function SchoolSettingsFormContent({
                     label="Jenjang Pendidikan"
                     options={EDUCATION_LEVEL_OPTIONS}
                     placeholder="Pilih jenjang pendidikan..."
+                    required
+                    showErrorAlways={hasSubmitted}
+                  />
+                )}
+              </form.Field>
+
+              <form.Field name="schoolDaysPerWeek">
+                {(field) => (
+                  <RadioField
+                    field={field}
+                    label="Hari Masuk Sekolah"
+                    options={SCHOOL_DAYS_PER_WEEK_OPTIONS}
+                    variant="card"
+                    columns={2}
+                    helperText="Pengaturan ini otomatis menyesuaikan perhitungan hari efektif Kalender Akademik, minggu efektif Prota/Prosem, dan pilihan hari pada Jadwal Mengajar."
                     required
                     showErrorAlways={hasSubmitted}
                   />

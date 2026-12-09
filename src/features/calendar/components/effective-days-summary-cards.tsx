@@ -1,6 +1,7 @@
 import { AlertTriangle, CalendarCheck2, CalendarDays, CalendarOff, CalendarRange } from 'lucide-react'
 import { LinkButton } from '@/components/ui/link-button'
 import { formatDate } from '@/lib/format'
+import { getSchoolDaysFullRangeLabel } from '@/shared/constants/calendar'
 import type { EffectiveDaysSummaryDto } from '@/shared/types/calendar'
 
 export interface EffectiveDaysSummaryCardsProps {
@@ -74,7 +75,9 @@ export function EffectiveDaysSummaryCards({
           <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
             {summary.totalSchoolDays !== null ? `${summary.totalSchoolDays} hari` : '—'}
           </p>
-          <p className="mt-1 text-xs text-base-content/60">Senin sampai Jumat dalam semester</p>
+          <p className="mt-1 text-xs text-base-content/60">
+            {getSchoolDaysFullRangeLabel(summary.schoolDaysPerWeek)} dalam semester
+          </p>
         </div>
 
         <div className="rounded-box border border-base-300 bg-base-100 p-4">

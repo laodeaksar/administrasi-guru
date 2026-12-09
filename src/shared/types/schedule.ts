@@ -1,3 +1,4 @@
+import type { SchoolDaysPerWeek } from '@/shared/constants/calendar'
 import type { CalendarHolidayMarkerDto, WeekDayHolidayDto } from './calendar'
 import type { ActiveAcademicYearSummary, ClassOptionDto, TeacherOptionDto } from './master-data'
 
@@ -23,6 +24,9 @@ export interface TeachingScheduleDto {
 export interface TeachingScheduleListResponse {
   items: TeachingScheduleDto[]
   total: number
+  schoolDaysPerWeek: SchoolDaysPerWeek
+  outOfRangeDayScheduleCount: number
+  outOfRangeDays: number[]
   activeAcademicYear: ActiveAcademicYearSummary | null
   todayDate: string
   todayWeekday: number
@@ -42,6 +46,7 @@ export interface ScheduleAssignmentOptionDto {
 }
 
 export interface ScheduleOptionsResponse {
+  schoolDaysPerWeek: SchoolDaysPerWeek
   activeAcademicYear: ActiveAcademicYearSummary | null
   assignments: ScheduleAssignmentOptionDto[]
   classes: ClassOptionDto[]

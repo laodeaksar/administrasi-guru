@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, ilike, ne, or, sql } from 'drizzle-orm'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
@@ -13,7 +13,9 @@ import {
   getTodayCalendarInfo,
 } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
+import { getSchoolDaysPerWeek } from '@/server/modules/settings/service'
 import { DAY_OF_WEEK_LABELS } from '@/shared/constants/academic'
+import { getSchoolDaysRangeLabel } from '@/shared/constants/calendar'
 import { USER_ROLES } from '@/shared/constants/roles'
 import type {
   TeachingScheduleFormValues,
@@ -45,10 +47,14 @@ export type ScheduleMutationResult<T> =
 export async function getScheduleOptions(user: AuthUser): Promise<ScheduleOptionsResponse> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
-  const activeAcademicYear = await getActiveAcademicYear()
+  const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
+    getActiveAcademicYear(),
+    getSchoolDaysPerWeek(),
+  ])
 
   if (!activeAcademicYear) {
     return {
+      schoolDaysPerWeek,
       activeAcademicYear: null,
       assignments: [],
       classes: [],
@@ -112,6 +118,7 @@ export async function getScheduleOptions(user: AuthUser): Promise<ScheduleOption
   }
 
   return {
+    schoolDaysPerWeek,
     activeAcademicYear,
     assignments: assignmentRows.map((row) => ({
       id: row.id,
@@ -137,7 +144,10 @@ export async function listTeachingSchedules(
 ): Promise<TeachingScheduleListResponse> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
-  const activeAcademicYear = await getActiveAcademicYear()
+  const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
+    getActiveAcademicYear(),
+    getSchoolDaysPerWeek(),
+  ])
 
   const { todayDate, todayWeekday } = getTodayCalendarInfo()
 
@@ -145,6 +155,9 @@ export async function listTeachingSchedules(
     return {
       items: [],
       total: 0,
+      schoolDaysPerWeek,
+      outOfRangeDayScheduleCount: 0,
+      outOfRangeDays: [],
       activeAcademicYear: null,
       todayDate,
       todayWeekday,
@@ -259,11 +272,33 @@ export async function listTeachingSchedules(
     createdAt: row.createdAt.toISOString(),
   }))
 
-  const weekHolidayInfo = await getCurrentWeekHolidayMarkers(activeAcademicYear.id, todayDate)
+  const outOfRangeConditions = [
+    eq(subjectAssignments.academicYearId, activeAcademicYear.id),
+    gt(teachingSchedules.dayOfWeek, schoolDaysPerWeek),
+  ]
+  if (user.role === USER_ROLES.TEACHER) {
+    outOfRangeConditions.push(eq(subjectAssignments.teacherId, user.id))
+  }
+
+  const [weekHolidayInfo, outOfRangeRows] = await Promise.all([
+    getCurrentWeekHolidayMarkers(activeAcademicYear.id, todayDate, schoolDaysPerWeek),
+    db
+      .select({ dayOfWeek: teachingSchedules.dayOfWeek })
+      .from(teachingSchedules)
+      .innerJoin(subjectAssignments, eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id))
+      .where(and(...outOfRangeConditions)),
+  ])
+
+  const outOfRangeDays = Array.from(new Set(outOfRangeRows.map((r) => r.dayOfWeek))).sort(
+    (a, b) => a - b,
+  )
 
   return {
     items,
     total: countRows[0]?.total ?? 0,
+    schoolDaysPerWeek,
+    outOfRangeDayScheduleCount: outOfRangeRows.length,
+    outOfRangeDays,
     activeAcademicYear,
     todayDate,
     todayWeekday,
@@ -386,7 +421,10 @@ export async function createTeachingSchedule(
 ): Promise<ScheduleMutationResult<{ item: TeachingScheduleDto; message: string }>> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
-  const activeAcademicYear = await getActiveAcademicYear()
+  const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
+    getActiveAcademicYear(),
+    getSchoolDaysPerWeek(),
+  ])
 
   if (!activeAcademicYear) {
     return {
@@ -394,6 +432,17 @@ export async function createTeachingSchedule(
       status: 400,
       code: 'NO_ACTIVE_ACADEMIC_YEAR',
       message: 'Belum ada tahun ajaran aktif. Aktifkan satu tahun ajaran terlebih dahulu.',
+    }
+  }
+
+  // Validasi server: tolak hari di luar pola hari masuk sekolah aktif (5 = Senin–Jumat, 6 = Senin–Sabtu)
+  if (input.dayOfWeek > schoolDaysPerWeek) {
+    const dayLabel = DAY_OF_WEEK_LABELS[input.dayOfWeek] ?? `Hari ${input.dayOfWeek}`
+    return {
+      ok: false,
+      status: 400,
+      code: 'DAY_OUTSIDE_SCHOOL_DAYS',
+      message: `Hari ${dayLabel} berada di luar pola hari masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}). Ubah pola hari masuk di Pengaturan Identitas Sekolah jika ingin mengaktifkannya.`,
     }
   }
 
@@ -472,7 +521,10 @@ export async function updateTeachingSchedule(
 ): Promise<ScheduleMutationResult<{ item: TeachingScheduleDto; message: string }>> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
-  const activeAcademicYear = await getActiveAcademicYear()
+  const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
+    getActiveAcademicYear(),
+    getSchoolDaysPerWeek(),
+  ])
 
   if (!activeAcademicYear) {
     return {
@@ -480,6 +532,17 @@ export async function updateTeachingSchedule(
       status: 400,
       code: 'NO_ACTIVE_ACADEMIC_YEAR',
       message: 'Belum ada tahun ajaran aktif.',
+    }
+  }
+
+  // Validasi server: tolak hari di luar pola hari masuk sekolah aktif (5 = Senin–Jumat, 6 = Senin–Sabtu)
+  if (input.dayOfWeek > schoolDaysPerWeek) {
+    const dayLabel = DAY_OF_WEEK_LABELS[input.dayOfWeek] ?? `Hari ${input.dayOfWeek}`
+    return {
+      ok: false,
+      status: 400,
+      code: 'DAY_OUTSIDE_SCHOOL_DAYS',
+      message: `Hari ${dayLabel} berada di luar pola hari masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}). Pindahkan ke ${getSchoolDaysRangeLabel(schoolDaysPerWeek)} atau ubah pola di Pengaturan Identitas Sekolah.`,
     }
   }
 

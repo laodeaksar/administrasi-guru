@@ -26,6 +26,7 @@ import {
   buildSemesterCalendarBreakdown,
   computeAssignmentScheduleHint,
 } from '@/server/modules/teaching-document/calendar-helper'
+import { normalizeSchoolDaysPerWeek } from '@/shared/constants/calendar'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   ACTIVE_TEACHING_DOCUMENT_TYPES,
@@ -238,16 +239,21 @@ export async function getTeachingDocumentOptions(
     getActiveAcademicYear(),
     getMaterialStorageInfo(),
     db
-      .select({ educationLevel: schoolSettings.educationLevel })
+      .select({
+        educationLevel: schoolSettings.educationLevel,
+        schoolDaysPerWeek: schoolSettings.schoolDaysPerWeek,
+      })
       .from(schoolSettings)
       .where(eq(schoolSettings.id, 1))
       .limit(1),
   ])
 
   const educationLevel = schoolRows[0]?.educationLevel ?? null
+  const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(schoolRows[0]?.schoolDaysPerWeek)
   const defaultJpDurationMinutes = getDefaultJpMinutesByEducationLevel(educationLevel)
 
   const emptyCalendarContext: TeachingDocumentCalendarContextDto = {
+    schoolDaysPerWeek,
     activeSemester: null,
     schoolYearSemesters: [],
     defaultJpDurationMinutes,
@@ -352,6 +358,7 @@ export async function getTeachingDocumentOptions(
       buildSemesterCalendarBreakdown({
         academicYear: year,
         events: eventsByYearId.get(year.id) ?? [],
+        schoolDaysPerWeek,
       }),
     )
 
@@ -397,6 +404,7 @@ export async function getTeachingDocumentOptions(
       slots: scheduleByAssignmentId.get(row.id) ?? [],
       jpDurationMinutes: defaultJpDurationMinutes,
       activeSemesterRange,
+      schoolDaysPerWeek,
     }),
   }))
 
@@ -425,6 +433,7 @@ export async function getTeachingDocumentOptions(
     teachers: Array.from(teacherMap.values()).sort((a, b) => a.name.localeCompare(b.name)),
     storageInfo,
     calendarContext: {
+      schoolDaysPerWeek,
       activeSemester,
       schoolYearSemesters,
       defaultJpDurationMinutes,

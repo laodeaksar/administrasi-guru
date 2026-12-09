@@ -78,6 +78,13 @@
       "when": 1796830100000,
       "tag": "0010_add_supervision_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796840100000,
+      "tag": "0011_add_school_days_per_week",
+      "breakpoints": true
     }
   ]
 }

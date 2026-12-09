@@ -10,6 +10,7 @@ import type {
   ProsemContent,
   ProtaContent,
 } from '../schemas/teaching-document'
+import type { SchoolDaysPerWeek } from '../constants/calendar'
 import type { ActiveAcademicYearSummary, TeacherOptionDto } from './master-data'
 import type { MaterialStorageInfoDto } from './material'
 
@@ -58,6 +59,7 @@ export interface TeachingDocumentSemesterCalendarDto {
   startDate: string | null
   endDate: string | null
   hasDateRange: boolean
+  schoolDaysPerWeek: SchoolDaysPerWeek
   totalSchoolDays: number | null
   holidayDaysCount: number
   nonLearningDaysCount: number
@@ -67,6 +69,7 @@ export interface TeachingDocumentSemesterCalendarDto {
 }
 
 export interface TeachingDocumentCalendarContextDto {
+  schoolDaysPerWeek: SchoolDaysPerWeek
   activeSemester: TeachingDocumentSemesterCalendarDto | null
   schoolYearSemesters: TeachingDocumentSemesterCalendarDto[]
   defaultJpDurationMinutes: number

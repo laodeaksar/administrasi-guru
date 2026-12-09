@@ -49,7 +49,8 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
   {
     to: '/pengaturan/sekolah',
     title: 'Identitas Sekolah',
-    description: 'Atur nama sekolah dan jenjang pendidikan (SD, SMP, SMA, SMK, atau sederajat).',
+    description:
+      'Atur nama sekolah, jenjang pendidikan, serta pola hari masuk sekolah (Senin–Jumat atau Senin–Sabtu).',
     icon: Building2,
     adminOnly: true,
     withRedirect: true,

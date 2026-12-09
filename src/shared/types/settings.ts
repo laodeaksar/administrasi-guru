@@ -1,3 +1,4 @@
+import type { SchoolDaysPerWeek } from '@/shared/constants/calendar'
 import type {
   MaterialStorageProvider,
   UploadFormatGroupKey,
@@ -22,6 +23,7 @@ export interface UploadStorageStatusDto {
 export interface SchoolSettingsDto {
   schoolName: string | null
   educationLevel: string | null
+  schoolDaysPerWeek: SchoolDaysPerWeek
   minScore: number | null
   maxScore: number | null
   passingGrade: number | null

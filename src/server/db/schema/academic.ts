@@ -168,6 +168,7 @@ export const schoolSettings = pgTable(
     id: smallint('id').primaryKey().default(1),
     schoolName: varchar('nama_sekolah', { length: 200 }),
     educationLevel: varchar('jenjang', { length: 50 }),
+    schoolDaysPerWeek: smallint('hari_masuk_per_minggu').notNull().default(5),
     minScore: numeric('nilai_min', { precision: 6, scale: 2 }),
     maxScore: numeric('nilai_max', { precision: 6, scale: 2 }),
     passingGrade: numeric('batas_ketuntasan', { precision: 6, scale: 2 }),
@@ -186,6 +187,10 @@ export const schoolSettings = pgTable(
   },
   (table) => [
     check('pengaturan_sekolah_satu_baris_check', sql`${table.id} = 1`),
+    check(
+      'pengaturan_sekolah_hari_masuk_check',
+      sql`${table.schoolDaysPerWeek} IN (5, 6)`,
+    ),
     check(
       'pengaturan_sekolah_penyedia_unggah_check',
       sql`${table.uploadProvider} IS NULL OR ${table.uploadProvider} IN ('auto', 'supabase', 'r2')`,

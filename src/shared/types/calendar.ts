@@ -1,4 +1,7 @@
-import type { AcademicCalendarEventType } from '@/shared/constants/calendar'
+import type {
+  AcademicCalendarEventType,
+  SchoolDaysPerWeek,
+} from '@/shared/constants/calendar'
 import type { AcademicSemester } from '@/shared/types/settings'
 
 // Tipe data bersama untuk fitur Kalender Akademik
@@ -43,14 +46,14 @@ export interface WeekDayHolidayDto {
   holidays: CalendarHolidayMarkerDto[]
 }
 
-// Ringkasan perhitungan hari efektif per semester (dihitung di server; 5 hari sekolah/minggu)
+// Ringkasan perhitungan hari efektif per semester (dihitung di server mengikuti pengaturan 5/6 hari sekolah)
 export interface EffectiveDaysSummaryDto {
   academicYearId: string
   academicYearLabel: string
   startDate: string | null
   endDate: string | null
   hasDateRange: boolean
-  schoolDaysPerWeek: number
+  schoolDaysPerWeek: SchoolDaysPerWeek
   totalSchoolDays: number | null
   holidayDaysCount: number
   effectiveDays: number | null
@@ -62,6 +65,7 @@ export interface EffectiveDaysSummaryDto {
 
 // Respons halaman baca-saja (/kalender-akademik)
 export interface AcademicCalendarOverviewResponse {
+  schoolDaysPerWeek: SchoolDaysPerWeek
   selectedAcademicYear: CalendarAcademicYearOptionDto | null
   academicYears: CalendarAcademicYearOptionDto[]
   effectiveDaysSummary: EffectiveDaysSummaryDto | null
@@ -72,6 +76,7 @@ export interface AcademicCalendarOverviewResponse {
 
 // Respons halaman kelola Admin (/pengaturan/kalender-akademik)
 export interface AdminCalendarListResponse {
+  schoolDaysPerWeek: SchoolDaysPerWeek
   items: AcademicCalendarEventDto[]
   total: number
   selectedAcademicYear: CalendarAcademicYearOptionDto | null

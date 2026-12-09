@@ -28,6 +28,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
+import { lockBodyScroll } from '@/lib/scroll-lock'
 import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
 import type { AuthUser } from '@/shared/types/auth'
 import { ThemeToggle } from './theme-toggle'
@@ -235,16 +236,36 @@ export function AppShell({
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const navSections = getAvailableNavSections(user)
 
-  // Menutup drawer HP saat tombol Escape ditekan
+  // Mengunci scroll halaman belakang saat drawer HP/tablet terbuka, mendukung Escape, dan otomatis tutup saat layar melebar ke desktop
   useEffect(() => {
     if (!mobileMenuOpen) return
+
+    const unlockScroll = lockBodyScroll()
+    const desktopMediaQuery = window.matchMedia('(min-width: 1024px)')
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobileMenuOpen(false)
       }
     }
+
+    const handleViewportChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setMobileMenuOpen(false)
+      }
+    }
+
+    if (desktopMediaQuery.matches) {
+      setMobileMenuOpen(false)
+    }
+
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    desktopMediaQuery.addEventListener('change', handleViewportChange)
+    return () => {
+      unlockScroll()
+      window.removeEventListener('keydown', handleKeyDown)
+      desktopMediaQuery.removeEventListener('change', handleViewportChange)
+    }
   }, [mobileMenuOpen])
 
   const renderNavLinks = () => (
@@ -306,7 +327,7 @@ export function AppShell({
     const identifierText = user.role === 'siswa' ? `NISN ${user.nisn ?? '-'}` : user.email
 
     return (
-      <div className="space-y-2.5 border-t border-base-300 p-3">
+      <div className="shrink-0 space-y-2.5 border-t border-base-300 bg-base-100 p-3">
         <div className="space-y-1 px-1">
           <p className="truncate text-sm font-semibold text-base-content">{user.name}</p>
           <p className="truncate text-xs text-base-content/65">{identifierText}</p>
@@ -345,9 +366,9 @@ export function AppShell({
 
   return (
     <div className="flex min-h-svh flex-col bg-base-200 text-base-content lg:flex-row">
-      {/* Sidebar tetap untuk layar desktop */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-base-300 bg-base-100 lg:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b border-base-300 px-4">
+      {/* Sidebar tetap setinggi layar untuk desktop: daftar menu digulir mandiri tanpa menggerakkan halaman utama */}
+      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col overflow-hidden border-r border-base-300 bg-base-100 lg:flex">
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-base-300 px-4">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-field bg-primary text-primary-content">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
           </div>
@@ -356,26 +377,26 @@ export function AppShell({
           </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{renderNavLinks()}</div>
 
         {renderUserCard()}
       </aside>
 
-      {/* Laci navigasi (drawer) khusus layar HP/tablet */}
+      {/* Laci navigasi (drawer) khusus layar HP/tablet dengan isolasi gulir penuh */}
       {mobileMenuOpen ? (
         <div
-          className="fixed inset-0 z-30 flex lg:hidden"
+          className="fixed inset-0 z-30 flex h-dvh overscroll-none lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Menu navigasi"
         >
           <div
-            className="fixed inset-0 bg-neutral/60"
+            className="fixed inset-0 touch-none overscroll-none bg-neutral/60"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex w-72 max-w-[82vw] flex-col border-r border-base-300 bg-base-100">
-            <div className="flex h-14 items-center justify-between border-b border-base-300 px-4">
+          <aside className="relative z-10 flex h-full max-h-dvh w-72 max-w-[82vw] flex-col overflow-hidden border-r border-base-300 bg-base-100">
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-base-300 px-4">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-field bg-primary text-primary-content">
                   <BookOpen className="h-4 w-4" aria-hidden="true" />
@@ -394,11 +415,13 @@ export function AppShell({
               />
             </div>
 
-            <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {renderNavLinks()}
+            </div>
 
             {renderUserCard()}
 
-            <div className="border-t border-base-300 p-3">
+            <div className="shrink-0 border-t border-base-300 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <ThemeToggle showLabel className="w-full justify-start" />
             </div>
           </aside>

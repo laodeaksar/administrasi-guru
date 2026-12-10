@@ -4,7 +4,13 @@ export {
   type CheckboxFieldProps,
 } from './checkbox-field'
 export { DateField, type DateFieldApi, type DateFieldProps } from './date-field'
-export { extractFieldError, FieldError, type FormFieldErrorProps } from './field-error'
+export {
+  extractFieldError,
+  FieldError,
+  formatZodPathToFormKey,
+  type FormFieldErrorProps,
+  mapZodIssuesToFormFields,
+} from './field-error'
 export { NumberField, type NumberFieldApi, type NumberFieldProps } from './number-field'
 export {
   PasswordRequirementsPopover,

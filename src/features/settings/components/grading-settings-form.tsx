@@ -1,5 +1,4 @@
 import { useForm } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { NumberField, RadioField, SubmitButton } from '@/components/form'
@@ -12,12 +11,12 @@ import {
   useSchoolSettingsQuery,
   useUpdateGradingSettingsMutation,
 } from '@/features/settings/queries/settings-queries'
+import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   gradingSettingsSchema,
   REMEDIAL_RULE_OPTIONS,
 } from '@/shared/schemas/settings'
-import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { RemedialRule, SchoolSettingsDto } from '@/shared/types/settings'
 
 export interface GradingSettingsFormProps {
@@ -51,12 +50,14 @@ function buildGradingPayload(value: GradingFormState) {
 
 // Halaman pengaturan penilaian: rentang nilai, batas ketuntasan, dan aturan remedial (tanpa nilai bawaan)
 export function GradingSettingsForm({ returnTo }: GradingSettingsFormProps) {
-  const navigate = useNavigate()
-  const backTarget = sanitizeRedirectPath(returnTo, '/pengaturan')
+  const { goBack } = useBackNavigation({
+    explicitReturnTo: returnTo,
+    fallbackTo: '/pengaturan',
+  })
   const { data: settings, isLoading, isError, error, refetch } = useSchoolSettingsQuery()
 
   const handleBack = () => {
-    void navigate({ href: backTarget })
+    void goBack()
   }
 
   return (
@@ -86,7 +87,7 @@ export function GradingSettingsForm({ returnTo }: GradingSettingsFormProps) {
         <GradingSettingsFormContent
           key={settings.updatedAt ?? 'empty'}
           settings={settings}
-          backTarget={backTarget}
+          onBack={goBack}
         />
       )}
     </div>
@@ -95,12 +96,11 @@ export function GradingSettingsForm({ returnTo }: GradingSettingsFormProps) {
 
 function GradingSettingsFormContent({
   settings,
-  backTarget,
+  onBack,
 }: {
   settings: SchoolSettingsDto
-  backTarget: string
+  onBack: NavigateBackFn
 }) {
-  const navigate = useNavigate()
   const toast = useToast()
   const updateMutation = useUpdateGradingSettingsMutation()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -147,7 +147,7 @@ function GradingSettingsFormContent({
       try {
         const result = await updateMutation.mutateAsync(parsed.data)
         toast.success(result.message, 'Tersimpan')
-        await navigate({ href: backTarget, replace: true })
+        await onBack({ replace: true })
       } catch (err) {
         const message = getErrorMessage(err, 'Gagal menyimpan pengaturan penilaian.')
         setServerError(message)
@@ -302,7 +302,7 @@ function GradingSettingsFormContent({
         </form.Subscribe>
 
         <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => void navigate({ href: backTarget })}>
+          <Button variant="outline" onClick={() => void onBack()}>
             Batal
           </Button>
           <form.Subscribe selector={(state) => state.isSubmitting}>

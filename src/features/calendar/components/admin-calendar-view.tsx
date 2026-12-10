@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import {
   AlertCircle,
   CalendarDays,
@@ -21,6 +20,7 @@ import {
   useAdminCalendarQuery,
   useDeleteCalendarEventMutation,
 } from '@/features/calendar/queries/calendar-queries'
+import { useBackNavigation } from '@/hooks/use-back-navigation'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import { formatDate } from '@/lib/format'
@@ -47,7 +47,7 @@ export function AdminCalendarView({
   searchState,
   onSearchStateChange,
 }: AdminCalendarViewProps) {
-  const navigate = useNavigate()
+  const { goBack } = useBackNavigation({ fallbackTo: '/pengaturan' })
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -136,7 +136,7 @@ export function AdminCalendarView({
       <PageHeader
         title="Kelola Kalender Akademik"
         description={`Isi hari libur nasional, libur sekolah, dan kegiatan non-belajar secara manual. Hari efektif semester dihitung otomatis dengan pola ${schoolDaysPerWeek} hari sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}).`}
-        onBack={() => void navigate({ to: '/pengaturan' })}
+        onBack={() => void goBack()}
         actions={
           <>
             <LinkButton

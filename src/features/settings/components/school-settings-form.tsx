@@ -1,5 +1,4 @@
 import { useForm } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { RadioField, SelectField, SubmitButton, TextField } from '@/components/form'
@@ -12,13 +11,13 @@ import {
   useSchoolSettingsQuery,
   useUpdateSchoolIdentityMutation,
 } from '@/features/settings/queries/settings-queries'
+import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   normalizeSchoolDaysPerWeek,
   SCHOOL_DAYS_PER_WEEK_OPTIONS,
 } from '@/shared/constants/calendar'
 import { EDUCATION_LEVEL_OPTIONS, schoolIdentitySchema } from '@/shared/schemas/settings'
-import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { SchoolSettingsDto } from '@/shared/types/settings'
 
 export interface SchoolSettingsFormProps {
@@ -33,12 +32,14 @@ interface SchoolIdentityFormState {
 
 // Halaman pengaturan identitas sekolah: nama sekolah, jenjang pendidikan, dan pola hari masuk sekolah
 export function SchoolSettingsForm({ returnTo }: SchoolSettingsFormProps) {
-  const navigate = useNavigate()
-  const backTarget = sanitizeRedirectPath(returnTo, '/pengaturan')
+  const { goBack } = useBackNavigation({
+    explicitReturnTo: returnTo,
+    fallbackTo: '/pengaturan',
+  })
   const { data: settings, isLoading, isError, error, refetch } = useSchoolSettingsQuery()
 
   const handleBack = () => {
-    void navigate({ to: backTarget })
+    void goBack()
   }
 
   return (
@@ -68,7 +69,7 @@ export function SchoolSettingsForm({ returnTo }: SchoolSettingsFormProps) {
         <SchoolSettingsFormContent
           key={`${settings.updatedAt ?? 'initial'}-${settings.schoolDaysPerWeek}`}
           settings={settings}
-          backTarget={backTarget}
+          onBack={goBack}
         />
       )}
     </div>
@@ -77,12 +78,11 @@ export function SchoolSettingsForm({ returnTo }: SchoolSettingsFormProps) {
 
 function SchoolSettingsFormContent({
   settings,
-  backTarget,
+  onBack,
 }: {
   settings: SchoolSettingsDto
-  backTarget: string
+  onBack: NavigateBackFn
 }) {
-  const navigate = useNavigate()
   const toast = useToast()
   const updateMutation = useUpdateSchoolIdentityMutation()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -128,7 +128,7 @@ function SchoolSettingsFormContent({
       try {
         const result = await updateMutation.mutateAsync(parsed.data)
         toast.success(result.message, 'Tersimpan')
-        await navigate({ to: backTarget, replace: true })
+        await onBack({ replace: true })
       } catch (err) {
         const message = getErrorMessage(err, 'Gagal menyimpan identitas sekolah.')
         setServerError(message)
@@ -205,7 +205,7 @@ function SchoolSettingsFormContent({
         </form.Subscribe>
 
         <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => void navigate({ to: backTarget })}>
+          <Button variant="outline" onClick={() => void onBack()}>
             Batal
           </Button>
           <form.Subscribe selector={(state) => state.isSubmitting}>

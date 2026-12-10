@@ -13,6 +13,7 @@ import {
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { columnHelperFor, type DataTableColumnDef } from '@/components/ui/data-table'
+import { formatDate } from '@/lib/format'
 import {
   TEACHING_DOCUMENT_STATUS_LABELS,
   TEACHING_DOCUMENT_TYPE_LABELS,
@@ -38,13 +39,7 @@ export const TEACHING_DOCUMENT_TYPE_BADGE: Record<TeachingDocumentType, BadgeVar
 }
 
 function formatUpdatedDateTime(isoString: string): string {
-  const parsed = new Date(isoString)
-  if (Number.isNaN(parsed.getTime())) return isoString
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(parsed)
+  return formatDate(isoString, 'medium')
 }
 
 export interface CreateTeachingDocumentColumnsParams {

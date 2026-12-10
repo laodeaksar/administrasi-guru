@@ -1,5 +1,4 @@
 import { useForm } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { RadioField, SubmitButton } from '@/components/form'
@@ -12,9 +11,9 @@ import {
   useSchoolSettingsQuery,
   useUpdateAttendanceSettingsMutation,
 } from '@/features/settings/queries/settings-queries'
+import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
 import { getErrorMessage } from '@/lib/api-error'
 import { attendanceSettingsSchema } from '@/shared/schemas/settings'
-import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { SchoolSettingsDto } from '@/shared/types/settings'
 
 export interface AttendanceSettingsFormProps {
@@ -47,12 +46,14 @@ const ATTENDANCE_CHOICE_OPTIONS: ReadonlyArray<{ value: 'true' | 'false'; label:
 
 // Halaman pengaturan presensi: menentukan apakah status Sakit dan Izin dihitung hadir (tanpa nilai bawaan)
 export function AttendanceSettingsForm({ returnTo }: AttendanceSettingsFormProps) {
-  const navigate = useNavigate()
-  const backTarget = sanitizeRedirectPath(returnTo, '/pengaturan')
+  const { goBack } = useBackNavigation({
+    explicitReturnTo: returnTo,
+    fallbackTo: '/pengaturan',
+  })
   const { data: settings, isLoading, isError, error, refetch } = useSchoolSettingsQuery()
 
   const handleBack = () => {
-    void navigate({ href: backTarget })
+    void goBack()
   }
 
   return (
@@ -82,7 +83,7 @@ export function AttendanceSettingsForm({ returnTo }: AttendanceSettingsFormProps
         <AttendanceSettingsFormContent
           key={settings.updatedAt ?? 'empty'}
           settings={settings}
-          backTarget={backTarget}
+          onBack={goBack}
         />
       )}
     </div>
@@ -91,12 +92,11 @@ export function AttendanceSettingsForm({ returnTo }: AttendanceSettingsFormProps
 
 function AttendanceSettingsFormContent({
   settings,
-  backTarget,
+  onBack,
 }: {
   settings: SchoolSettingsDto
-  backTarget: string
+  onBack: NavigateBackFn
 }) {
-  const navigate = useNavigate()
   const toast = useToast()
   const updateMutation = useUpdateAttendanceSettingsMutation()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -142,7 +142,7 @@ function AttendanceSettingsFormContent({
       try {
         const result = await updateMutation.mutateAsync(parsed.data)
         toast.success(result.message, 'Tersimpan')
-        await navigate({ href: backTarget, replace: true })
+        await onBack({ replace: true })
       } catch (err) {
         const message = getErrorMessage(err, 'Gagal menyimpan pengaturan presensi.')
         setServerError(message)
@@ -230,7 +230,7 @@ function AttendanceSettingsFormContent({
         </form.Subscribe>
 
         <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={() => void navigate({ href: backTarget })}>
+          <Button variant="outline" onClick={() => void onBack()}>
             Batal
           </Button>
           <form.Subscribe selector={(state) => state.isSubmitting}>

@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { CheckCircle2, KeyRound, ShieldCheck, UserCheck } from 'lucide-react'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { Badge } from '@/components/ui/badge'
@@ -6,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
+import { useBackNavigation } from '@/hooks/use-back-navigation'
 import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
 import type { AuthUser } from '@/shared/types/auth'
 
@@ -15,7 +15,7 @@ export interface AccountSettingsViewProps {
 
 // Halaman pengaturan akun untuk semua peran: profil baca-saja, tautan ganti kata sandi, dan pengalih tema
 export function AccountSettingsView({ user }: AccountSettingsViewProps) {
-  const navigate = useNavigate()
+  const { goBack } = useBackNavigation({ fallbackTo: '/pengaturan' })
   const roleLabel = USER_ROLE_LABELS[user.role]
   const isStudent = user.role === USER_ROLES.STUDENT
 
@@ -24,7 +24,7 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
       <PageHeader
         title="Akun & Tampilan"
         description="Informasi akun Anda hanya dapat dibaca. Hubungi Admin sekolah jika ada data yang perlu diperbaiki."
-        onBack={() => void navigate({ to: '/pengaturan' })}
+        onBack={() => void goBack()}
         actions={
           <HeaderButton
             variant="primary"

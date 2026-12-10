@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
+import { FilterSelect } from '@/components/ui/filter-select'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -81,6 +82,50 @@ export function TeachingDocumentsView({
     waitingReviewCount: 0,
     approvedCount: 0,
   }
+
+  const typeFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: 'Semua Jenis' },
+      ...ACTIVE_DOCUMENT_TYPE_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: opt.label,
+      })),
+    ],
+    [],
+  )
+
+  const statusFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: 'Semua Status' },
+      ...TEACHING_DOCUMENT_STATUS_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: opt.label,
+      })),
+    ],
+    [],
+  )
+
+  const assignmentFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: 'Semua Kelas & Mapel' },
+      ...(optionsQuery.data?.assignments ?? []).map((item) => ({
+        value: item.id,
+        label: item.label,
+      })),
+    ],
+    [optionsQuery.data?.assignments],
+  )
+
+  const teacherFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: 'Semua Guru' },
+      ...(optionsQuery.data?.teachers ?? []).map((teacher) => ({
+        value: teacher.id,
+        label: teacher.name,
+      })),
+    ],
+    [optionsQuery.data?.teachers],
+  )
 
   const hasExtraFilters =
     searchState.type !== 'all' ||
@@ -458,88 +503,64 @@ export function TeachingDocumentsView({
             }
             toolbarExtra={
               <>
-                <select
+                <FilterSelect
                   value={searchState.type}
-                  onChange={(event) =>
+                  options={typeFilterOptions}
+                  ariaLabel="Filter jenis perangkat ajar"
+                  className="w-full sm:w-auto"
+                  onChange={(value) =>
                     onSearchStateChange({
                       ...searchState,
-                      type: event.target.value as TeachingDocumentSearchParams['type'],
+                      type: value as TeachingDocumentSearchParams['type'],
                       page: 1,
                     })
                   }
-                  aria-label="Filter jenis perangkat ajar"
-                  className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                >
-                  <option value="all">Semua Jenis</option>
-                  {ACTIVE_DOCUMENT_TYPE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                />
 
-                <select
+                <FilterSelect
                   value={searchState.status}
-                  onChange={(event) =>
+                  options={statusFilterOptions}
+                  ariaLabel="Filter status review"
+                  className="w-full sm:w-auto"
+                  onChange={(value) =>
                     onSearchStateChange({
                       ...searchState,
-                      status: event.target.value as TeachingDocumentSearchParams['status'],
+                      status: value as TeachingDocumentSearchParams['status'],
                       page: 1,
                     })
                   }
-                  aria-label="Filter status review"
-                  className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                >
-                  <option value="all">Semua Status</option>
-                  {TEACHING_DOCUMENT_STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                />
 
                 {isTeacher && assignments.length > 0 ? (
-                  <select
+                  <FilterSelect
                     value={searchState.subjectAssignmentId}
-                    onChange={(event) =>
+                    options={assignmentFilterOptions}
+                    ariaLabel="Filter kelas dan mata pelajaran"
+                    className="w-full sm:w-auto"
+                    onChange={(value) =>
                       onSearchStateChange({
                         ...searchState,
-                        subjectAssignmentId: event.target.value,
+                        subjectAssignmentId: value,
                         page: 1,
                       })
                     }
-                    aria-label="Filter kelas dan mata pelajaran"
-                    className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                  >
-                    <option value="all">Semua Kelas &amp; Mapel</option>
-                    {assignments.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 ) : null}
 
                 {isHeadmaster && teachers.length > 0 ? (
-                  <select
+                  <FilterSelect
                     value={searchState.teacherId}
-                    onChange={(event) =>
+                    options={teacherFilterOptions}
+                    ariaLabel="Filter guru penyusun"
+                    className="w-full sm:w-auto"
+                    onChange={(value) =>
                       onSearchStateChange({
                         ...searchState,
-                        teacherId: event.target.value,
+                        teacherId: value,
                         page: 1,
                       })
                     }
-                    aria-label="Filter guru penyusun"
-                    className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                  >
-                    <option value="all">Semua Guru</option>
-                    {teachers.map((teacher) => (
-                      <option key={teacher.id} value={teacher.id}>
-                        {teacher.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 ) : null}
 
                 {hasExtraFilters ? (

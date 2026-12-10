@@ -15,9 +15,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { columnHelperFor, DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
+import { FilterSelect } from '@/components/ui/filter-select'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { SearchInput } from '@/components/ui/search-input'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
 import { BlueprintDetailModal } from '@/features/question-bank/components/blueprint-detail-modal'
@@ -529,107 +531,74 @@ export function QuestionBankView({
           {/* Bar Filter Tersinkron ke URL */}
           <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="space-y-1">
-                <span className="block text-xs font-medium text-base-content/75">Mata Pelajaran</span>
-                <select
-                  value={searchState.subjectId}
-                  onChange={(e) => updateSearch({ subjectId: e.target.value, page: 1 })}
-                  className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                >
-                  <option value="all">Semua Mata Pelajaran</option>
-                  {subjects.map((subject) => (
-                    <option key={subject.id} value={subject.id}>
-                      {subject.name} ({subject.code})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <FilterSelect
+                label="Mata Pelajaran"
+                value={searchState.subjectId}
+                onChange={(val) => updateSearch({ subjectId: val, page: 1 })}
+                options={[
+                  { value: 'all', label: 'Semua Mata Pelajaran' },
+                  ...subjects.map((subject) => ({
+                    value: subject.id,
+                    label: `${subject.name} (${subject.code})`,
+                  })),
+                ]}
+              />
 
               {isQuestionsTab ? (
                 <>
-                  <label className="space-y-1">
-                    <span className="block text-xs font-medium text-base-content/75">
-                      Tingkat Kesulitan
-                    </span>
-                    <select
-                      value={searchState.difficulty}
-                      onChange={(e) =>
-                        updateSearch({
-                          difficulty: e.target.value as QuestionBankSearchParams['difficulty'],
-                          page: 1,
-                        })
-                      }
-                      className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                    >
-                      <option value="all">Semua Tingkat</option>
-                      {QUESTION_DIFFICULTY_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <FilterSelect
+                    label="Tingkat Kesulitan"
+                    value={searchState.difficulty}
+                    onChange={(val) =>
+                      updateSearch({
+                        difficulty: val as QuestionBankSearchParams['difficulty'],
+                        page: 1,
+                      })
+                    }
+                    options={[
+                      { value: 'all', label: 'Semua Tingkat' },
+                      ...QUESTION_DIFFICULTY_OPTIONS,
+                    ]}
+                  />
 
-                  <label className="space-y-1">
-                    <span className="block text-xs font-medium text-base-content/75">Bentuk Soal</span>
-                    <select
-                      value={searchState.questionType}
-                      onChange={(e) =>
-                        updateSearch({
-                          questionType: e.target.value as QuestionBankSearchParams['questionType'],
-                          page: 1,
-                        })
-                      }
-                      className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                    >
-                      <option value="all">Semua Bentuk</option>
-                      {QUESTION_TYPE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <FilterSelect
+                    label="Bentuk Soal"
+                    value={searchState.questionType}
+                    onChange={(val) =>
+                      updateSearch({
+                        questionType: val as QuestionBankSearchParams['questionType'],
+                        page: 1,
+                      })
+                    }
+                    options={[
+                      { value: 'all', label: 'Semua Bentuk' },
+                      ...QUESTION_TYPE_OPTIONS,
+                    ]}
+                  />
 
-                  <label className="space-y-1">
-                    <span className="block text-xs font-medium text-base-content/75">
-                      Tujuan Pembelajaran (TP)
-                    </span>
-                    <input
-                      type="text"
-                      list="tp-filter-suggestions"
-                      value={searchState.learningObjective}
-                      onChange={(e) => updateSearch({ learningObjective: e.target.value, page: 1 })}
-                      placeholder="Filter kode atau kata kunci TP..."
-                      className="input input-bordered input-sm min-h-10 w-full bg-base-100"
-                    />
-                    {objectiveSuggestions.length > 0 ? (
-                      <datalist id="tp-filter-suggestions">
-                        {objectiveSuggestions.map((tp) => (
-                          <option key={tp} value={tp} />
-                        ))}
-                      </datalist>
-                    ) : null}
-                  </label>
+                  <SearchInput
+                    label="Tujuan Pembelajaran (TP)"
+                    value={searchState.learningObjective}
+                    onChange={(val) => updateSearch({ learningObjective: val, page: 1 })}
+                    placeholder="Filter kode atau kata kunci TP..."
+                    suggestions={objectiveSuggestions}
+                  />
                 </>
               ) : null}
 
               {isHeadmaster ? (
-                <label className="space-y-1">
-                  <span className="block text-xs font-medium text-base-content/75">Guru Pengampu</span>
-                  <select
-                    value={searchState.teacherId}
-                    onChange={(e) => updateSearch({ teacherId: e.target.value, page: 1 })}
-                    className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                  >
-                    <option value="all">Semua Guru</option>
-                    {teachers.map((teacher) => (
-                      <option key={teacher.id} value={teacher.id}>
-                        {teacher.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <FilterSelect
+                  label="Guru Pengampu"
+                  value={searchState.teacherId}
+                  onChange={(val) => updateSearch({ teacherId: val, page: 1 })}
+                  options={[
+                    { value: 'all', label: 'Semua Guru' },
+                    ...teachers.map((teacher) => ({
+                      value: teacher.id,
+                      label: teacher.name,
+                    })),
+                  ]}
+                />
               ) : null}
             </div>
 

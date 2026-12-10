@@ -25,6 +25,7 @@ export interface CheckboxFieldProps {
   required?: boolean
   disabled?: boolean
   showErrorAlways?: boolean
+  className?: string
   onCheckedChange?: (checked: boolean) => void
 }
 
@@ -39,6 +40,7 @@ export function CheckboxField({
   required = false,
   disabled = false,
   showErrorAlways = false,
+  className = '',
   onCheckedChange,
 }: CheckboxFieldProps) {
   const inputId = useId()
@@ -51,22 +53,25 @@ export function CheckboxField({
       ? `${label} wajib dicentang`
       : 'Pilihan ini wajib dicentang'
   const hintMessage = errorMessage ?? validatorHint ?? defaultHint
+  const isChecked = Boolean(field.state.value)
 
   const labelClassName =
     variant === 'card'
-      ? `validator flex items-start gap-3 rounded-field border p-3.5 transition-colors ${
+      ? `validator flex items-start gap-3 rounded-field border p-3 transition-colors ${
           disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
         } ${
           errorMessage
             ? 'border-error/60 bg-base-200/40'
-            : 'border-base-300 bg-base-200/40'
+            : isChecked
+              ? 'border-primary bg-primary/10'
+              : 'border-base-300 bg-base-100 hover:bg-base-200/40'
         }`
       : `validator flex items-start gap-2.5 ${
           disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
         }`
 
   return (
-    <div className="w-full">
+    <div className={`w-full ${className}`}>
       <label htmlFor={inputId} className={labelClassName}>
         <input
           id={inputId}

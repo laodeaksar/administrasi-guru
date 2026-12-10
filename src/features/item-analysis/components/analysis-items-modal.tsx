@@ -1,6 +1,17 @@
+import { useForm } from '@tanstack/react-form'
 import { AlertCircle, ClipboardList, Download, Plus, Save, Sparkles, Trash2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
+import { z } from 'zod'
+import {
+  extractFieldError,
+  FieldError,
+  mapZodIssuesToFormFields,
+  NumberField,
+  SubmitButton,
+  TextField,
+} from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { FilterSelect } from '@/components/ui/filter-select'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -29,10 +40,22 @@ interface DraftAnalysisItem {
   key: string
   id?: string
   questionItemId: string | null
-  questionNumber: number
+  questionNumber: number | ''
   label: string
-  maxScore: number
+  maxScore: number | ''
 }
+
+const quickGenerateSchema = z.object({
+  quickCount: z.coerce
+    .number({ error: 'Jumlah butir wajib berupa angka' })
+    .int('Jumlah butir harus bilangan bulat')
+    .min(1, 'Minimal 1 butir')
+    .max(100, 'Maksimal 100 butir'),
+  quickMaxScore: z.coerce
+    .number({ error: 'Skor maks wajib berupa angka' })
+    .gt(0, 'Skor maks harus > 0')
+    .max(1000, 'Skor maks paling besar 1000'),
+})
 
 // Modal Pengaturan Daftar Butir Soal Asesmen (Impor dari Kisi-Kisi Bank Soal atau Buat Manual)
 export function AnalysisItemsModal({
@@ -84,9 +107,18 @@ function AnalysisItemsModalBody({
   const [selectedBlueprintId, setSelectedBlueprintId] = useState<string>(
     availableBlueprints[0]?.id ?? '',
   )
-  const [quickCount, setQuickCount] = useState<number>(5)
-  const [quickMaxScore, setQuickMaxScore] = useState<number>(1)
-  const [draftItems, setDraftItems] = useState<DraftAnalysisItem[]>(() => {
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const blueprintOptions = useMemo(
+    () =>
+      availableBlueprints.map((bp) => ({
+        value: bp.id,
+        label: `${bp.title}${bp.assessmentLabel ? ` (${bp.assessmentLabel})` : ''} · ${bp.questionCount} soal`,
+      })),
+    [availableBlueprints],
+  )
+
+  const initialItems: DraftAnalysisItem[] = useMemo(() => {
     if (existingItems.length > 0) {
       return existingItems.map((item) => ({
         key: item.id,
@@ -106,15 +138,131 @@ function AnalysisItemsModalBody({
         maxScore: 1,
       },
     ]
+  }, [existingItems])
+
+  const itemsForm = useForm({
+    defaultValues: {
+      items: initialItems,
+    },
+    validators: {
+      onSubmit: ({ value }) => {
+        const candidate = {
+          items: value.items.map((item) => ({
+            id: item.id,
+            questionItemId: item.questionItemId,
+            questionNumber: item.questionNumber === '' ? 0 : item.questionNumber,
+            label: item.label,
+            maxScore: item.maxScore === '' ? 0 : item.maxScore,
+          })),
+        }
+
+        const parsed = configureAnalysisItemsPayloadSchema.safeParse(candidate)
+        if (!parsed.success) {
+          const { fields, firstMessage } = mapZodIssuesToFormFields(parsed.error.issues)
+          return {
+            form: firstMessage ?? 'Periksa kembali daftar butir soal.',
+            fields,
+          }
+        }
+
+        return undefined
+      },
+    },
+    onSubmit: async ({ value }) => {
+      setServerError(null)
+      const candidate = {
+        items: value.items.map((item) => ({
+          id: item.id,
+          questionItemId: item.questionItemId,
+          questionNumber: item.questionNumber === '' ? 0 : item.questionNumber,
+          label: item.label,
+          maxScore: item.maxScore === '' ? 0 : item.maxScore,
+        })),
+      }
+
+      const parsed = configureAnalysisItemsPayloadSchema.safeParse(candidate)
+      if (!parsed.success) return
+
+      try {
+        await configureMutation.mutateAsync(parsed.data)
+        toast.success('Daftar butir soal analisis berhasil disimpan.', 'Tersimpan')
+        onClose()
+      } catch (err) {
+        const msg = getErrorMessage(err, 'Gagal menyimpan daftar butir soal.')
+        setServerError(msg)
+        toast.error(msg, 'Gagal')
+      }
+    },
   })
-  const [formError, setFormError] = useState<string | null>(null)
+
+  // Sub-form tanpa tag <form> bersarang untuk validasi pembantu "Buat Cepat Nomor Soal Manual"
+  const quickForm = useForm({
+    defaultValues: {
+      quickCount: 5 as number | '',
+      quickMaxScore: 1 as number | '',
+    },
+    validators: {
+      onSubmit: ({ value }) => {
+        const parsed = quickGenerateSchema.safeParse({
+          quickCount: value.quickCount === '' ? 0 : value.quickCount,
+          quickMaxScore: value.quickMaxScore === '' ? 0 : value.quickMaxScore,
+        })
+        if (!parsed.success) {
+          const { fields, firstMessage } = mapZodIssuesToFormFields(parsed.error.issues)
+          return {
+            form: firstMessage ?? 'Periksa isian buat cepat.',
+            fields,
+          }
+        }
+        return undefined
+      },
+    },
+    onSubmit: async ({ value }) => {
+      const parsed = quickGenerateSchema.safeParse({
+        quickCount: value.quickCount === '' ? 0 : value.quickCount,
+        quickMaxScore: value.quickMaxScore === '' ? 0 : value.quickMaxScore,
+      })
+      if (!parsed.success) return
+
+      const count = parsed.data.quickCount
+      const maxScore = parsed.data.quickMaxScore
+      const currentItems = itemsForm.getFieldValue('items')
+      const highestNum = currentItems.reduce(
+        (acc, item) => Math.max(acc, Number(item.questionNumber) || 0),
+        0,
+      )
+      const isInitialPlaceholder =
+        currentItems.length === 1 &&
+        !currentItems[0].id &&
+        currentItems[0].label === 'Soal No. 1' &&
+        Number(currentItems[0].questionNumber) === 1
+      const startNumber = isInitialPlaceholder ? 1 : highestNum + 1
+
+      const generated: DraftAnalysisItem[] = Array.from({ length: count }, (_, idx) => {
+        const num = startNumber + idx
+        return {
+          key: `gen-${Date.now()}-${idx}`,
+          questionItemId: null,
+          questionNumber: num,
+          label: `Soal No. ${num}`,
+          maxScore,
+        }
+      })
+
+      if (isInitialPlaceholder) {
+        itemsForm.setFieldValue('items', generated)
+      } else {
+        itemsForm.setFieldValue('items', [...currentItems, ...generated])
+      }
+    },
+  })
 
   const handleImportBlueprint = async () => {
     if (!selectedBlueprintId) {
-      setFormError('Pilih dokumen Kisi-Kisi terlebih dahulu.')
+      setServerError('Pilih dokumen Kisi-Kisi terlebih dahulu.')
       return
     }
-    setFormError(null)
+    setServerError(null)
 
     if (existingItems.length > 0 || hasExistingScores) {
       const confirmed = await confirm({
@@ -133,41 +281,17 @@ function AnalysisItemsModalBody({
       onClose()
     } catch (err) {
       const msg = getErrorMessage(err, 'Gagal mengimpor butir dari Kisi-Kisi.')
-      setFormError(msg)
+      setServerError(msg)
       toast.error(msg, 'Gagal')
     }
   }
 
-  const handleQuickGenerate = () => {
-    const count = Math.min(100, Math.max(1, Math.floor(quickCount) || 1))
-    const maxScore = Math.min(1000, Math.max(0.5, Number(quickMaxScore) || 1))
-    const highestNum = draftItems.reduce((acc, item) => Math.max(acc, item.questionNumber), 0)
-    const startNumber = draftItems.length === 1 && !draftItems[0].id && draftItems[0].label === 'Soal No. 1'
-      ? 1
-      : highestNum + 1
-
-    const generated: DraftAnalysisItem[] = Array.from({ length: count }, (_, idx) => {
-      const num = startNumber + idx
-      return {
-        key: `gen-${Date.now()}-${idx}`,
-        questionItemId: null,
-        questionNumber: num,
-        label: `Soal No. ${num}`,
-        maxScore,
-      }
-    })
-
-    if (startNumber === 1) {
-      setDraftItems(generated)
-    } else {
-      setDraftItems((prev) => [...prev, ...generated])
-    }
-  }
-
   const handleAddRow = () => {
-    const nextNumber = draftItems.reduce((acc, item) => Math.max(acc, item.questionNumber), 0) + 1
-    setDraftItems((prev) => [
-      ...prev,
+    const currentItems = itemsForm.getFieldValue('items')
+    const nextNumber =
+      currentItems.reduce((acc, item) => Math.max(acc, Number(item.questionNumber) || 0), 0) + 1
+    itemsForm.setFieldValue('items', [
+      ...currentItems,
       {
         key: `row-${Date.now()}-${nextNumber}`,
         questionItemId: null,
@@ -178,53 +302,24 @@ function AnalysisItemsModalBody({
     ])
   }
 
-  const handleRemoveRow = (key: string) => {
-    if (draftItems.length <= 1) return
-    setDraftItems((prev) => prev.filter((item) => item.key !== key))
-  }
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    event.stopPropagation()
-    setFormError(null)
-
-    const candidate = {
-      items: draftItems.map((item) => ({
-        id: item.id,
-        questionItemId: item.questionItemId,
-        questionNumber: item.questionNumber,
-        label: item.label,
-        maxScore: item.maxScore,
-      })),
-    }
-
-    const parsed = configureAnalysisItemsPayloadSchema.safeParse(candidate)
-    if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? 'Periksa kembali daftar butir soal.'
-      setFormError(msg)
-      return
-    }
-
-    try {
-      await configureMutation.mutateAsync(parsed.data)
-      toast.success('Daftar butir soal analisis berhasil disimpan.', 'Tersimpan')
-      onClose()
-    } catch (err) {
-      const msg = getErrorMessage(err, 'Gagal menyimpan daftar butir soal.')
-      setFormError(msg)
-      toast.error(msg, 'Gagal')
-    }
+  const handleRemoveRow = (index: number) => {
+    const currentItems = itemsForm.getFieldValue('items')
+    if (currentItems.length <= 1) return
+    itemsForm.setFieldValue(
+      'items',
+      currentItems.filter((_, idx) => idx !== index),
+    )
   }
 
   return (
-    <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-      {formError ? (
+    <div className="space-y-4">
+      {serverError ? (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{formError}</span>
+          <span>{serverError}</span>
         </div>
       ) : null}
 
@@ -237,23 +332,17 @@ function AnalysisItemsModalBody({
           </div>
 
           {availableBlueprints.length > 0 ? (
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <select
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <FilterSelect
                 value={selectedBlueprintId}
+                onChange={setSelectedBlueprintId}
+                options={blueprintOptions}
+                ariaLabel="Pilih kisi-kisi bank soal"
                 disabled={isPending}
-                onChange={(e) => setSelectedBlueprintId(e.target.value)}
-                aria-label="Pilih kisi-kisi bank soal"
-                className="select select-bordered select-sm min-h-10 flex-1 bg-base-100"
-              >
-                {availableBlueprints.map((bp) => (
-                  <option key={bp.id} value={bp.id}>
-                    {bp.title}
-                    {bp.assessmentLabel ? ` (${bp.assessmentLabel})` : ''} · {bp.questionCount} soal
-                  </option>
-                ))}
-              </select>
+                size="sm"
+                className="flex-1"
+              />
               <Button
-                type="button"
                 variant="outline"
                 size="sm"
                 icon={Download}
@@ -273,172 +362,211 @@ function AnalysisItemsModalBody({
           )}
         </div>
 
-        {/* Pembantu Tambah Cepat Manual */}
+        {/* Pembantu Tambah Cepat Manual (dikelola TanStack React Form tanpa tag <form> bersarang) */}
         <div className="space-y-2.5 rounded-field border border-base-300 bg-base-200/35 p-3.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-base-content">
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>Buat Cepat Nomor Soal Manual</span>
           </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="space-y-1">
-              <span className="block text-[11px] font-medium text-base-content/70">Jumlah Butir</span>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={quickCount}
-                disabled={isPending}
-                onChange={(e) => setQuickCount(Number(e.target.value))}
-                className="input input-bordered input-xs min-h-9 w-24 bg-base-100 tabular-nums"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="block text-[11px] font-medium text-base-content/70">
-                Skor Maks/Butir
-              </span>
-              <input
-                type="number"
-                min={0.5}
-                max={1000}
-                step="any"
-                value={quickMaxScore}
-                disabled={isPending}
-                onChange={(e) => setQuickMaxScore(Number(e.target.value))}
-                className="input input-bordered input-xs min-h-9 w-28 bg-base-100 tabular-nums"
-              />
-            </label>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isPending}
-              onClick={handleQuickGenerate}
-            >
-              Tambahkan
-            </Button>
-          </div>
+          <quickForm.Subscribe selector={(state) => state.submissionAttempts > 0}>
+            {(quickSubmitted) => (
+              <div className="flex flex-wrap items-start gap-2">
+                <quickForm.Field name="quickCount">
+                  {(field) => (
+                    <NumberField
+                      field={field}
+                      label="Jumlah Butir"
+                      size="xs"
+                      min={1}
+                      max={100}
+                      step={1}
+                      required
+                      disabled={isPending}
+                      showErrorAlways={quickSubmitted}
+                      className="w-28"
+                    />
+                  )}
+                </quickForm.Field>
+
+                <quickForm.Field name="quickMaxScore">
+                  {(field) => (
+                    <NumberField
+                      field={field}
+                      label="Skor Maks/Butir"
+                      size="xs"
+                      min={0.5}
+                      max={1000}
+                      step="any"
+                      required
+                      disabled={isPending}
+                      showErrorAlways={quickSubmitted}
+                      className="w-32"
+                    />
+                  )}
+                </quickForm.Field>
+
+                <div className="pt-5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => void quickForm.handleSubmit()}
+                  >
+                    Tambahkan
+                  </Button>
+                </div>
+              </div>
+            )}
+          </quickForm.Subscribe>
           <p className="text-[11px] text-base-content/65">
-            Tips: untuk soal Pilihan Ganda gunakan skor maksimal <strong>1</strong> (0 = salah, 1 = benar); untuk soal Uraian sesuaikan dengan bobot skor maksimal soal.
+            Tips: untuk soal Pilihan Ganda gunakan skor maksimal <strong>1</strong> (0 = salah, 1 =
+            benar); untuk soal Uraian sesuaikan dengan bobot skor maksimal soal.
           </p>
         </div>
 
-        {/* Daftar Baris Butir Soal */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-base-content">
-              Daftar Butir ({draftItems.length} Soal)
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              icon={Plus}
-              disabled={isPending}
-              onClick={handleAddRow}
-            >
-              Tambah 1 Baris
-            </Button>
-          </div>
+        {/* Daftar Baris Butir Soal (Form Utama) */}
+        <form
+          id={formId}
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            void itemsForm.handleSubmit()
+          }}
+          noValidate
+        >
+          <itemsForm.Subscribe selector={(state) => state.submissionAttempts > 0}>
+            {(hasSubmitted) => (
+              <itemsForm.Field name="items" mode="array">
+                {(itemsField) => {
+                  const items = itemsField.state.value
+                  const itemsError = hasSubmitted
+                    ? extractFieldError(itemsField.state.meta.errors)
+                    : undefined
 
-          <div className="space-y-2">
-            {draftItems.map((item, idx) => (
-              <div
-                key={item.key}
-                className="grid grid-cols-12 items-center gap-2 rounded-field border border-base-300 bg-base-100 p-2.5"
-              >
-                <div className="col-span-3 sm:col-span-2">
-                  <label className="sr-only">Nomor soal</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={item.questionNumber}
-                    disabled={isPending}
-                    onChange={(e) => {
-                      const val = Number(e.target.value)
-                      setDraftItems((prev) =>
-                        prev.map((row, rowIdx) =>
-                          rowIdx === idx ? { ...row, questionNumber: val } : row,
-                        ),
-                      )
-                    }}
-                    placeholder="No."
-                    className="input input-bordered input-xs min-h-9 w-full bg-base-100 tabular-nums"
-                  />
-                </div>
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-base-content">
+                          Daftar Butir ({items.length} Soal)
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          icon={Plus}
+                          disabled={isPending}
+                          onClick={handleAddRow}
+                        >
+                          Tambah 1 Baris
+                        </Button>
+                      </div>
 
-                <div className="col-span-5 sm:col-span-6">
-                  <label className="sr-only">Label atau indikator soal</label>
-                  <input
-                    type="text"
-                    value={item.label}
-                    disabled={isPending}
-                    onChange={(e) => {
-                      const val = e.target.value
-                      setDraftItems((prev) =>
-                        prev.map((row, rowIdx) => (rowIdx === idx ? { ...row, label: val } : row)),
-                      )
-                    }}
-                    placeholder={`Label / indikator Soal No. ${item.questionNumber}`}
-                    className="input input-bordered input-xs min-h-9 w-full bg-base-100"
-                  />
-                </div>
+                      <FieldError message={itemsError} />
 
-                <div className="col-span-3 sm:col-span-3">
-                  <label className="sr-only">Skor maksimal</label>
-                  <input
-                    type="number"
-                    min={0.1}
-                    max={1000}
-                    step="any"
-                    value={item.maxScore}
-                    disabled={isPending}
-                    onChange={(e) => {
-                      const val = Number(e.target.value)
-                      setDraftItems((prev) =>
-                        prev.map((row, rowIdx) =>
-                          rowIdx === idx ? { ...row, maxScore: val } : row,
-                        ),
-                      )
-                    }}
-                    placeholder="Maks"
-                    title="Skor maksimal untuk butir soal ini"
-                    className="input input-bordered input-xs min-h-9 w-full bg-base-100 tabular-nums"
-                  />
-                </div>
+                      <div className="space-y-2">
+                        {items.map((item, idx) => (
+                          <div
+                            key={item.key}
+                            className="grid grid-cols-12 items-start gap-2 rounded-field border border-base-300 bg-base-100 p-2.5"
+                          >
+                            <div className="col-span-3 sm:col-span-2">
+                              <itemsForm.Field name={`items[${idx}].questionNumber`}>
+                                {(field) => (
+                                  <NumberField
+                                    field={field}
+                                    label="Nomor soal"
+                                    hideLabel
+                                    size="xs"
+                                    min={1}
+                                    max={200}
+                                    step={1}
+                                    required
+                                    placeholder="No."
+                                    disabled={isPending}
+                                    showErrorAlways={hasSubmitted}
+                                  />
+                                )}
+                              </itemsForm.Field>
+                            </div>
 
-                <div className="col-span-1 flex justify-end">
-                  <button
-                    type="button"
-                    disabled={isPending || draftItems.length <= 1}
-                    onClick={() => handleRemoveRow(item.key)}
-                    aria-label={`Hapus soal nomor ${item.questionNumber}`}
-                    className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-error disabled:opacity-30"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                            <div className="col-span-5 sm:col-span-6">
+                              <itemsForm.Field name={`items[${idx}].label`}>
+                                {(field) => (
+                                  <TextField
+                                    field={field}
+                                    label="Label atau indikator soal"
+                                    hideLabel
+                                    size="xs"
+                                    maxLength={255}
+                                    placeholder={`Label / indikator Soal No. ${item.questionNumber || idx + 1}`}
+                                    disabled={isPending}
+                                    showErrorAlways={hasSubmitted}
+                                  />
+                                )}
+                              </itemsForm.Field>
+                            </div>
+
+                            <div className="col-span-3 sm:col-span-3">
+                              <itemsForm.Field name={`items[${idx}].maxScore`}>
+                                {(field) => (
+                                  <NumberField
+                                    field={field}
+                                    label="Skor maksimal"
+                                    hideLabel
+                                    size="xs"
+                                    min={0.1}
+                                    max={1000}
+                                    step="any"
+                                    required
+                                    placeholder="Maks"
+                                    disabled={isPending}
+                                    showErrorAlways={hasSubmitted}
+                                  />
+                                )}
+                              </itemsForm.Field>
+                            </div>
+
+                            <div className="col-span-1 flex justify-end pt-0.5">
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                shape="square"
+                                icon={Trash2}
+                                disabled={isPending || items.length <= 1}
+                                onClick={() => handleRemoveRow(idx)}
+                                aria-label={`Hapus soal nomor ${item.questionNumber || idx + 1}`}
+                                className="text-base-content/60 hover:text-error"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                }}
+              </itemsForm.Field>
+            )}
+          </itemsForm.Subscribe>
+        </form>
       </div>
 
       <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+        <Button variant="outline" onClick={onClose} disabled={isPending}>
           Batal
         </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          icon={Save}
-          loading={configureMutation.isPending}
-          loadingLabel="Menyimpan..."
-          disabled={isPending}
-        >
-          Simpan Daftar Butir
-        </Button>
+        <itemsForm.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <SubmitButton
+              form={formId}
+              isSubmitting={isSubmitting || configureMutation.isPending}
+              disabled={isPending}
+              loadingLabel="Menyimpan..."
+              icon={Save}
+            >
+              Simpan Daftar Butir
+            </SubmitButton>
+          )}
+        </itemsForm.Subscribe>
       </div>
-    </form>
+    </div>
   )
 }

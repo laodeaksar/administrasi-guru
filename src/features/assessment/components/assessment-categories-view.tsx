@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import {
   AlertCircle,
   BookOpen,
@@ -21,6 +20,7 @@ import {
   useAssessmentCategoriesQuery,
   useSaveAssessmentCategoriesMutation,
 } from '@/features/assessment/queries/assessment-queries'
+import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import {
@@ -38,7 +38,6 @@ import type {
   AssessmentAssignmentOptionDto,
   AssessmentCategoryDto,
 } from '@/shared/types/assessment'
-import { sanitizeRedirectPath } from '@/shared/types/auth'
 
 export interface AssessmentCategoriesViewProps {
   searchState: AssessmentCategorySearchParams
@@ -66,8 +65,10 @@ export function AssessmentCategoriesView({
   searchState,
   onSearchStateChange,
 }: AssessmentCategoriesViewProps) {
-  const navigate = useNavigate()
-  const backTarget = sanitizeRedirectPath(searchState.redirect, '/pengaturan')
+  const { goBack } = useBackNavigation({
+    explicitReturnTo: searchState.redirect,
+    fallbackTo: '/pengaturan',
+  })
   const categoriesQuery = useAssessmentCategoriesQuery(searchState.assignmentId)
 
   const data = categoriesQuery.data
@@ -76,7 +77,7 @@ export function AssessmentCategoriesView({
   const selectedAssignment = data?.selectedAssignment ?? null
 
   const handleBack = () => {
-    void navigate({ href: backTarget })
+    void goBack()
   }
 
   return (
@@ -177,7 +178,7 @@ export function AssessmentCategoriesView({
             key={`${selectedAssignment.id}-${data.categories.map((c) => `${c.id}:${c.weight}`).join('|')}`}
             assignment={selectedAssignment}
             initialCategories={data.categories}
-            backTarget={backTarget}
+            onBack={goBack}
           />
         </div>
       )}
@@ -188,13 +189,12 @@ export function AssessmentCategoriesView({
 function CategoryEditorForm({
   assignment,
   initialCategories,
-  backTarget,
+  onBack,
 }: {
   assignment: AssessmentAssignmentOptionDto
   initialCategories: AssessmentCategoryDto[]
-  backTarget: string
+  onBack: NavigateBackFn
 }) {
-  const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
   const saveMutation = useSaveAssessmentCategoriesMutation()
@@ -353,7 +353,7 @@ function CategoryEditorForm({
     try {
       const result = await saveMutation.mutateAsync(parsed.data)
       toast.success(result.message, 'Tersimpan')
-      await navigate({ href: backTarget, replace: true })
+      await onBack({ replace: true })
     } catch (err) {
       const message = getErrorMessage(err, 'Gagal menyimpan kategori penilaian.')
       setFormError(message)
@@ -543,7 +543,7 @@ function CategoryEditorForm({
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           variant="outline"
-          onClick={() => void navigate({ href: backTarget })}
+          onClick={() => void onBack()}
           disabled={saveMutation.isPending}
         >
           Batal

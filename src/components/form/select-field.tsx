@@ -1,39 +1,56 @@
 import { useId } from 'react'
 import { extractFieldError } from './field-error'
 
-export interface SelectOption {
-  value: string
+export interface SelectOption<TOptionValue extends string = string> {
+  value: TOptionValue
   label: string
   disabled?: boolean
 }
 
-export interface SelectFieldApi {
+export interface SelectFieldApi<TValue extends string = string> {
   name: string
   state: {
-    value: string
+    value: TValue
     meta: {
       isTouched: boolean
       errors: ReadonlyArray<unknown>
     }
   }
-  handleChange: (value: string) => void
+  handleChange: (value: TValue) => void
   handleBlur: () => void
 }
 
-export interface SelectFieldProps {
-  field: SelectFieldApi
+export interface SelectFieldProps<
+  TValue extends string = string,
+  TOptionValue extends TValue = TValue,
+> {
+  field: SelectFieldApi<TValue>
   label: string
-  options: ReadonlyArray<SelectOption>
+  options: ReadonlyArray<SelectOption<TOptionValue>>
   placeholder?: string
   helperText?: string
   validatorHint?: string
   required?: boolean
   disabled?: boolean
   showErrorAlways?: boolean
+  hideLabel?: boolean
+  size?: 'xs' | 'sm' | 'md'
+  className?: string
+  selectClassName?: string
+  onValueChange?: (value: TValue) => void
+}
+
+const SIZE_CLASSES: Record<NonNullable<SelectFieldProps['size']>, string> = {
+  xs: 'select-xs min-h-9 text-xs',
+  sm: 'select-sm min-h-10 text-sm',
+  md: 'min-h-11 sm:min-h-10',
 }
 
 // Kolom pilihan dropdown standar berbasis DaisyUI validator yang terhubung ke TanStack React Form
-export function SelectField({
+export function SelectField<
+  TValue extends string = string,
+  TOptionValue extends TValue = TValue,
+>({
   field,
   label,
   options,
@@ -43,7 +60,12 @@ export function SelectField({
   required = false,
   disabled = false,
   showErrorAlways = false,
-}: SelectFieldProps) {
+  hideLabel = false,
+  size = 'md',
+  className = '',
+  selectClassName = '',
+  onValueChange,
+}: SelectFieldProps<TValue, TOptionValue>) {
   const selectId = useId()
   const errorId = `${selectId}-error`
 
@@ -53,8 +75,19 @@ export function SelectField({
   const hintMessage = errorMessage ?? validatorHint ?? defaultHint
 
   return (
-    <div className="w-full">
-      <label htmlFor={selectId} className="mb-1.5 block text-sm font-medium text-base-content">
+    <div className={`w-full ${className}`}>
+      <label
+        htmlFor={selectId}
+        className={
+          hideLabel
+            ? 'sr-only'
+            : size === 'xs'
+              ? 'mb-1 block text-[11px] font-medium text-base-content/75'
+              : size === 'sm'
+                ? 'mb-1 block text-xs font-medium text-base-content'
+                : 'mb-1.5 block text-sm font-medium text-base-content'
+        }
+      >
         <span>{label}</span>
         {required ? (
           <span className="ml-1 text-error" aria-hidden="true">
@@ -71,9 +104,13 @@ export function SelectField({
         disabled={disabled}
         aria-invalid={Boolean(errorMessage)}
         aria-describedby={errorMessage ? errorId : undefined}
-        onChange={(event) => field.handleChange(event.target.value)}
+        onChange={(event) => {
+          const nextValue = event.target.value as TValue
+          field.handleChange(nextValue)
+          onValueChange?.(nextValue)
+        }}
         onBlur={field.handleBlur}
-        className="select validator w-full min-h-11 bg-base-100 text-base-content sm:min-h-10"
+        className={`select validator w-full bg-base-100 text-base-content ${SIZE_CLASSES[size]} ${selectClassName}`}
       >
         {placeholder ? (
           <option value="" disabled={required}>
@@ -90,7 +127,7 @@ export function SelectField({
       <p
         id={errorId}
         role={errorMessage ? 'alert' : undefined}
-        className="validator-hint mt-1.5 hidden font-medium"
+        className={`validator-hint hidden font-medium ${size === 'xs' ? 'mt-1 text-[11px] leading-tight' : 'mt-1.5'}`}
       >
         {hintMessage}
       </p>

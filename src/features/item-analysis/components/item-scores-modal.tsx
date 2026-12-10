@@ -1,5 +1,7 @@
+import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { NumberField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Modal } from '@/components/ui/modal'
@@ -19,6 +21,10 @@ export interface ItemScoresModalProps {
   items: AnalysisItemDefinitionDto[]
   matrixStudents: AnalysisMatrixStudentDto[]
   onClose: () => void
+}
+
+function buildCellKey(studentId: string, itemId: string): string {
+  return `${studentId}__${itemId}`
 }
 
 // Modal Input Matriks Skor Per Butir Siswa (0/1 cepat untuk PG, angka fleksibel untuk Uraian)
@@ -57,90 +63,127 @@ function ItemScoresModalBody({
   matrixStudents,
   onClose,
 }: Omit<ItemScoresModalProps, 'open' | 'assessmentTitle'>) {
-  const formId = useId()
   const toast = useToast()
   const saveMutation = useSaveItemScoresMutation(assessmentId)
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [validationSummary, setValidationSummary] = useState<string | null>(null)
 
-  // Menyimpan nilai input sebagai string per sel `${studentId}::${itemId}` agar mudah dikosongkan/diedit
-  const [cellValues, setCellValues] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {}
+  // Menyimpan nilai input per sel `${studentId}__${itemId}` (number | '') agar cocok dengan NumberField
+  const initialScores = useMemo(() => {
+    const initial: Record<string, number | ''> = {}
     for (const stu of matrixStudents) {
       for (const item of items) {
         const val = stu.scoresByItemId[item.id]
-        initial[`${stu.studentId}::${item.id}`] =
-          val !== null && val !== undefined ? String(val) : ''
+        initial[buildCellKey(stu.studentId, item.id)] =
+          val !== null && val !== undefined ? val : ''
       }
     }
     return initial
-  })
-  const [formError, setFormError] = useState<string | null>(null)
+  }, [items, matrixStudents])
 
   const totalMaxScore = useMemo(
     () => items.reduce((sum, item) => sum + item.maxScore, 0),
     [items],
   )
 
-  const handleCellChange = (studentId: string, itemId: string, rawValue: string) => {
-    setCellValues((prev) => ({
-      ...prev,
-      [`${studentId}::${itemId}`]: rawValue,
-    }))
-  }
+  const form = useForm({
+    defaultValues: {
+      scores: initialScores,
+    },
+    validators: {
+      onSubmit: ({ value }) => {
+        const fieldErrors: Record<string, string> = {}
+        const entries: Array<{ analysisItemId: string; studentId: string; score: number | null }> = []
+        let firstInvalidMessage: string | null = null
+        let invalidCount = 0
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    event.stopPropagation()
-    setFormError(null)
+        for (const stu of matrixStudents) {
+          for (const item of items) {
+            const cellKey = buildCellKey(stu.studentId, item.id)
+            const raw = value.scores[cellKey]
 
-    const entries: Array<{ analysisItemId: string; studentId: string; score: number | null }> = []
+            if (raw === '' || raw === undefined) {
+              entries.push({
+                analysisItemId: item.id,
+                studentId: stu.studentId,
+                score: null,
+              })
+              continue
+            }
 
-    for (const stu of matrixStudents) {
-      for (const item of items) {
-        const raw = (cellValues[`${stu.studentId}::${item.id}`] ?? '').trim()
-        if (raw === '') {
+            if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > item.maxScore) {
+              invalidCount += 1
+              fieldErrors[`scores.${cellKey}`] = `0–${item.maxScore}`
+              if (!firstInvalidMessage) {
+                firstInvalidMessage = `Skor ${stu.studentName} pada Soal No. ${item.questionNumber} harus antara 0 sampai ${item.maxScore}.`
+              }
+              continue
+            }
+
+            entries.push({
+              analysisItemId: item.id,
+              studentId: stu.studentId,
+              score: raw,
+            })
+          }
+        }
+
+        if (invalidCount > 0) {
+          const summary =
+            invalidCount === 1
+              ? firstInvalidMessage
+              : `${firstInvalidMessage} (${invalidCount} sel perlu diperbaiki)`
+          setValidationSummary(summary)
+          return {
+            form: summary,
+            fields: fieldErrors,
+          }
+        }
+
+        const parsed = saveItemScoresPayloadSchema.safeParse({ scores: entries })
+        if (!parsed.success) {
+          const msg = parsed.error.issues[0]?.message ?? 'Isian skor per butir tidak valid.'
+          setValidationSummary(msg)
+          return { form: msg }
+        }
+
+        setValidationSummary(null)
+        return undefined
+      },
+    },
+    onSubmit: async ({ value }) => {
+      setServerError(null)
+      setValidationSummary(null)
+
+      const entries: Array<{ analysisItemId: string; studentId: string; score: number | null }> = []
+      for (const stu of matrixStudents) {
+        for (const item of items) {
+          const raw = value.scores[buildCellKey(stu.studentId, item.id)]
           entries.push({
             analysisItemId: item.id,
             studentId: stu.studentId,
-            score: null,
+            score: raw === '' || raw === undefined ? null : raw,
           })
-          continue
         }
-
-        const num = Number(raw)
-        if (!Number.isFinite(num) || num < 0 || num > item.maxScore) {
-          setFormError(
-            `Skor ${stu.studentName} pada Soal No. ${item.questionNumber} harus berupa angka antara 0 sampai ${item.maxScore}.`,
-          )
-          return
-        }
-
-        entries.push({
-          analysisItemId: item.id,
-          studentId: stu.studentId,
-          score: num,
-        })
       }
-    }
 
-    const parsed = saveItemScoresPayloadSchema.safeParse({ scores: entries })
-    if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Isian skor per butir tidak valid.')
-      return
-    }
+      const parsed = saveItemScoresPayloadSchema.safeParse({ scores: entries })
+      if (!parsed.success) return
 
-    try {
-      await saveMutation.mutateAsync(parsed.data)
-      toast.success(
-        'Skor per butir siswa tersimpan dan hasil analisis diperbarui.',
-        'Tersimpan',
-      )
-      onClose()
-    } catch (err) {
-      const msg = getErrorMessage(err, 'Gagal menyimpan skor per butir siswa.')
-      setFormError(msg)
-      toast.error(msg, 'Gagal')
-    }
-  }
+      try {
+        await saveMutation.mutateAsync(parsed.data)
+        toast.success(
+          'Skor per butir siswa tersimpan dan hasil analisis diperbarui.',
+          'Tersimpan',
+        )
+        onClose()
+      } catch (err) {
+        const msg = getErrorMessage(err, 'Gagal menyimpan skor per butir siswa.')
+        setServerError(msg)
+        toast.error(msg, 'Gagal')
+      }
+    },
+  })
 
   if (matrixStudents.length === 0) {
     return (
@@ -158,15 +201,25 @@ function ItemScoresModalBody({
     )
   }
 
+  const alertMessage = serverError ?? validationSummary
+
   return (
-    <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-      {formError ? (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        void form.handleSubmit()
+      }}
+      className="space-y-4"
+      noValidate
+    >
+      {alertMessage ? (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{formError}</span>
+          <span>{alertMessage}</span>
         </div>
       ) : null}
 
@@ -176,148 +229,169 @@ function ItemScoresModalBody({
         <strong>0</strong> / <strong>1</strong> atau mengetik angka.
       </p>
 
-      <div className="max-h-[56vh] overflow-auto rounded-field border border-base-300 bg-base-100">
-        <table className="table table-xs w-full">
-          <thead className="sticky top-0 z-10 bg-base-200 text-xs text-base-content/80">
-            <tr>
-              <th className="sticky left-0 z-20 min-w-[170px] bg-base-200">Siswa</th>
-              {items.map((item) => (
-                <th
-                  key={item.id}
-                  className="min-w-[82px] text-center whitespace-nowrap"
-                  title={item.label}
-                >
-                  <div>No. {item.questionNumber}</div>
-                  <div className="text-[10px] font-normal text-base-content/60">
-                    maks {item.maxScore}
-                  </div>
-                </th>
-              ))}
-              <th className="min-w-[78px] text-center whitespace-nowrap">
-                <div>Total</div>
-                <div className="text-[10px] font-normal text-base-content/60">
-                  / {totalMaxScore}
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-base-300">
-            {matrixStudents.map((stu) => {
-              let rowTotal = 0
-              let rowFilled = 0
-              for (const item of items) {
-                const raw = (cellValues[`${stu.studentId}::${item.id}`] ?? '').trim()
-                if (raw !== '' && !Number.isNaN(Number(raw))) {
-                  rowTotal += Number(raw)
-                  rowFilled += 1
-                }
-              }
-
-              return (
-                <tr key={stu.studentId} className="hover:bg-base-200/35">
-                  <td className="sticky left-0 z-10 bg-base-100 py-2 font-medium text-base-content">
-                    <div className="truncate max-w-[170px]" title={stu.studentName}>
-                      {stu.studentName}
+      <form.Subscribe
+        selector={(state) => ({
+          hasSubmitted: state.submissionAttempts > 0,
+          scores: state.values.scores,
+        })}
+      >
+        {({ hasSubmitted, scores }) => (
+          <div className="max-h-[56vh] overflow-auto rounded-field border border-base-300 bg-base-100">
+            <table className="table table-xs w-full">
+              <thead className="sticky top-0 z-10 bg-base-200 text-xs text-base-content/80">
+                <tr>
+                  <th className="sticky left-0 z-20 min-w-[170px] bg-base-200">Siswa</th>
+                  {items.map((item) => (
+                    <th
+                      key={item.id}
+                      className="min-w-[88px] text-center whitespace-nowrap"
+                      title={item.label}
+                    >
+                      <div>No. {item.questionNumber}</div>
+                      <div className="text-[10px] font-normal text-base-content/60">
+                        maks {item.maxScore}
+                      </div>
+                    </th>
+                  ))}
+                  <th className="min-w-[78px] text-center whitespace-nowrap">
+                    <div>Total</div>
+                    <div className="text-[10px] font-normal text-base-content/60">
+                      / {totalMaxScore}
                     </div>
-                    <div className="text-[10px] font-normal text-base-content/55 tabular-nums">
-                      {stu.nisn}
-                    </div>
-                  </td>
-
-                  {items.map((item) => {
-                    const cellKey = `${stu.studentId}::${item.id}`
-                    const rawVal = cellValues[cellKey] ?? ''
-                    const isBinary = item.maxScore === 1
-
-                    return (
-                      <td key={item.id} className="p-1.5 text-center">
-                        {isBinary ? (
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              disabled={saveMutation.isPending}
-                              onClick={() =>
-                                handleCellChange(
-                                  stu.studentId,
-                                  item.id,
-                                  rawVal === '0' ? '' : '0',
-                                )
-                              }
-                              className={`btn btn-xs min-w-7 px-1.5 tabular-nums ${
-                                rawVal === '0'
-                                  ? 'btn-error text-error-content'
-                                  : 'btn-ghost border border-base-300'
-                              }`}
-                              aria-label={`${stu.studentName} soal ${item.questionNumber} skor 0`}
-                            >
-                              0
-                            </button>
-                            <button
-                              type="button"
-                              disabled={saveMutation.isPending}
-                              onClick={() =>
-                                handleCellChange(
-                                  stu.studentId,
-                                  item.id,
-                                  rawVal === '1' ? '' : '1',
-                                )
-                              }
-                              className={`btn btn-xs min-w-7 px-1.5 tabular-nums ${
-                                rawVal === '1'
-                                  ? 'btn-success text-success-content'
-                                  : 'btn-ghost border border-base-300'
-                              }`}
-                              aria-label={`${stu.studentName} soal ${item.questionNumber} skor 1`}
-                            >
-                              1
-                            </button>
-                          </div>
-                        ) : (
-                          <input
-                            type="number"
-                            min={0}
-                            max={item.maxScore}
-                            step="any"
-                            value={rawVal}
-                            disabled={saveMutation.isPending}
-                            onChange={(e) => handleCellChange(stu.studentId, item.id, e.target.value)}
-                            aria-label={`Skor ${stu.studentName} soal nomor ${item.questionNumber}`}
-                            placeholder="-"
-                            className="input input-bordered input-xs min-h-8 w-16 bg-base-100 text-center tabular-nums"
-                          />
-                        )}
-                      </td>
-                    )
-                  })}
-
-                  <td className="text-center font-semibold tabular-nums text-base-content">
-                    {rowFilled > 0 ? Math.round(rowTotal * 100) / 100 : '-'}
-                  </td>
+                  </th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody className="divide-y divide-base-300">
+                {matrixStudents.map((stu) => {
+                  let rowTotal = 0
+                  let rowFilled = 0
+                  for (const item of items) {
+                    const cellVal = scores[buildCellKey(stu.studentId, item.id)]
+                    if (typeof cellVal === 'number' && Number.isFinite(cellVal)) {
+                      rowTotal += cellVal
+                      rowFilled += 1
+                    }
+                  }
+
+                  return (
+                    <tr key={stu.studentId} className="hover:bg-base-200/35">
+                      <td className="sticky left-0 z-10 bg-base-100 py-2 font-medium text-base-content">
+                        <div className="max-w-[170px] truncate" title={stu.studentName}>
+                          {stu.studentName}
+                        </div>
+                        <div className="text-[10px] font-normal text-base-content/55 tabular-nums">
+                          {stu.nisn}
+                        </div>
+                      </td>
+
+                      {items.map((item) => {
+                        const cellKey = buildCellKey(stu.studentId, item.id)
+                        const isBinary = item.maxScore === 1
+
+                        return (
+                          <td key={item.id} className="p-1.5 text-center align-top">
+                            <form.Field
+                              name={`scores.${cellKey}`}
+                              validators={{
+                                onChange: ({ value }) => {
+                                  if (value === '' || value === undefined) return undefined
+                                  if (
+                                    typeof value !== 'number' ||
+                                    !Number.isFinite(value) ||
+                                    value < 0 ||
+                                    value > item.maxScore
+                                  ) {
+                                    return `0–${item.maxScore}`
+                                  }
+                                  return undefined
+                                },
+                              }}
+                            >
+                              {(field) => {
+                                const currentVal = field.state.value
+
+                                if (isBinary) {
+                                  return (
+                                    <div className="inline-flex items-center gap-1 pt-0.5">
+                                      <Button
+                                        variant={currentVal === 0 ? 'error' : 'outline'}
+                                        size="xs"
+                                        disabled={saveMutation.isPending}
+                                        onClick={() =>
+                                          field.handleChange(currentVal === 0 ? '' : 0)
+                                        }
+                                        aria-label={`${stu.studentName} soal ${item.questionNumber} skor 0`}
+                                        aria-pressed={currentVal === 0}
+                                        className="min-w-7 px-1.5 tabular-nums"
+                                      >
+                                        0
+                                      </Button>
+                                      <Button
+                                        variant={currentVal === 1 ? 'success' : 'outline'}
+                                        size="xs"
+                                        disabled={saveMutation.isPending}
+                                        onClick={() =>
+                                          field.handleChange(currentVal === 1 ? '' : 1)
+                                        }
+                                        aria-label={`${stu.studentName} soal ${item.questionNumber} skor 1`}
+                                        aria-pressed={currentVal === 1}
+                                        className="min-w-7 px-1.5 tabular-nums"
+                                      >
+                                        1
+                                      </Button>
+                                    </div>
+                                  )
+                                }
+
+                                return (
+                                  <NumberField
+                                    field={field}
+                                    label={`Skor ${stu.studentName} soal nomor ${item.questionNumber}`}
+                                    hideLabel
+                                    size="xs"
+                                    min={0}
+                                    max={item.maxScore}
+                                    step="any"
+                                    placeholder="-"
+                                    disabled={saveMutation.isPending}
+                                    showErrorAlways={hasSubmitted}
+                                    className="mx-auto w-20"
+                                    inputClassName="text-center"
+                                  />
+                                )
+                              }}
+                            </form.Field>
+                          </td>
+                        )
+                      })}
+
+                      <td className="text-center font-semibold tabular-nums text-base-content">
+                        {rowFilled > 0 ? Math.round(rowTotal * 100) / 100 : '-'}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </form.Subscribe>
 
       <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onClose}
-          disabled={saveMutation.isPending}
-        >
+        <Button variant="outline" onClick={onClose} disabled={saveMutation.isPending}>
           Batal
         </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          icon={Save}
-          loading={saveMutation.isPending}
-          loadingLabel="Menyimpan & Menghitung..."
-        >
-          Simpan Skor &amp; Hitung Analisis
-        </Button>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <SubmitButton
+              isSubmitting={isSubmitting || saveMutation.isPending}
+              loadingLabel="Menyimpan & Menghitung..."
+              icon={Save}
+            >
+              Simpan Skor &amp; Hitung Analisis
+            </SubmitButton>
+          )}
+        </form.Subscribe>
       </div>
     </form>
   )

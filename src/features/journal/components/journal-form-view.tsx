@@ -1,5 +1,4 @@
 import { useForm } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
 import {
   AlertCircle,
   AlertTriangle,
@@ -26,6 +25,7 @@ import {
   useJournalPreparationQuery,
   useSaveJournalWithAttendanceMutation,
 } from '@/features/journal/queries/journal-queries'
+import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   ATTENDANCE_STATUS_LABELS,
@@ -37,7 +37,6 @@ import {
 import { CALENDAR_EVENT_LABELS } from '@/shared/constants/calendar'
 import { TEACHING_DOCUMENT_STATUS_LABELS } from '@/shared/constants/teaching-document'
 import type { JournalFormSearchParams } from '@/shared/schemas/journal'
-import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { JournalPreparationResponse, StudentAttendanceRowDto } from '@/shared/types/journal'
 import { formatIndonesianDate } from '../utils/date-format'
 
@@ -79,8 +78,10 @@ const STATUS_BUTTON_ACTIVE_CLASSES: Record<AttendanceStatus, string> = {
 
 // Halaman terpadu untuk mencatat atau mengubah Jurnal Mengajar + Presensi Siswa dalam satu simpan atomik
 export function JournalFormView({ searchState, onSearchStateChange }: JournalFormViewProps) {
-  const navigate = useNavigate()
-  const backTarget = sanitizeRedirectPath(searchState.redirect, '/jurnal-mengajar')
+  const { goBack } = useBackNavigation({
+    explicitReturnTo: searchState.redirect,
+    fallbackTo: '/jurnal-mengajar',
+  })
   const optionsQuery = useJournalOptionsQuery()
 
   const assignments = optionsQuery.data?.assignments ?? []
@@ -95,7 +96,7 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
   const preparationQuery = useJournalPreparationQuery(selectedAssignmentId, selectedDate)
 
   const handleBack = () => {
-    void navigate({ href: backTarget })
+    void goBack()
   }
 
   const handleSelectAssignment = (assignmentId: string) => {
@@ -294,7 +295,7 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
             <JournalEntryFormContent
               key={`${preparationQuery.data.assignment.id}-${preparationQuery.data.date}-${preparationQuery.data.journalId ?? 'new'}`}
               preparation={preparationQuery.data}
-              backTarget={backTarget}
+              onBack={goBack}
             />
           )}
         </div>
@@ -305,12 +306,11 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
 
 function JournalEntryFormContent({
   preparation,
-  backTarget,
+  onBack,
 }: {
   preparation: JournalPreparationResponse
-  backTarget: string
+  onBack: NavigateBackFn
 }) {
-  const navigate = useNavigate()
   const toast = useToast()
   const saveMutation = useSaveJournalWithAttendanceMutation()
 
@@ -399,7 +399,7 @@ function JournalEntryFormContent({
           })),
         })
         toast.success(result.message, 'Tersimpan')
-        await navigate({ href: backTarget, replace: true })
+        await onBack({ replace: true })
       } catch (err) {
         const message = getErrorMessage(
           err,
@@ -697,7 +697,7 @@ function JournalEntryFormContent({
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           variant="outline"
-          onClick={() => void navigate({ href: backTarget })}
+          onClick={() => void onBack()}
           disabled={saveMutation.isPending}
         >
           Batal

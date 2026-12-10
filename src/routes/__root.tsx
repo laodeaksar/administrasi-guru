@@ -16,6 +16,11 @@ import { RootError } from '@/components/feedback/root-error'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LinkButton } from '@/components/ui/link-button'
 import { ToastProvider, useToast } from '@/components/ui/toast'
+import {
+  clearNavigationHistory,
+  markPopStateNavigation,
+  recordNavigationVisit,
+} from '@/lib/navigation-history'
 import { registerGlobalErrorHandlers } from '@/lib/query-client'
 import {
   getThemeAntiFlickerScript,
@@ -160,6 +165,20 @@ function RootRouteComponent() {
   const currentHref = useRouterState({ select: (state) => state.location.href })
   const lastUnauthorizedAtRef = useRef(0)
 
+  // Pantau tombol Back/Forward browser agar tumpukan riwayat internal tetap sinkron
+  useEffect(() => {
+    const handlePopState = () => {
+      markPopStateNavigation()
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  // Catat setiap perpindahan halaman aktif ke tumpukan riwayat navigasi internal
+  useEffect(() => {
+    recordNavigationVisit(currentPathname, currentHref)
+  }, [currentPathname, currentHref])
+
   // Hubungkan penanganan error akses global QueryClient (401 -> toast + /masuk, 403 -> /tanpa-akses)
   useEffect(() => {
     return registerGlobalErrorHandlers({
@@ -174,6 +193,7 @@ function RootRouteComponent() {
         }
         lastUnauthorizedAtRef.current = now
 
+        clearNavigationHistory()
         queryClient.clear()
         toast.warning('Sesi Anda telah berakhir. Silakan masuk kembali.', 'Sesi Berakhir')
         void router.invalidate().finally(() => {

@@ -7,25 +7,30 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
+import {
+  extractFieldError,
+  FieldError,
+  NumberField,
+  SelectField,
+  TextareaField,
+  TextField,
+} from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getSchoolDaysRangeLabel } from '@/shared/constants/calendar'
 import {
   CURRICULUM_PHASE_OPTIONS,
-  type CurriculumPhase,
   PROTA_SEMESTER_OPTIONS,
 } from '@/shared/constants/teaching-document'
-import type {
-  ProsemContent,
-  ProsemItem,
-  ProtaContent,
-  ProtaItem,
-} from '@/shared/schemas/teaching-document'
 import type {
   TeachingDocumentAssignmentOptionDto,
   TeachingDocumentCalendarContextDto,
   TeachingDocumentSemesterCalendarDto,
 } from '@/shared/types/teaching-document'
+import {
+  type TeachingDocumentFormApi,
+  toSafeNumber,
+} from './teaching-document-form-helpers'
 
 function formatDecimalId(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
@@ -65,7 +70,9 @@ function CalendarAndScheduleHelperBanner({
       : calendarContext.activeSemester
 
   // Estimasi total minggu efektif setahun (untuk Prota) dari seluruh semester yang tersedia di kalender
-  const semestersWithDates = semesterCalendars.filter((s) => s.hasDateRange && s.effectiveWeeks !== null)
+  const semestersWithDates = semesterCalendars.filter(
+    (s) => s.hasDateRange && s.effectiveWeeks !== null,
+  )
   const annualEffectiveDays =
     semestersWithDates.length > 0
       ? semestersWithDates.reduce((sum, s) => sum + (s.effectiveDays ?? 0), 0)
@@ -311,73 +318,23 @@ function CalendarAndScheduleHelperBanner({
 }
 
 export interface ProtaFormSectionProps {
-  value: ProtaContent
-  onChange: (next: ProtaContent) => void
+  form: TeachingDocumentFormApi
   calendarContext: TeachingDocumentCalendarContextDto
   selectedAssignment: TeachingDocumentAssignmentOptionDto | null
-  fieldErrors: Record<string, string>
-  clearFieldError: (key: string) => void
   onApplyScheduleHint: () => void
+  hasSubmitted: boolean
   disabled: boolean
 }
 
-// Form Standar Kurikulum Merdeka untuk Program Tahunan (Prota)
+// Form Standar Kurikulum Merdeka untuk Program Tahunan (Prota) berbasis TanStack React Form
 export function ProtaFormSection({
-  value,
-  onChange,
+  form,
   calendarContext,
   selectedAssignment,
-  fieldErrors,
-  clearFieldError,
   onApplyScheduleHint,
+  hasSubmitted,
   disabled,
 }: ProtaFormSectionProps) {
-  const ganjilJp = value.items
-    .filter((item) => item.semester === 'ganjil')
-    .reduce((sum, item) => sum + (Number.isFinite(Number(item.jpAllocation)) ? Number(item.jpAllocation) : 0), 0)
-  const genapJp = value.items
-    .filter((item) => item.semester === 'genap')
-    .reduce((sum, item) => sum + (Number.isFinite(Number(item.jpAllocation)) ? Number(item.jpAllocation) : 0), 0)
-  const totalJp = ganjilJp + genapJp
-
-  const handleAddItem = (semester: 'ganjil' | 'genap') => {
-    const nextIndex = value.items.length + 1
-    onChange({
-      ...value,
-      items: [
-        ...value.items,
-        {
-          semester,
-          code: `ATP-${nextIndex}`,
-          topic: '',
-          jpAllocation: Math.max(2, value.jpPerWeek || 2),
-          notes: '',
-        },
-      ],
-    })
-    clearFieldError('content.items')
-  }
-
-  const handleRemoveItem = (index: number) => {
-    if (value.items.length <= 1) return
-    onChange({
-      ...value,
-      items: value.items.filter((_, idx) => idx !== index),
-    })
-  }
-
-  const handleUpdateItem = <K extends keyof ProtaItem>(
-    index: number,
-    field: K,
-    nextVal: ProtaItem[K],
-  ) => {
-    onChange({
-      ...value,
-      items: value.items.map((item, idx) => (idx === index ? { ...item, [field]: nextVal } : item)),
-    })
-    clearFieldError(`content.items.${index}.${String(field)}`)
-  }
-
   return (
     <section className="space-y-5 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
       <div className="border-b border-base-300 pb-3">
@@ -390,403 +347,298 @@ export function ProtaFormSection({
         </p>
       </div>
 
-      <CalendarAndScheduleHelperBanner
-        mode="prota"
-        calendarContext={calendarContext}
-        selectedAssignment={selectedAssignment}
-        jpPerWeek={value.jpPerWeek}
-        meetingsPerWeek={value.meetingsPerWeek}
-        plannedTotalJp={totalJp}
-        onApplyScheduleHint={onApplyScheduleHint}
-        disabled={disabled}
-      />
+      <form.Subscribe
+        selector={(state) => ({
+          jpPerWeek: toSafeNumber(state.values.prota.jpPerWeek),
+          meetingsPerWeek: toSafeNumber(state.values.prota.meetingsPerWeek),
+          items: state.values.prota.items,
+        })}
+      >
+        {({ jpPerWeek, meetingsPerWeek, items }) => {
+          const totalJp = items.reduce((sum, item) => sum + toSafeNumber(item.jpAllocation), 0)
+          return (
+            <CalendarAndScheduleHelperBanner
+              mode="prota"
+              calendarContext={calendarContext}
+              selectedAssignment={selectedAssignment}
+              jpPerWeek={jpPerWeek}
+              meetingsPerWeek={meetingsPerWeek}
+              plannedTotalJp={totalJp}
+              onApplyScheduleHint={onApplyScheduleHint}
+              disabled={disabled}
+            />
+          )
+        }}
+      </form.Subscribe>
 
       {/* Fase & Alokasi Mingguan */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div>
-          <label htmlFor="prota-phase" className="mb-1.5 block text-sm font-medium text-base-content">
-            Fase Kurikulum Merdeka <span className="text-error">*</span>
-          </label>
-          <select
-            id="prota-phase"
-            value={value.phase}
-            disabled={disabled}
-            onChange={(event) => {
-              onChange({ ...value, phase: event.target.value as CurriculumPhase })
-              clearFieldError('content.phase')
-            }}
-            className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
-          >
-            {CURRICULUM_PHASE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <form.Field name="prota.phase">
+          {(field) => (
+            <SelectField
+              field={field}
+              label="Fase Kurikulum Merdeka"
+              options={CURRICULUM_PHASE_OPTIONS}
+              placeholder=""
+              required
+              disabled={disabled}
+              showErrorAlways={hasSubmitted}
+            />
+          )}
+        </form.Field>
 
-        <div>
-          <label
-            htmlFor="prota-jp-week"
-            className="mb-1.5 block text-sm font-medium text-base-content"
-          >
-            Alokasi JP per Minggu <span className="text-error">*</span>
-          </label>
-          <input
-            id="prota-jp-week"
-            type="number"
-            min={1}
-            max={40}
-            value={value.jpPerWeek}
-            disabled={disabled}
-            onChange={(event) => {
-              onChange({ ...value, jpPerWeek: Number(event.target.value) })
-              clearFieldError('content.jpPerWeek')
-            }}
-            className={`input min-h-11 w-full bg-base-100 tabular-nums text-base-content sm:min-h-10 ${
-              fieldErrors['content.jpPerWeek'] ? 'input-error' : 'border-base-300'
-            }`}
-          />
-          {fieldErrors['content.jpPerWeek'] ? (
-            <p className="mt-1 text-xs font-medium text-error">{fieldErrors['content.jpPerWeek']}</p>
-          ) : null}
-        </div>
+        <form.Field name="prota.jpPerWeek">
+          {(field) => (
+            <NumberField
+              field={field}
+              label="Alokasi JP per Minggu"
+              min={1}
+              max={40}
+              step={1}
+              required
+              disabled={disabled}
+              showErrorAlways={hasSubmitted}
+            />
+          )}
+        </form.Field>
 
-        <div>
-          <label
-            htmlFor="prota-meetings-week"
-            className="mb-1.5 block text-sm font-medium text-base-content"
-          >
-            Pertemuan per Minggu <span className="text-error">*</span>
-          </label>
-          <input
-            id="prota-meetings-week"
-            type="number"
-            min={1}
-            max={10}
-            value={value.meetingsPerWeek}
-            disabled={disabled}
-            onChange={(event) => {
-              onChange({ ...value, meetingsPerWeek: Number(event.target.value) })
-              clearFieldError('content.meetingsPerWeek')
-            }}
-            className={`input min-h-11 w-full bg-base-100 tabular-nums text-base-content sm:min-h-10 ${
-              fieldErrors['content.meetingsPerWeek'] ? 'input-error' : 'border-base-300'
-            }`}
-          />
-          {fieldErrors['content.meetingsPerWeek'] ? (
-            <p className="mt-1 text-xs font-medium text-error">
-              {fieldErrors['content.meetingsPerWeek']}
-            </p>
-          ) : null}
-        </div>
+        <form.Field name="prota.meetingsPerWeek">
+          {(field) => (
+            <NumberField
+              field={field}
+              label="Pertemuan per Minggu"
+              min={1}
+              max={10}
+              step={1}
+              required
+              disabled={disabled}
+              showErrorAlways={hasSubmitted}
+            />
+          )}
+        </form.Field>
       </div>
 
       {/* Daftar Alokasi Materi / TP */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-base-content">
-              Rincian Alokasi Waktu Tahunan <span className="text-error">*</span>
-            </p>
-            <p className="text-xs text-base-content/65 tabular-nums">
-              {value.items.length} baris · Ganjil: {ganjilJp} JP · Genap: {genapJp} JP · Total:{' '}
-              <strong className="text-base-content">{totalJp} JP</strong>
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={Plus}
-              disabled={disabled || value.items.length >= 60}
-              onClick={() => handleAddItem('ganjil')}
-            >
-              Tambah Ganjil
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={Plus}
-              disabled={disabled || value.items.length >= 60}
-              onClick={() => handleAddItem('genap')}
-            >
-              Tambah Genap
-            </Button>
-          </div>
-        </div>
+      <form.Field name="prota.items" mode="array">
+        {(itemsField) => {
+          const items = itemsField.state.value
+          const ganjilJp = items
+            .filter((item) => item.semester === 'ganjil')
+            .reduce((sum, item) => sum + toSafeNumber(item.jpAllocation), 0)
+          const genapJp = items
+            .filter((item) => item.semester === 'genap')
+            .reduce((sum, item) => sum + toSafeNumber(item.jpAllocation), 0)
+          const totalJp = ganjilJp + genapJp
+          const arrayError = hasSubmitted ? extractFieldError(itemsField.state.meta.errors) : undefined
 
-        {fieldErrors['content.items'] ? (
-          <p className="text-xs font-medium text-error">{fieldErrors['content.items']}</p>
-        ) : null}
+          const handleAddItem = (semester: 'ganjil' | 'genap') => {
+            const nextIndex = items.length + 1
+            const defaultJp = Math.max(2, toSafeNumber(form.getFieldValue('prota.jpPerWeek'), 2))
+            itemsField.pushValue({
+              semester,
+              code: `ATP-${nextIndex}`,
+              topic: '',
+              jpAllocation: defaultJp,
+              notes: '',
+            })
+          }
 
-        <div className="space-y-3">
-          {value.items.map((item, idx) => (
-            <div
-              key={`prota-row-${idx}`}
-              className="space-y-3 rounded-field border border-base-300 bg-base-200/35 p-3.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold tracking-wide text-base-content/70 uppercase">
-                    Baris #{idx + 1}
-                  </span>
-                  <Badge variant={item.semester === 'ganjil' ? 'primary' : 'info'} size="xs">
-                    Semester {item.semester === 'ganjil' ? 'Ganjil' : 'Genap'}
-                  </Badge>
+          return (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-base-content">
+                    Rincian Alokasi Waktu Tahunan <span className="text-error">*</span>
+                  </p>
+                  <p className="text-xs text-base-content/65 tabular-nums">
+                    {items.length} baris · Ganjil: {ganjilJp} JP · Genap: {genapJp} JP · Total:{' '}
+                    <strong className="text-base-content">{totalJp} JP</strong>
+                  </p>
                 </div>
-                {value.items.length > 1 ? (
+                <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="xs"
-                    icon={Trash2}
-                    disabled={disabled}
-                    onClick={() => handleRemoveItem(idx)}
-                    className="text-error hover:bg-error/10 hover:text-error"
+                    variant="outline"
+                    size="sm"
+                    icon={Plus}
+                    disabled={disabled || items.length >= 60}
+                    onClick={() => handleAddItem('ganjil')}
                   >
-                    Hapus
+                    Tambah Ganjil
                   </Button>
-                ) : null}
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prota-sem-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    icon={Plus}
+                    disabled={disabled || items.length >= 60}
+                    onClick={() => handleAddItem('genap')}
                   >
-                    Semester <span className="text-error">*</span>
-                  </label>
-                  <select
-                    id={`prota-sem-${idx}`}
-                    value={item.semester}
-                    disabled={disabled}
-                    onChange={(event) =>
-                      handleUpdateItem(idx, 'semester', event.target.value as 'ganjil' | 'genap')
-                    }
-                    className="select select-sm min-h-10 w-full border-base-300 bg-base-100 text-base-content"
-                  >
-                    {PROTA_SEMESTER_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prota-code-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
-                  >
-                    Kode Unit / TP <span className="text-error">*</span>
-                  </label>
-                  <input
-                    id={`prota-code-${idx}`}
-                    type="text"
-                    maxLength={30}
-                    value={item.code}
-                    disabled={disabled}
-                    onChange={(event) => handleUpdateItem(idx, 'code', event.target.value)}
-                    placeholder="ATP-1 / Bab 1"
-                    className={`input input-sm min-h-10 w-full bg-base-100 text-base-content ${
-                      fieldErrors[`content.items.${idx}.code`] ? 'input-error' : 'border-base-300'
-                    }`}
-                  />
-                  {fieldErrors[`content.items.${idx}.code`] ? (
-                    <p className="mt-1 text-xs text-error">
-                      {fieldErrors[`content.items.${idx}.code`]}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prota-jp-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
-                  >
-                    Alokasi JP <span className="text-error">*</span>
-                  </label>
-                  <input
-                    id={`prota-jp-${idx}`}
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={item.jpAllocation}
-                    disabled={disabled}
-                    onChange={(event) =>
-                      handleUpdateItem(idx, 'jpAllocation', Number(event.target.value))
-                    }
-                    className={`input input-sm min-h-10 w-full bg-base-100 tabular-nums text-base-content ${
-                      fieldErrors[`content.items.${idx}.jpAllocation`]
-                        ? 'input-error'
-                        : 'border-base-300'
-                    }`}
-                  />
-                  {fieldErrors[`content.items.${idx}.jpAllocation`] ? (
-                    <p className="mt-1 text-xs text-error">
-                      {fieldErrors[`content.items.${idx}.jpAllocation`]}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prota-note-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
-                  >
-                    Keterangan (Opsional)
-                  </label>
-                  <input
-                    id={`prota-note-${idx}`}
-                    type="text"
-                    maxLength={300}
-                    value={item.notes}
-                    disabled={disabled}
-                    onChange={(event) => handleUpdateItem(idx, 'notes', event.target.value)}
-                    placeholder="Mis. Termasuk STS / Proyek P5"
-                    className="input input-sm min-h-10 w-full border-base-300 bg-base-100 text-base-content"
-                  />
+                    Tambah Genap
+                  </Button>
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor={`prota-topic-${idx}`}
-                  className="mb-1 block text-xs font-medium text-base-content"
-                >
-                  Tujuan Pembelajaran / Lingkup Materi <span className="text-error">*</span>
-                </label>
-                <textarea
-                  id={`prota-topic-${idx}`}
-                  rows={2}
-                  maxLength={600}
-                  value={item.topic}
-                  disabled={disabled}
-                  onChange={(event) => handleUpdateItem(idx, 'topic', event.target.value)}
-                  placeholder="Contoh: Bilangan Bulat dan Pecahan — memahami konsep, operasi hitung, serta penerapan dalam soal cerita."
-                  className={`textarea w-full bg-base-100 text-sm text-base-content ${
-                    fieldErrors[`content.items.${idx}.topic`] ? 'textarea-error' : 'textarea-bordered'
-                  }`}
-                />
-                {fieldErrors[`content.items.${idx}.topic`] ? (
-                  <p className="mt-1 text-xs text-error">
-                    {fieldErrors[`content.items.${idx}.topic`]}
-                  </p>
-                ) : null}
+              <FieldError message={arrayError} />
+
+              <div className="space-y-3">
+                {items.map((item, idx) => (
+                  <div
+                    key={`prota-row-${idx}`}
+                    className="space-y-3 rounded-field border border-base-300 bg-base-200/35 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold tracking-wide text-base-content/70 uppercase">
+                          Baris #{idx + 1}
+                        </span>
+                        <Badge variant={item.semester === 'ganjil' ? 'primary' : 'info'} size="xs">
+                          Semester {item.semester === 'ganjil' ? 'Ganjil' : 'Genap'}
+                        </Badge>
+                      </div>
+                      {items.length > 1 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          icon={Trash2}
+                          disabled={disabled}
+                          onClick={() => itemsField.removeValue(idx)}
+                          className="text-error hover:bg-error/10 hover:text-error"
+                        >
+                          Hapus
+                        </Button>
+                      ) : null}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                      <div className="sm:col-span-3">
+                        <form.Field name={`prota.items[${idx}].semester`}>
+                          {(field) => (
+                            <SelectField
+                              field={field}
+                              label="Semester"
+                              options={PROTA_SEMESTER_OPTIONS}
+                              placeholder=""
+                              size="sm"
+                              required
+                              disabled={disabled}
+                              showErrorAlways={hasSubmitted}
+                            />
+                          )}
+                        </form.Field>
+                      </div>
+
+                      <div className="sm:col-span-3">
+                        <form.Field name={`prota.items[${idx}].code`}>
+                          {(field) => (
+                            <TextField
+                              field={field}
+                              label="Kode Unit / TP"
+                              placeholder="ATP-1 / Bab 1"
+                              maxLength={30}
+                              size="sm"
+                              required
+                              disabled={disabled}
+                              showErrorAlways={hasSubmitted}
+                            />
+                          )}
+                        </form.Field>
+                      </div>
+
+                      <div className="sm:col-span-3">
+                        <form.Field name={`prota.items[${idx}].jpAllocation`}>
+                          {(field) => (
+                            <NumberField
+                              field={field}
+                              label="Alokasi JP"
+                              min={1}
+                              max={200}
+                              step={1}
+                              size="sm"
+                              required
+                              disabled={disabled}
+                              showErrorAlways={hasSubmitted}
+                            />
+                          )}
+                        </form.Field>
+                      </div>
+
+                      <div className="sm:col-span-3">
+                        <form.Field name={`prota.items[${idx}].notes`}>
+                          {(field) => (
+                            <TextField
+                              field={field}
+                              label="Keterangan (Opsional)"
+                              placeholder="Mis. Termasuk STS / Proyek P5"
+                              maxLength={300}
+                              size="sm"
+                              disabled={disabled}
+                              showErrorAlways={hasSubmitted}
+                            />
+                          )}
+                        </form.Field>
+                      </div>
+                    </div>
+
+                    <form.Field name={`prota.items[${idx}].topic`}>
+                      {(field) => (
+                        <TextareaField
+                          field={field}
+                          label="Tujuan Pembelajaran / Lingkup Materi"
+                          rows={2}
+                          maxLength={600}
+                          size="sm"
+                          required
+                          disabled={disabled}
+                          showErrorAlways={hasSubmitted}
+                          placeholder="Contoh: Bilangan Bulat dan Pecahan — memahami konsep, operasi hitung, serta penerapan dalam soal cerita."
+                        />
+                      )}
+                    </form.Field>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-      </div>
+          )
+        }}
+      </form.Field>
 
-      <div>
-        <label htmlFor="prota-notes" className="mb-1.5 block text-sm font-medium text-base-content">
-          Catatan Penyesuaian Tahunan (Opsional)
-        </label>
-        <textarea
-          id="prota-notes"
-          rows={2}
-          maxLength={2000}
-          value={value.notes}
-          disabled={disabled}
-          onChange={(event) => onChange({ ...value, notes: event.target.value })}
-          placeholder="Catatan cadangan jam remedial/pengayaan, asesmen sumatif, atau penyesuaian kalender sekolah..."
-          className="textarea textarea-bordered w-full bg-base-100 text-sm text-base-content"
-        />
-      </div>
+      <form.Field name="prota.notes">
+        {(field) => (
+          <TextareaField
+            field={field}
+            label="Catatan Penyesuaian Tahunan (Opsional)"
+            rows={2}
+            maxLength={2000}
+            disabled={disabled}
+            showErrorAlways={hasSubmitted}
+            placeholder="Catatan cadangan jam remedial/pengayaan, asesmen sumatif, atau penyesuaian kalender sekolah..."
+          />
+        )}
+      </form.Field>
     </section>
   )
 }
 
 export interface ProsemFormSectionProps {
-  value: ProsemContent
-  onChange: (next: ProsemContent) => void
+  form: TeachingDocumentFormApi
   calendarContext: TeachingDocumentCalendarContextDto
   selectedAssignment: TeachingDocumentAssignmentOptionDto | null
-  fieldErrors: Record<string, string>
-  clearFieldError: (key: string) => void
   onApplyScheduleHint: () => void
+  hasSubmitted: boolean
   disabled: boolean
 }
 
-// Form Standar Kurikulum Merdeka untuk Program Semester (Prosem) dengan kisi minggu berbasis Kalender Akademik
+// Form Standar Kurikulum Merdeka untuk Program Semester (Prosem) berbasis TanStack React Form
 export function ProsemFormSection({
-  value,
-  onChange,
+  form,
   calendarContext,
   selectedAssignment,
-  fieldErrors,
-  clearFieldError,
   onApplyScheduleHint,
+  hasSubmitted,
   disabled,
 }: ProsemFormSectionProps) {
-  const totalJp = value.items.reduce(
-    (sum, item) => sum + (Number.isFinite(Number(item.jpAllocation)) ? Number(item.jpAllocation) : 0),
-    0,
-  )
-  const totalPlannedMeetings = value.items.reduce(
-    (sum, item) =>
-      sum + (Number.isFinite(Number(item.plannedMeetings)) ? Number(item.plannedMeetings) : 0),
-    0,
-  )
-
-  const targetSemesterCalendar =
-    calendarContext.schoolYearSemesters.find((s) => s.semester === value.semester) ??
-    calendarContext.activeSemester
-  const months = targetSemesterCalendar?.months ?? []
-
-  const handleAddItem = () => {
-    const nextIndex = value.items.length + 1
-    onChange({
-      ...value,
-      items: [
-        ...value.items,
-        {
-          code: `TP-${nextIndex}`,
-          topic: '',
-          jpAllocation: Math.max(2, value.jpPerWeek || 2),
-          plannedMeetings: Math.max(1, value.meetingsPerWeek || 1),
-          scheduledWeeks: [],
-          notes: '',
-        },
-      ],
-    })
-    clearFieldError('content.items')
-  }
-
-  const handleRemoveItem = (index: number) => {
-    if (value.items.length <= 1) return
-    onChange({
-      ...value,
-      items: value.items.filter((_, idx) => idx !== index),
-    })
-  }
-
-  const handleUpdateItem = <K extends keyof ProsemItem>(
-    index: number,
-    field: K,
-    nextVal: ProsemItem[K],
-  ) => {
-    onChange({
-      ...value,
-      items: value.items.map((item, idx) => (idx === index ? { ...item, [field]: nextVal } : item)),
-    })
-    clearFieldError(`content.items.${index}.${String(field)}`)
-  }
-
-  const handleToggleWeek = (index: number, weekKey: string) => {
-    const current = value.items[index]?.scheduledWeeks ?? []
-    const exists = current.includes(weekKey)
-    const nextWeeks = exists
-      ? current.filter((w) => w !== weekKey)
-      : [...current, weekKey].sort()
-    handleUpdateItem(index, 'scheduledWeeks', nextWeeks)
-  }
-
   return (
     <section className="space-y-5 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
       <div className="border-b border-base-300 pb-3">
@@ -799,412 +651,426 @@ export function ProsemFormSection({
         </p>
       </div>
 
-      <CalendarAndScheduleHelperBanner
-        mode="prosem"
-        calendarContext={calendarContext}
-        selectedAssignment={selectedAssignment}
-        selectedSemester={value.semester}
-        jpPerWeek={value.jpPerWeek}
-        meetingsPerWeek={value.meetingsPerWeek}
-        plannedTotalJp={totalJp}
-        plannedTotalMeetings={totalPlannedMeetings}
-        onApplyScheduleHint={onApplyScheduleHint}
-        disabled={disabled}
-      />
+      <form.Subscribe
+        selector={(state) => ({
+          semester: state.values.prosem.semester,
+          jpPerWeek: toSafeNumber(state.values.prosem.jpPerWeek),
+          meetingsPerWeek: toSafeNumber(state.values.prosem.meetingsPerWeek),
+          items: state.values.prosem.items,
+        })}
+      >
+        {({ semester, jpPerWeek, meetingsPerWeek, items }) => {
+          const totalJp = items.reduce((sum, item) => sum + toSafeNumber(item.jpAllocation), 0)
+          const totalPlannedMeetings = items.reduce(
+            (sum, item) => sum + toSafeNumber(item.plannedMeetings),
+            0,
+          )
+          return (
+            <>
+              <CalendarAndScheduleHelperBanner
+                mode="prosem"
+                calendarContext={calendarContext}
+                selectedAssignment={selectedAssignment}
+                selectedSemester={semester}
+                jpPerWeek={jpPerWeek}
+                meetingsPerWeek={meetingsPerWeek}
+                plannedTotalJp={totalJp}
+                plannedTotalMeetings={totalPlannedMeetings}
+                onApplyScheduleHint={onApplyScheduleHint}
+                disabled={disabled}
+              />
 
-      {/* Info keterhubungan Prosem disetujui dengan Dasbor Progres */}
-      <div className="flex items-start gap-2 rounded-field border border-success/35 bg-success/10 px-3.5 py-2.5 text-xs text-base-content">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-        <span>
-          <strong>Terhubung ke Dasbor Progres:</strong> Setelah Prosem ini{' '}
-          <strong>Disetujui Kepala Sekolah</strong>, total{' '}
-          <strong className="tabular-nums">{totalPlannedMeetings} rencana pertemuan</strong> di bawah
-          akan otomatis menjadi target ketercapaian materi pada Dasbor Guru dan Kepala Sekolah.
-        </span>
-      </div>
+              {/* Info keterhubungan Prosem disetujui dengan Dasbor Progres */}
+              <div className="flex items-start gap-2 rounded-field border border-success/35 bg-success/10 px-3.5 py-2.5 text-xs text-base-content">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                <span>
+                  <strong>Terhubung ke Dasbor Progres:</strong> Setelah Prosem ini{' '}
+                  <strong>Disetujui Kepala Sekolah</strong>, total{' '}
+                  <strong className="tabular-nums">
+                    {totalPlannedMeetings} rencana pertemuan
+                  </strong>{' '}
+                  di bawah akan otomatis menjadi target ketercapaian materi pada Dasbor Guru dan
+                  Kepala Sekolah.
+                </span>
+              </div>
+            </>
+          )
+        }}
+      </form.Subscribe>
 
       {/* Identitas Fase, Semester, JP/minggu, Pertemuan/minggu */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <label
-            htmlFor="prosem-phase"
-            className="mb-1.5 block text-sm font-medium text-base-content"
-          >
-            Fase Kurikulum Merdeka <span className="text-error">*</span>
-          </label>
-          <select
-            id="prosem-phase"
-            value={value.phase}
-            disabled={disabled}
-            onChange={(event) => {
-              onChange({ ...value, phase: event.target.value as CurriculumPhase })
-              clearFieldError('content.phase')
-            }}
-            className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
-          >
-            {CURRICULUM_PHASE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <form.Field name="prosem.phase">
+          {(field) => (
+            <SelectField
+              field={field}
+              label="Fase Kurikulum Merdeka"
+              options={CURRICULUM_PHASE_OPTIONS}
+              placeholder=""
+              required
+              disabled={disabled}
+              showErrorAlways={hasSubmitted}
+            />
+          )}
+        </form.Field>
 
-        <div>
-          <label
-            htmlFor="prosem-semester"
-            className="mb-1.5 block text-sm font-medium text-base-content"
-          >
-            Semester <span className="text-error">*</span>
-          </label>
-          <select
-            id="prosem-semester"
-            value={value.semester}
-            disabled={disabled}
-            onChange={(event) => {
-              onChange({ ...value, semester: event.target.value as 'ganjil' | 'genap' })
-              clearFieldError('content.semester')
-            }}
-            className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
-          >
-            {PROTA_SEMESTER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <form.Field name="prosem.semester">
+          {(field) => (
+            <SelectField
+              field={field}
+              label="Semester"
+              options={PROTA_SEMESTER_OPTIONS}
+              placeholder=""
+              required
+              disabled={disabled}
+              showErrorAlways={hasSubmitted}
+            />
+          )}
+        </form.Field>
 
-        <div>
-          <label
-            htmlFor="prosem-jp-week"
-            className="mb-1.5 block text-sm font-medium text-base-content"
-          >
-            Alokasi JP per Minggu <span className="text-error">*</span>
-          </label>
-          <input
-            id="prosem-jp-week"
-            type="number"
-            min={1}
-            max={40}
-            value={value.jpPerWeek}
-            disabled={disabled}
-            onChange={(event) => {
-              onChange({ ...value, jpPerWeek: Number(event.target.value) })
-              clearFieldError('content.jpPerWeek')
-            }}
-            className={`input min-h-11 w-full bg-base-100 tabular-nums text-base-content sm:min-h-10 ${
-              fieldErrors['content.jpPerWeek'] ? 'input-error' : 'border-base-300'
-            }`}
-          />
-          {fieldErrors['content.jpPerWeek'] ? (
-            <p className="mt-1 text-xs font-medium text-error">{fieldErrors['content.jpPerWeek']}</p>
-          ) : null}
-        </div>
+        <form.Field name="prosem.jpPerWeek">
+          {(field) => (
+            <NumberField
+              field={field}
+              label="Alokasi JP per Minggu"
+              min={1}
+              max={40}
+              step={1}
+              required
+              disabled={disabled}
+              showErrorAlways={hasSubmitted}
+            />
+          )}
+        </form.Field>
 
-        <div>
-          <label
-            htmlFor="prosem-meetings-week"
-            className="mb-1.5 block text-sm font-medium text-base-content"
-          >
-            Pertemuan per Minggu <span className="text-error">*</span>
-          </label>
-          <input
-            id="prosem-meetings-week"
-            type="number"
-            min={1}
-            max={10}
-            value={value.meetingsPerWeek}
-            disabled={disabled}
-            onChange={(event) => {
-              onChange({ ...value, meetingsPerWeek: Number(event.target.value) })
-              clearFieldError('content.meetingsPerWeek')
-            }}
-            className={`input min-h-11 w-full bg-base-100 tabular-nums text-base-content sm:min-h-10 ${
-              fieldErrors['content.meetingsPerWeek'] ? 'input-error' : 'border-base-300'
-            }`}
-          />
-          {fieldErrors['content.meetingsPerWeek'] ? (
-            <p className="mt-1 text-xs font-medium text-error">
-              {fieldErrors['content.meetingsPerWeek']}
-            </p>
-          ) : null}
-        </div>
+        <form.Field name="prosem.meetingsPerWeek">
+          {(field) => (
+            <NumberField
+              field={field}
+              label="Pertemuan per Minggu"
+              min={1}
+              max={10}
+              step={1}
+              required
+              disabled={disabled}
+              showErrorAlways={hasSubmitted}
+            />
+          )}
+        </form.Field>
       </div>
 
       {/* Daftar TP & Distribusi Minggu */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-base-content">
-              Distribusi Materi, Rencana Pertemuan &amp; Minggu Pelaksanaan{' '}
-              <span className="text-error">*</span>
-            </p>
-            <p className="text-xs text-base-content/65 tabular-nums">
-              {value.items.length} materi · Total {totalJp} JP · Total{' '}
-              <strong className="text-base-content">{totalPlannedMeetings} pertemuan</strong>
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            icon={Plus}
-            disabled={disabled || value.items.length >= 60}
-            onClick={handleAddItem}
-          >
-            Tambah Materi / TP
-          </Button>
-        </div>
+      <form.Subscribe selector={(state) => state.values.prosem.semester}>
+        {(selectedSemester) => {
+          const targetSemesterCalendar =
+            calendarContext.schoolYearSemesters.find((s) => s.semester === selectedSemester) ??
+            calendarContext.activeSemester
+          const months = targetSemesterCalendar?.months ?? []
 
-        {fieldErrors['content.items'] ? (
-          <p className="text-xs font-medium text-error">{fieldErrors['content.items']}</p>
-        ) : null}
+          return (
+            <form.Field name="prosem.items" mode="array">
+              {(itemsField) => {
+                const items = itemsField.state.value
+                const totalJp = items.reduce(
+                  (sum, item) => sum + toSafeNumber(item.jpAllocation),
+                  0,
+                )
+                const totalPlannedMeetings = items.reduce(
+                  (sum, item) => sum + toSafeNumber(item.plannedMeetings),
+                  0,
+                )
+                const arrayError = hasSubmitted
+                  ? extractFieldError(itemsField.state.meta.errors)
+                  : undefined
 
-        <div className="space-y-4">
-          {value.items.map((item, idx) => (
-            <div
-              key={`prosem-row-${idx}`}
-              className="space-y-3 rounded-field border border-base-300 bg-base-200/35 p-3.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold tracking-wide text-base-content/70 uppercase">
-                    Materi #{idx + 1}
-                  </span>
-                  {item.scheduledWeeks.length > 0 ? (
-                    <Badge variant="info" size="xs">
-                      {item.scheduledWeeks.length} minggu dipilih
-                    </Badge>
-                  ) : null}
-                </div>
-                {value.items.length > 1 ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    icon={Trash2}
-                    disabled={disabled}
-                    onClick={() => handleRemoveItem(idx)}
-                    className="text-error hover:bg-error/10 hover:text-error"
-                  >
-                    Hapus
-                  </Button>
-                ) : null}
-              </div>
+                const handleAddItem = () => {
+                  const nextIndex = items.length + 1
+                  const defaultJp = Math.max(
+                    2,
+                    toSafeNumber(form.getFieldValue('prosem.jpPerWeek'), 2),
+                  )
+                  const defaultMeetings = Math.max(
+                    1,
+                    toSafeNumber(form.getFieldValue('prosem.meetingsPerWeek'), 1),
+                  )
+                  itemsField.pushValue({
+                    code: `TP-${nextIndex}`,
+                    topic: '',
+                    jpAllocation: defaultJp,
+                    plannedMeetings: defaultMeetings,
+                    scheduledWeeks: [],
+                    notes: '',
+                  })
+                }
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prosem-code-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
-                  >
-                    Kode TP <span className="text-error">*</span>
-                  </label>
-                  <input
-                    id={`prosem-code-${idx}`}
-                    type="text"
-                    maxLength={30}
-                    value={item.code}
-                    disabled={disabled}
-                    onChange={(event) => handleUpdateItem(idx, 'code', event.target.value)}
-                    placeholder="TP-1"
-                    className={`input input-sm min-h-10 w-full bg-base-100 text-base-content ${
-                      fieldErrors[`content.items.${idx}.code`] ? 'input-error' : 'border-base-300'
-                    }`}
-                  />
-                  {fieldErrors[`content.items.${idx}.code`] ? (
-                    <p className="mt-1 text-xs text-error">
-                      {fieldErrors[`content.items.${idx}.code`]}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prosem-jp-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
-                  >
-                    Alokasi JP <span className="text-error">*</span>
-                  </label>
-                  <input
-                    id={`prosem-jp-${idx}`}
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={item.jpAllocation}
-                    disabled={disabled}
-                    onChange={(event) =>
-                      handleUpdateItem(idx, 'jpAllocation', Number(event.target.value))
-                    }
-                    className={`input input-sm min-h-10 w-full bg-base-100 tabular-nums text-base-content ${
-                      fieldErrors[`content.items.${idx}.jpAllocation`]
-                        ? 'input-error'
-                        : 'border-base-300'
-                    }`}
-                  />
-                  {fieldErrors[`content.items.${idx}.jpAllocation`] ? (
-                    <p className="mt-1 text-xs text-error">
-                      {fieldErrors[`content.items.${idx}.jpAllocation`]}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prosem-meetings-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
-                  >
-                    Rencana Pertemuan <span className="text-error">*</span>
-                  </label>
-                  <input
-                    id={`prosem-meetings-${idx}`}
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={item.plannedMeetings}
-                    disabled={disabled}
-                    onChange={(event) =>
-                      handleUpdateItem(idx, 'plannedMeetings', Number(event.target.value))
-                    }
-                    className={`input input-sm min-h-10 w-full bg-base-100 tabular-nums text-base-content ${
-                      fieldErrors[`content.items.${idx}.plannedMeetings`]
-                        ? 'input-error'
-                        : 'border-base-300'
-                    }`}
-                  />
-                  {fieldErrors[`content.items.${idx}.plannedMeetings`] ? (
-                    <p className="mt-1 text-xs text-error">
-                      {fieldErrors[`content.items.${idx}.plannedMeetings`]}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label
-                    htmlFor={`prosem-note-${idx}`}
-                    className="mb-1 block text-xs font-medium text-base-content"
-                  >
-                    Keterangan (Opsional)
-                  </label>
-                  <input
-                    id={`prosem-note-${idx}`}
-                    type="text"
-                    maxLength={300}
-                    value={item.notes}
-                    disabled={disabled}
-                    onChange={(event) => handleUpdateItem(idx, 'notes', event.target.value)}
-                    placeholder="Mis. Asesmen Formatif 1"
-                    className="input input-sm min-h-10 w-full border-base-300 bg-base-100 text-base-content"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor={`prosem-topic-${idx}`}
-                  className="mb-1 block text-xs font-medium text-base-content"
-                >
-                  Tujuan Pembelajaran / Materi Pokok <span className="text-error">*</span>
-                </label>
-                <textarea
-                  id={`prosem-topic-${idx}`}
-                  rows={2}
-                  maxLength={600}
-                  value={item.topic}
-                  disabled={disabled}
-                  onChange={(event) => handleUpdateItem(idx, 'topic', event.target.value)}
-                  placeholder="Contoh: Peserta didik mampu menyelesaikan persamaan linear satu variabel dan menerapkannya pada masalah sehari-hari."
-                  className={`textarea w-full bg-base-100 text-sm text-base-content ${
-                    fieldErrors[`content.items.${idx}.topic`] ? 'textarea-error' : 'textarea-bordered'
-                  }`}
-                />
-                {fieldErrors[`content.items.${idx}.topic`] ? (
-                  <p className="mt-1 text-xs text-error">
-                    {fieldErrors[`content.items.${idx}.topic`]}
-                  </p>
-                ) : null}
-              </div>
-
-              {/* Kisi minggu pelaksanaan per bulan dari Kalender Akademik */}
-              {months.length > 0 ? (
-                <div className="space-y-2 rounded-field border border-base-300 bg-base-100 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-base-content">
-                      <Calendar className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                      <span>Jadwal Minggu Pelaksanaan (Opsional — berbasis Kalender Akademik)</span>
-                    </span>
-                    <span className="text-[11px] text-base-content/60">
-                      M1–M5 = Minggu ke-1 s.d. ke-5 · Abu = Libur penuh
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {months.map((month) => (
-                      <div
-                        key={month.yearMonth}
-                        className="rounded-field border border-base-300/80 bg-base-200/30 p-2"
-                      >
-                        <div className="mb-1.5 flex items-center justify-between gap-1 text-[11px]">
-                          <span className="font-semibold text-base-content">{month.label}</span>
-                          <span className="text-base-content/65 tabular-nums">
-                            {month.effectiveDays} hr efektif
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-5 gap-1">
-                          {month.weeks.map((week) => {
-                            const selected = item.scheduledWeeks.includes(week.key)
-                            const isUnavailable = !week.hasSchoolDays || week.isFullHoliday
-                            return (
-                              <button
-                                key={week.key}
-                                type="button"
-                                disabled={disabled || isUnavailable}
-                                title={
-                                  !week.hasSchoolDays
-                                    ? 'Di luar rentang tanggal semester'
-                                    : week.isFullHoliday
-                                      ? 'Libur penuh di Kalender Akademik'
-                                      : `${month.label} Minggu ${week.weekNumber}: ${week.effectiveDays} hari efektif`
-                                }
-                                onClick={() => handleToggleWeek(idx, week.key)}
-                                className={`min-h-8 rounded text-[11px] font-medium transition-colors tabular-nums ${
-                                  isUnavailable
-                                    ? 'cursor-not-allowed border border-base-300/60 bg-base-200 text-base-content/35 line-through'
-                                    : selected
-                                      ? 'cursor-pointer border border-primary bg-primary text-primary-content'
-                                      : 'cursor-pointer border border-base-300 bg-base-100 text-base-content hover:border-primary/60 hover:bg-primary/10'
-                                }`}
-                              >
-                                M{week.weekNumber}
-                              </button>
-                            )
-                          })}
-                        </div>
+                return (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-base-content">
+                          Distribusi Materi, Rencana Pertemuan &amp; Minggu Pelaksanaan{' '}
+                          <span className="text-error">*</span>
+                        </p>
+                        <p className="text-xs text-base-content/65 tabular-nums">
+                          {items.length} materi · Total {totalJp} JP · Total{' '}
+                          <strong className="text-base-content">
+                            {totalPlannedMeetings} pertemuan
+                          </strong>
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        icon={Plus}
+                        disabled={disabled || items.length >= 60}
+                        onClick={handleAddItem}
+                      >
+                        Tambah Materi / TP
+                      </Button>
+                    </div>
 
-      <div>
-        <label htmlFor="prosem-notes" className="mb-1.5 block text-sm font-medium text-base-content">
-          Catatan Pelaksanaan Semester (Opsional)
-        </label>
-        <textarea
-          id="prosem-notes"
-          rows={2}
-          maxLength={2000}
-          value={value.notes}
-          disabled={disabled}
-          onChange={(event) => onChange({ ...value, notes: event.target.value })}
-          placeholder="Catatan jadwal STS/SAS, cadangan jam remedial, atau penyesuaian kegiatan sekolah..."
-          className="textarea textarea-bordered w-full bg-base-100 text-sm text-base-content"
-        />
-      </div>
+                    <FieldError message={arrayError} />
+
+                    <div className="space-y-4">
+                      {items.map((item, idx) => (
+                        <div
+                          key={`prosem-row-${idx}`}
+                          className="space-y-3 rounded-field border border-base-300 bg-base-200/35 p-3.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-semibold tracking-wide text-base-content/70 uppercase">
+                                Materi #{idx + 1}
+                              </span>
+                              {item.scheduledWeeks.length > 0 ? (
+                                <Badge variant="info" size="xs">
+                                  {item.scheduledWeeks.length} minggu dipilih
+                                </Badge>
+                              ) : null}
+                            </div>
+                            {items.length > 1 ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                icon={Trash2}
+                                disabled={disabled}
+                                onClick={() => itemsField.removeValue(idx)}
+                                className="text-error hover:bg-error/10 hover:text-error"
+                              >
+                                Hapus
+                              </Button>
+                            ) : null}
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                            <div className="sm:col-span-3">
+                              <form.Field name={`prosem.items[${idx}].code`}>
+                                {(field) => (
+                                  <TextField
+                                    field={field}
+                                    label="Kode TP"
+                                    placeholder="TP-1"
+                                    maxLength={30}
+                                    size="sm"
+                                    required
+                                    disabled={disabled}
+                                    showErrorAlways={hasSubmitted}
+                                  />
+                                )}
+                              </form.Field>
+                            </div>
+
+                            <div className="sm:col-span-3">
+                              <form.Field name={`prosem.items[${idx}].jpAllocation`}>
+                                {(field) => (
+                                  <NumberField
+                                    field={field}
+                                    label="Alokasi JP"
+                                    min={1}
+                                    max={200}
+                                    step={1}
+                                    size="sm"
+                                    required
+                                    disabled={disabled}
+                                    showErrorAlways={hasSubmitted}
+                                  />
+                                )}
+                              </form.Field>
+                            </div>
+
+                            <div className="sm:col-span-3">
+                              <form.Field name={`prosem.items[${idx}].plannedMeetings`}>
+                                {(field) => (
+                                  <NumberField
+                                    field={field}
+                                    label="Rencana Pertemuan"
+                                    min={1}
+                                    max={100}
+                                    step={1}
+                                    size="sm"
+                                    required
+                                    disabled={disabled}
+                                    showErrorAlways={hasSubmitted}
+                                  />
+                                )}
+                              </form.Field>
+                            </div>
+
+                            <div className="sm:col-span-3">
+                              <form.Field name={`prosem.items[${idx}].notes`}>
+                                {(field) => (
+                                  <TextField
+                                    field={field}
+                                    label="Keterangan (Opsional)"
+                                    placeholder="Mis. Asesmen Formatif 1"
+                                    maxLength={300}
+                                    size="sm"
+                                    disabled={disabled}
+                                    showErrorAlways={hasSubmitted}
+                                  />
+                                )}
+                              </form.Field>
+                            </div>
+                          </div>
+
+                          <form.Field name={`prosem.items[${idx}].topic`}>
+                            {(field) => (
+                              <TextareaField
+                                field={field}
+                                label="Tujuan Pembelajaran / Materi Pokok"
+                                rows={2}
+                                maxLength={600}
+                                size="sm"
+                                required
+                                disabled={disabled}
+                                showErrorAlways={hasSubmitted}
+                                placeholder="Contoh: Peserta didik mampu menyelesaikan persamaan linear satu variabel dan menerapkannya pada masalah sehari-hari."
+                              />
+                            )}
+                          </form.Field>
+
+                          {/* Kisi minggu pelaksanaan per bulan dari Kalender Akademik memakai Button standar */}
+                          {months.length > 0 ? (
+                            <form.Field name={`prosem.items[${idx}].scheduledWeeks`}>
+                              {(weeksField) => {
+                                const scheduledWeeks = weeksField.state.value ?? []
+                                const weeksError = hasSubmitted
+                                  ? extractFieldError(weeksField.state.meta.errors)
+                                  : undefined
+
+                                const handleToggleWeek = (weekKey: string) => {
+                                  const exists = scheduledWeeks.includes(weekKey)
+                                  const nextWeeks = exists
+                                    ? scheduledWeeks.filter((w) => w !== weekKey)
+                                    : [...scheduledWeeks, weekKey].sort()
+                                  weeksField.handleChange(nextWeeks)
+                                }
+
+                                return (
+                                  <div className="space-y-2 rounded-field border border-base-300 bg-base-100 p-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="flex items-center gap-1.5 text-xs font-medium text-base-content">
+                                        <Calendar
+                                          className="h-3.5 w-3.5 text-primary"
+                                          aria-hidden="true"
+                                        />
+                                        <span>
+                                          Jadwal Minggu Pelaksanaan (Opsional — berbasis Kalender
+                                          Akademik)
+                                        </span>
+                                      </span>
+                                      <span className="text-[11px] text-base-content/60">
+                                        M1–M5 = Minggu ke-1 s.d. ke-5 · Abu = Libur penuh
+                                      </span>
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                      {months.map((month) => (
+                                        <div
+                                          key={month.yearMonth}
+                                          className="rounded-field border border-base-300/80 bg-base-200/30 p-2"
+                                        >
+                                          <div className="mb-1.5 flex items-center justify-between gap-1 text-[11px]">
+                                            <span className="font-semibold text-base-content">
+                                              {month.label}
+                                            </span>
+                                            <span className="text-base-content/65 tabular-nums">
+                                              {month.effectiveDays} hr efektif
+                                            </span>
+                                          </div>
+                                          <div className="grid grid-cols-5 gap-1">
+                                            {month.weeks.map((week) => {
+                                              const selected = scheduledWeeks.includes(week.key)
+                                              const isUnavailable =
+                                                !week.hasSchoolDays || week.isFullHoliday
+                                              return (
+                                                <Button
+                                                  key={week.key}
+                                                  type="button"
+                                                  size="xs"
+                                                  variant={
+                                                    isUnavailable
+                                                      ? 'ghost'
+                                                      : selected
+                                                        ? 'primary'
+                                                        : 'outline'
+                                                  }
+                                                  disabled={disabled || isUnavailable}
+                                                  title={
+                                                    !week.hasSchoolDays
+                                                      ? 'Di luar rentang tanggal semester'
+                                                      : week.isFullHoliday
+                                                        ? 'Libur penuh di Kalender Akademik'
+                                                        : `${month.label} Minggu ${week.weekNumber}: ${week.effectiveDays} hari efektif`
+                                                  }
+                                                  onClick={() => handleToggleWeek(week.key)}
+                                                  className={`min-h-8! px-1! text-[11px] tabular-nums ${
+                                                    isUnavailable
+                                                      ? 'border border-base-300/60 bg-base-200 text-base-content/35 line-through'
+                                                      : selected
+                                                        ? ''
+                                                        : 'border-base-300 bg-base-100 text-base-content hover:border-primary/60 hover:bg-primary/10'
+                                                  }`}
+                                                >
+                                                  M{week.weekNumber}
+                                                </Button>
+                                              )
+                                            })}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <FieldError message={weeksError} />
+                                  </div>
+                                )
+                              }}
+                            </form.Field>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              }}
+            </form.Field>
+          )
+        }}
+      </form.Subscribe>
+
+      <form.Field name="prosem.notes">
+        {(field) => (
+          <TextareaField
+            field={field}
+            label="Catatan Pelaksanaan Semester (Opsional)"
+            rows={2}
+            maxLength={2000}
+            disabled={disabled}
+            showErrorAlways={hasSubmitted}
+            placeholder="Catatan jadwal STS/SAS, cadangan jam remedial, atau penyesuaian kegiatan sekolah..."
+          />
+        )}
+      </form.Field>
     </section>
   )
 }

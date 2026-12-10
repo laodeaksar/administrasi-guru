@@ -27,6 +27,10 @@ export interface TextareaFieldProps {
   required?: boolean
   disabled?: boolean
   showErrorAlways?: boolean
+  hideLabel?: boolean
+  size?: 'xs' | 'sm' | 'md'
+  className?: string
+  textareaClassName?: string
 }
 
 // Kolom isian teks panjang standar berbasis DaisyUI validator yang terhubung ke TanStack React Form
@@ -42,6 +46,10 @@ export function TextareaField({
   required = false,
   disabled = false,
   showErrorAlways = false,
+  hideLabel = false,
+  size = 'md',
+  className = '',
+  textareaClassName = '',
 }: TextareaFieldProps) {
   const inputId = useId()
   const errorId = `${inputId}-error`
@@ -52,8 +60,19 @@ export function TextareaField({
   const hintMessage = errorMessage ?? validatorHint ?? defaultHint
 
   return (
-    <div className="w-full">
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-base-content">
+    <div className={`w-full ${className}`}>
+      <label
+        htmlFor={inputId}
+        className={
+          hideLabel
+            ? 'sr-only'
+            : size === 'xs'
+              ? 'mb-1 block text-[11px] font-medium text-base-content/75'
+              : size === 'sm'
+                ? 'mb-1 block text-xs font-medium text-base-content'
+                : 'mb-1.5 block text-sm font-medium text-base-content'
+        }
+      >
         <span>{label}</span>
         {required ? (
           <span className="ml-1 text-error" aria-hidden="true">
@@ -76,13 +95,13 @@ export function TextareaField({
         aria-describedby={errorMessage ? errorId : undefined}
         onChange={(event) => field.handleChange(event.target.value)}
         onBlur={field.handleBlur}
-        className="textarea validator w-full bg-base-100 text-sm leading-relaxed text-base-content"
+        className={`textarea validator w-full bg-base-100 text-sm leading-relaxed text-base-content ${textareaClassName}`}
       />
 
       <p
         id={errorId}
         role={errorMessage ? 'alert' : undefined}
-        className="validator-hint mt-1.5 hidden font-medium"
+        className={`validator-hint hidden font-medium ${size === 'xs' ? 'mt-1 text-[11px] leading-tight' : 'mt-1.5'}`}
       >
         {hintMessage}
       </p>

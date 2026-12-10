@@ -9,6 +9,7 @@ import {
 } from '@/features/auth/lib/change-password-modal-store'
 import { useLogoutMutation } from '@/features/auth/queries/auth-queries'
 import { useConfirm } from '@/hooks/use-confirm'
+import { clearNavigationHistory } from '@/lib/navigation-history'
 
 // Kerangka layout halaman terlindungi (_app):
 // 1. Belum login -> arahkan ke /masuk
@@ -43,6 +44,7 @@ function AppLayoutRoute() {
   const executeLogout = async () => {
     try {
       closeChangePasswordModal()
+      clearNavigationHistory()
       await logoutMutation.mutateAsync()
       await router.invalidate()
       toast.info('Anda telah keluar dari aplikasi.', 'Keluar')

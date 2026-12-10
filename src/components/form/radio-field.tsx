@@ -30,7 +30,7 @@ export interface RadioFieldProps<
   label: ReactNode
   options: ReadonlyArray<RadioOption<TOptionValue>>
   variant?: 'card' | 'plain'
-  columns?: 1 | 2
+  columns?: 1 | 2 | 4
   helperText?: string
   validatorHint?: string
   required?: boolean
@@ -69,7 +69,11 @@ export function RadioField<
   const hintMessage = errorMessage ?? validatorHint ?? defaultHint
 
   const groupLayoutClass =
-    columns === 2 ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2' : 'space-y-2.5'
+    columns === 4
+      ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4'
+      : columns === 2
+        ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
+        : 'space-y-2.5'
 
   return (
     <fieldset className="w-full">

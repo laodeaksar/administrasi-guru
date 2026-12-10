@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import {
   AlertCircle,
   CheckCircle2,
@@ -22,6 +21,7 @@ import {
   useSchoolSettingsQuery,
   useUpdateUploadSettingsMutation,
 } from '@/features/settings/queries/settings-queries'
+import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   buildFormatsSummaryFromFormatGroups,
@@ -34,7 +34,6 @@ import {
   type UploadProviderPreference,
 } from '@/shared/constants/material'
 import { uploadSettingsSchema } from '@/shared/schemas/settings'
-import { sanitizeRedirectPath } from '@/shared/types/auth'
 import type { SchoolSettingsDto } from '@/shared/types/settings'
 
 export interface UploadSettingsFormProps {
@@ -68,12 +67,14 @@ const PROVIDER_OPTIONS: ReadonlyArray<ProviderOptionCard> = [
 
 // Halaman Pengaturan Unggah File (/pengaturan/unggah-file) khusus Admin
 export function UploadSettingsForm({ returnTo }: UploadSettingsFormProps) {
-  const navigate = useNavigate()
-  const backTarget = sanitizeRedirectPath(returnTo, '/pengaturan')
+  const { goBack } = useBackNavigation({
+    explicitReturnTo: returnTo,
+    fallbackTo: '/pengaturan',
+  })
   const { data: settings, isLoading, isError, error, refetch } = useSchoolSettingsQuery()
 
   const handleBack = () => {
-    void navigate({ href: backTarget })
+    void goBack()
   }
 
   return (
@@ -103,7 +104,7 @@ export function UploadSettingsForm({ returnTo }: UploadSettingsFormProps) {
         <UploadSettingsFormContent
           key={settings.updatedAt ?? 'default-upload-settings'}
           settings={settings}
-          backTarget={backTarget}
+          onBack={goBack}
         />
       )}
     </div>
@@ -112,12 +113,11 @@ export function UploadSettingsForm({ returnTo }: UploadSettingsFormProps) {
 
 function UploadSettingsFormContent({
   settings,
-  backTarget,
+  onBack,
 }: {
   settings: SchoolSettingsDto
-  backTarget: string
+  onBack: NavigateBackFn
 }) {
-  const navigate = useNavigate()
   const toast = useToast()
   const updateMutation = useUpdateUploadSettingsMutation()
 
@@ -204,7 +204,7 @@ function UploadSettingsFormContent({
     try {
       const result = await updateMutation.mutateAsync(parsed.data)
       toast.success(result.message, 'Tersimpan')
-      await navigate({ href: backTarget, replace: true })
+      await onBack({ replace: true })
     } catch (err) {
       const message = getErrorMessage(err, 'Gagal menyimpan pengaturan unggah file.')
       setServerError(message)
@@ -510,7 +510,7 @@ function UploadSettingsFormContent({
             type="button"
             variant="outline"
             disabled={updateMutation.isPending}
-            onClick={() => void navigate({ href: backTarget })}
+            onClick={() => void onBack()}
           >
             Batal
           </Button>

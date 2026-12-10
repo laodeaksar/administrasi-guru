@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { CalendarRange, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
@@ -11,6 +10,7 @@ import {
   useActivateAcademicYearMutation,
   useDeleteAcademicYearMutation,
 } from '@/features/settings/queries/settings-queries'
+import { useBackNavigation } from '@/hooks/use-back-navigation'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import type { AcademicYearSearchParams } from '@/shared/schemas/settings'
@@ -28,7 +28,7 @@ export function AcademicYearsView({
   searchState,
   onSearchStateChange,
 }: AcademicYearsViewProps) {
-  const navigate = useNavigate()
+  const { goBack } = useBackNavigation({ fallbackTo: '/pengaturan' })
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -113,7 +113,7 @@ export function AcademicYearsView({
       <PageHeader
         title="Tahun Ajaran & Semester"
         description="Kelola daftar tahun ajaran dan pastikan hanya satu tahun ajaran yang ditandai aktif."
-        onBack={() => void navigate({ to: '/pengaturan' })}
+        onBack={() => void goBack()}
         actions={
           <HeaderButton variant="primary" icon={Plus} onClick={handleOpenCreate}>
             Tambah Tahun Ajaran

@@ -1,3 +1,4 @@
+import { useForm } from '@tanstack/react-form'
 import {
   AlertCircle,
   BookOpen,
@@ -12,9 +13,11 @@ import {
   RotateCcw,
   Send,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect } from 'react'
+import { mapZodIssuesToFormFields, TextareaField } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { getButtonClasses } from '@/components/ui/button-styles'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { Modal } from '@/components/ui/modal'
@@ -31,16 +34,19 @@ import {
 } from '@/features/teaching-document/queries/teaching-document-queries'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
+import { formatDateTime } from '@/lib/format'
+import { formatMaterialFileSize } from '@/shared/constants/material'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import {
   TEACHING_DOCUMENT_STATUS_LABELS,
   TEACHING_DOCUMENT_TYPE_LABELS,
 } from '@/shared/constants/teaching-document'
-import type {
-  CpAtpContent,
-  ModulAjarContent,
-  ProsemContent,
-  ProtaContent,
+import {
+  type CpAtpContent,
+  type ModulAjarContent,
+  type ProsemContent,
+  type ProtaContent,
+  reviewTeachingDocumentSchema,
 } from '@/shared/schemas/teaching-document'
 import type { TeachingDocumentDetailDto } from '@/shared/types/teaching-document'
 
@@ -54,22 +60,7 @@ export interface TeachingDocumentDetailModalProps {
 
 function formatDateTimeId(isoString: string | null): string {
   if (!isoString) return '—'
-  const parsed = new Date(isoString)
-  if (Number.isNaN(parsed.getTime())) return isoString
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed)
-}
-
-function formatFileSize(bytes: number | null): string {
-  if (!bytes || bytes <= 0) return ''
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+  return formatDateTime(isoString)
 }
 
 function DetailSection({ label, value }: { label: string; value?: string | null }) {
@@ -210,7 +201,7 @@ function ModulAjarContentPreview({ content }: { content: ModulAjarContent }) {
       {content.appendixNotes?.trim() ? (
         <div className="space-y-3">
           <h4 className="border-b border-base-300 pb-1.5 text-sm font-semibold text-base-content">
-            3. Lampiran (Bahan Bacaan, Glosarium, & Daftar Pustaka)
+            3. Lampiran (Bahan Bacaan, Glosarium, &amp; Daftar Pustaka)
           </h4>
           <DetailSection label="Ringkasan Lampiran" value={content.appendixNotes} />
         </div>
@@ -405,7 +396,7 @@ function ProsemContentPreview({ content }: { content: ProsemContent }) {
   )
 }
 
-// Modal detail Perangkat Ajar sekaligus panel review khusus Kepala Sekolah
+// Modal detail Perangkat Ajar sekaligus panel review khusus Kepala Sekolah berbasis TanStack React Form
 export function TeachingDocumentDetailModal({
   documentId,
   open,
@@ -421,19 +412,89 @@ export function TeachingDocumentDetailModal({
   const recallMutation = useRecallTeachingDocumentMutation()
   const reviewMutation = useReviewTeachingDocumentMutation()
 
-  const [draftNotesByDoc, setDraftNotesByDoc] = useState<Record<string, string>>({})
-  const [reviewNotesError, setReviewNotesError] = useState('')
-
   const data = detailQuery.data ?? null
   const isHeadmaster = role === USER_ROLES.HEADMASTER
   const isBusy =
     submitMutation.isPending || recallMutation.isPending || reviewMutation.isPending
 
-  const activeDocKey = data?.id ?? documentId ?? 'none'
-  const reviewNotes = draftNotesByDoc[activeDocKey] ?? data?.reviewNotes ?? ''
+  // Form review Kepala Sekolah memakai TanStack React Form + validasi Zod bersama
+  const reviewForm = useForm({
+    defaultValues: {
+      decision: 'approve' as 'approve' | 'return_to_draft',
+      reviewNotes: data?.reviewNotes ?? '',
+    },
+    validators: {
+      onSubmit: ({ value }) => {
+        const parsed = reviewTeachingDocumentSchema.safeParse(value)
+        if (!parsed.success) {
+          const { fields, firstMessage } = mapZodIssuesToFormFields(parsed.error.issues)
+          return {
+            form: firstMessage ?? 'Periksa kembali catatan review.',
+            fields,
+          }
+        }
+        return undefined
+      },
+    },
+    onSubmitInvalid: () => {
+      toast.error(
+        'Tuliskan catatan revisi minimal 3 karakter agar guru mengetahui bagian yang perlu diperbaiki.',
+        'Catatan Revisi Diperlukan',
+      )
+    },
+    onSubmit: async ({ value }) => {
+      if (!data) return
+      const parsed = reviewTeachingDocumentSchema.safeParse(value)
+      if (!parsed.success) return
+
+      const { decision, reviewNotes } = parsed.data
+      const ok = await confirm({
+        variant: decision === 'approve' ? 'info' : 'warning',
+        title:
+          decision === 'approve'
+            ? 'Setujui Perangkat Ajar Ini?'
+            : data.status === 'disetujui'
+              ? 'Buka Kunci & Kembalikan ke Draft?'
+              : 'Kembalikan Perangkat Ajar ke Draft?',
+        description:
+          decision === 'approve'
+            ? `Setelah disetujui, dokumen "${data.title}" akan terkunci dan tidak dapat diubah guru kecuali Anda mengembalikannya ke draft.`
+            : `Dokumen "${data.title}" akan dikembalikan ke status Draft agar guru dapat merevisinya sesuai catatan Anda.`,
+        confirmLabel: decision === 'approve' ? 'Ya, Setujui' : 'Ya, Kembalikan ke Draft',
+        cancelLabel: 'Batal',
+      })
+      if (!ok) return
+
+      try {
+        const res = await reviewMutation.mutateAsync({
+          id: data.id,
+          payload: {
+            decision,
+            reviewNotes,
+          },
+        })
+        toast.success(res.message)
+        onClose()
+      } catch (error) {
+        toast.error(getErrorMessage(error, 'Gagal menyimpan hasil review perangkat ajar.'))
+      }
+    },
+  })
+
+  // Segarkan isi form catatan review setiap kali dokumen yang dibuka berubah
+  useEffect(() => {
+    if (!open) return
+    reviewForm.reset({
+      decision: 'approve',
+      reviewNotes: data?.reviewNotes ?? '',
+    })
+  }, [open, data?.id, data?.reviewNotes, reviewForm])
 
   const handleClose = () => {
-    setReviewNotesError('')
+    reviewForm.reset({
+      decision: 'approve',
+      reviewNotes: '',
+    })
     onClose()
   }
 
@@ -477,46 +538,9 @@ export function TeachingDocumentDetailModal({
     }
   }
 
-  const handleReviewDecision = async (decision: 'approve' | 'return_to_draft') => {
-    if (!data) return
-    const trimmedNotes = reviewNotes.trim()
-
-    if (decision === 'return_to_draft' && trimmedNotes.length < 3) {
-      setReviewNotesError('Tuliskan catatan revisi minimal 3 karakter agar guru mengetahui perbaikannya.')
-      return
-    }
-    setReviewNotesError('')
-
-    const ok = await confirm({
-      variant: decision === 'approve' ? 'info' : 'warning',
-      title:
-        decision === 'approve'
-          ? 'Setujui Perangkat Ajar Ini?'
-          : data.status === 'disetujui'
-            ? 'Buka Kunci & Kembalikan ke Draft?'
-            : 'Kembalikan Perangkat Ajar ke Draft?',
-      description:
-        decision === 'approve'
-          ? `Setelah disetujui, dokumen "${data.title}" akan terkunci dan tidak dapat diubah guru kecuali Anda mengembalikannya ke draft.`
-          : `Dokumen "${data.title}" akan dikembalikan ke status Draft agar guru dapat merevisinya sesuai catatan Anda.`,
-      confirmLabel: decision === 'approve' ? 'Ya, Setujui' : 'Ya, Kembalikan ke Draft',
-      cancelLabel: 'Batal',
-    })
-    if (!ok) return
-
-    try {
-      const res = await reviewMutation.mutateAsync({
-        id: data.id,
-        payload: {
-          decision,
-          reviewNotes: trimmedNotes,
-        },
-      })
-      toast.success(res.message)
-      onClose()
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Gagal menyimpan hasil review perangkat ajar.'))
-    }
+  const handleTriggerReviewDecision = (decision: 'approve' | 'return_to_draft') => {
+    reviewForm.setFieldValue('decision', decision)
+    void reviewForm.handleSubmit()
   }
 
   return (
@@ -582,7 +606,7 @@ export function TeachingDocumentDetailModal({
                 icon={RotateCcw}
                 loading={reviewMutation.isPending}
                 disabled={isBusy}
-                onClick={() => void handleReviewDecision('return_to_draft')}
+                onClick={() => handleTriggerReviewDecision('return_to_draft')}
               >
                 Kembalikan ke Draft
               </Button>
@@ -593,7 +617,7 @@ export function TeachingDocumentDetailModal({
                   icon={CheckCircle2}
                   loading={reviewMutation.isPending}
                   disabled={isBusy}
-                  onClick={() => void handleReviewDecision('approve')}
+                  onClick={() => handleTriggerReviewDecision('approve')}
                 >
                   Setujui Dokumen
                 </Button>
@@ -665,14 +689,14 @@ export function TeachingDocumentDetailModal({
             {data.attachment ? (
               <a
                 href={data.attachment.downloadUrl}
-                className="btn btn-outline btn-sm gap-1.5"
+                className={getButtonClasses({ variant: 'outline', size: 'sm' })}
                 download={data.attachment.fileName}
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="max-w-[180px] truncate">{data.attachment.fileName}</span>
                 {data.attachment.fileSizeBytes ? (
                   <span className="text-xs opacity-70">
-                    ({formatFileSize(data.attachment.fileSizeBytes)})
+                    ({formatMaterialFileSize(data.attachment.fileSizeBytes)})
                   </span>
                 ) : null}
               </a>
@@ -750,36 +774,36 @@ export function TeachingDocumentDetailModal({
             <ProsemContentPreview content={data.content} />
           ) : null}
 
-          {/* Panel catatan & aksi review khusus Kepala Sekolah */}
+          {/* Panel catatan & aksi review khusus Kepala Sekolah berbasis TanStack React Form */}
           {isHeadmaster && data.canReview ? (
-            <div className="space-y-2 rounded-field border border-base-300 bg-base-200/40 p-4">
-              <label
-                htmlFor="headmaster-review-notes"
-                className="block text-sm font-semibold text-base-content"
-              >
-                Catatan Review Kepala Sekolah
-              </label>
-              <p className="text-xs text-base-content/70">
-                Opsional saat menyetujui; wajib diisi saat mengembalikan dokumen ke draft agar guru
-                mengetahui bagian yang perlu diperbaiki.
-              </p>
-              <textarea
-                id="headmaster-review-notes"
-                rows={3}
-                value={reviewNotes}
-                onChange={(event) => {
-                  const nextValue = event.target.value
-                  setDraftNotesByDoc((prev) => ({ ...prev, [activeDocKey]: nextValue }))
-                  if (reviewNotesError) setReviewNotesError('')
-                }}
-                placeholder="Tulis catatan apresiasi atau poin revisi untuk guru..."
-                className="textarea textarea-bordered w-full bg-base-100 text-sm text-base-content"
-                disabled={isBusy}
-              />
-              {reviewNotesError ? (
-                <p className="text-xs font-medium text-error">{reviewNotesError}</p>
-              ) : null}
-            </div>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                void reviewForm.handleSubmit()
+              }}
+              noValidate
+              className="rounded-field border border-base-300 bg-base-200/40 p-4"
+            >
+              <reviewForm.Subscribe selector={(state) => state.submissionAttempts > 0}>
+                {(hasSubmitted) => (
+                  <reviewForm.Field name="reviewNotes">
+                    {(field) => (
+                      <TextareaField
+                        field={field}
+                        label="Catatan Review Kepala Sekolah"
+                        rows={3}
+                        maxLength={2000}
+                        disabled={isBusy}
+                        showErrorAlways={hasSubmitted}
+                        placeholder="Tulis catatan apresiasi atau poin revisi untuk guru..."
+                        helperText="Opsional saat menyetujui; wajib diisi minimal 3 karakter saat mengembalikan dokumen ke draft agar guru mengetahui bagian yang perlu diperbaiki."
+                      />
+                    )}
+                  </reviewForm.Field>
+                )}
+              </reviewForm.Subscribe>
+            </form>
           ) : null}
         </div>
       )}

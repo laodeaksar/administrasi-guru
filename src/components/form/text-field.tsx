@@ -31,8 +31,18 @@ export interface TextFieldProps {
   disabled?: boolean
   autoComplete?: string
   showErrorAlways?: boolean
+  hideLabel?: boolean
+  size?: 'xs' | 'sm' | 'md'
+  className?: string
+  inputClassName?: string
   onFocus?: FocusEventHandler<HTMLInputElement>
   onBlur?: FocusEventHandler<HTMLInputElement>
+}
+
+const SIZE_CLASSES: Record<NonNullable<TextFieldProps['size']>, string> = {
+  xs: 'input-xs min-h-9 text-xs',
+  sm: 'input-sm min-h-10 text-sm',
+  md: 'min-h-11 sm:min-h-10',
 }
 
 // Kolom isian teks/email/kata sandi standar berbasis DaisyUI validator yang terhubung ke TanStack React Form
@@ -50,6 +60,10 @@ export function TextField({
   disabled = false,
   autoComplete,
   showErrorAlways = false,
+  hideLabel = false,
+  size = 'md',
+  className = '',
+  inputClassName = '',
   onFocus,
   onBlur,
 }: TextFieldProps) {
@@ -93,8 +107,17 @@ export function TextField({
   }
 
   return (
-    <div className="w-full">
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-base-content">
+    <div className={`w-full ${className}`}>
+      <label
+        htmlFor={inputId}
+        className={
+          hideLabel
+            ? 'sr-only'
+            : size === 'xs'
+              ? 'mb-1 block text-[11px] font-medium text-base-content/75'
+              : 'mb-1.5 block text-sm font-medium text-base-content'
+        }
+      >
         <span>{label}</span>
         {required ? (
           <span className="ml-1 text-error" aria-hidden="true">
@@ -104,7 +127,9 @@ export function TextField({
       </label>
 
       {isPassword ? (
-        <div className="input validator w-full min-h-11 bg-base-100 text-base-content sm:min-h-10">
+        <div
+          className={`input validator w-full bg-base-100 text-base-content ${SIZE_CLASSES[size]} ${inputClassName}`}
+        >
           <input {...inputProps} className="grow" />
           <Button
             variant="ghost"
@@ -121,14 +146,14 @@ export function TextField({
       ) : (
         <input
           {...inputProps}
-          className="input validator w-full min-h-11 bg-base-100 text-base-content sm:min-h-10"
+          className={`input validator w-full bg-base-100 text-base-content ${SIZE_CLASSES[size]} ${inputClassName}`}
         />
       )}
 
       <p
         id={errorId}
         role={errorMessage ? 'alert' : undefined}
-        className="validator-hint mt-1.5 hidden font-medium"
+        className={`validator-hint hidden font-medium ${size === 'xs' ? 'mt-1 text-[11px] leading-tight' : 'mt-1.5'}`}
       >
         {hintMessage}
       </p>

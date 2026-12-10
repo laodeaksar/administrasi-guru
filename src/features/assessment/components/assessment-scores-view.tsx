@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Calendar, Info, RefreshCw, Save, Users } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { SubmitButton } from '@/components/form'
@@ -12,10 +11,10 @@ import {
   useAssessmentDetailQuery,
   useSaveAssessmentScoresMutation,
 } from '@/features/assessment/queries/assessment-queries'
+import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
 import { getErrorMessage } from '@/lib/api-error'
 import { ASSESSMENT_TYPE_LABELS, STUDENT_GENDER_LABELS } from '@/shared/constants/academic'
 import type { AssessmentDetailResponse } from '@/shared/types/assessment'
-import { sanitizeRedirectPath } from '@/shared/types/auth'
 import {
   formatAssessmentDate,
   formatRemedialRuleLabel,
@@ -41,12 +40,14 @@ interface EditableScoreRow {
 // Halaman Input / Detail Nilai Siswa per Asesmen (/nilai/$assessmentId)
 // Guru pemilik penugasan dapat mengisi/mengubah nilai; Admin & Kepala Sekolah hanya membaca
 export function AssessmentScoresView({ assessmentId, returnTo }: AssessmentScoresViewProps) {
-  const navigate = useNavigate()
-  const backTarget = sanitizeRedirectPath(returnTo, '/nilai')
+  const { goBack } = useBackNavigation({
+    explicitReturnTo: returnTo,
+    fallbackTo: '/nilai',
+  })
   const detailQuery = useAssessmentDetailQuery(assessmentId)
 
   const handleBack = () => {
-    void navigate({ href: backTarget })
+    void goBack()
   }
 
   return (
@@ -96,7 +97,7 @@ export function AssessmentScoresView({ assessmentId, returnTo }: AssessmentScore
         <AssessmentScoresContent
           key={`${detailQuery.data.assessment.id}-${detailQuery.data.scores.map((s) => `${s.studentId}:${s.finalScore}`).join('|')}`}
           detail={detailQuery.data}
-          backTarget={backTarget}
+          onBack={goBack}
         />
       )}
     </div>
@@ -105,12 +106,11 @@ export function AssessmentScoresView({ assessmentId, returnTo }: AssessmentScore
 
 function AssessmentScoresContent({
   detail,
-  backTarget,
+  onBack,
 }: {
   detail: AssessmentDetailResponse
-  backTarget: string
+  onBack: NavigateBackFn
 }) {
-  const navigate = useNavigate()
   const toast = useToast()
   const saveMutation = useSaveAssessmentScoresMutation(detail.assessment.id)
 
@@ -208,7 +208,7 @@ function AssessmentScoresContent({
     try {
       const result = await saveMutation.mutateAsync({ scores: payloadScores })
       toast.success(result.message, 'Tersimpan')
-      await navigate({ href: backTarget, replace: true })
+      await onBack({ replace: true })
     } catch (err) {
       const message = getErrorMessage(err, 'Gagal menyimpan nilai siswa.')
       setServerError(message)
@@ -424,7 +424,7 @@ function AssessmentScoresContent({
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           variant="outline"
-          onClick={() => void navigate({ href: backTarget })}
+          onClick={() => void onBack()}
           disabled={saveMutation.isPending}
         >
           {canEdit ? 'Batal' : 'Kembali'}

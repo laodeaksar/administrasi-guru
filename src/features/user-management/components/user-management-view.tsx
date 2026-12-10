@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { UserPlus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
@@ -10,6 +9,7 @@ import {
   useManagedUsersQuery,
   useRegenerateUserPasswordMutation,
 } from '@/features/user-management/queries/user-management-queries'
+import { useBackNavigation } from '@/hooks/use-back-navigation'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import {
@@ -36,7 +36,7 @@ export function UserManagementView({
   searchState,
   onSearchStateChange,
 }: UserManagementViewProps) {
-  const navigate = useNavigate()
+  const { goBack } = useBackNavigation({ fallbackTo: '/pengaturan' })
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -97,7 +97,7 @@ export function UserManagementView({
       <PageHeader
         title="Kelola Akun Pengguna"
         description="Buat akun Guru, Kepala Sekolah, dan Admin, serta generate ulang kata sandi bila pengguna lupa."
-        onBack={() => void navigate({ to: '/pengaturan' })}
+        onBack={() => void goBack()}
         actions={
           <HeaderButton
             variant="primary"

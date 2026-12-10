@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router'
 import {
   AlertCircle,
   AlertTriangle,
@@ -18,6 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { columnHelperFor, DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
+import { FilterSelect } from '@/components/ui/filter-select'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LinkButton } from '@/components/ui/link-button'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -99,6 +101,7 @@ export function ItemAnalysisView({
   searchState,
   onSearchStateChange,
 }: ItemAnalysisViewProps) {
+  const currentHref = useRouterState({ select: (state) => state.location.href })
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -529,7 +532,7 @@ export function ItemAnalysisView({
               {isAdmin ? (
                 <LinkButton
                   to="/pengaturan/penilaian"
-                  search={{ redirect: '/analisis-soal' }}
+                  search={{ redirect: currentHref }}
                   variant="outline"
                   size="sm"
                   icon={Settings}
@@ -543,51 +546,37 @@ export function ItemAnalysisView({
           {/* Pemilih Kelas/Mapel & Asesmen (tersinkron ke URL) */}
           <div className="rounded-box border border-base-300 bg-base-100 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <label className="space-y-1">
-                <span className="block text-xs font-medium text-base-content/75">
-                  Filter Kelas &amp; Mata Pelajaran
-                </span>
-                <select
-                  value={searchState.subjectAssignmentId}
-                  onChange={(e) => {
-                    const nextAssignment = e.target.value
-                    const nextList =
-                      nextAssignment === 'all'
-                        ? allAssessments
-                        : allAssessments.filter((a) => a.subjectAssignmentId === nextAssignment)
-                    updateSearch({
-                      subjectAssignmentId: nextAssignment,
-                      assessmentId: nextList[0]?.id ?? '',
-                      page: 1,
-                    })
-                  }}
-                  className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                >
-                  <option value="all">Semua Kelas &amp; Mata Pelajaran</option>
-                  {assignments.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <FilterSelect
+                label="Filter Kelas & Mata Pelajaran"
+                value={searchState.subjectAssignmentId}
+                onChange={(nextAssignment) => {
+                  const nextList =
+                    nextAssignment === 'all'
+                      ? allAssessments
+                      : allAssessments.filter((a) => a.subjectAssignmentId === nextAssignment)
+                  updateSearch({
+                    subjectAssignmentId: nextAssignment,
+                    assessmentId: nextList[0]?.id ?? '',
+                    page: 1,
+                  })
+                }}
+                options={[
+                  { value: 'all', label: 'Semua Kelas & Mata Pelajaran' },
+                  ...assignments.map((a) => ({ value: a.id, label: a.label })),
+                ]}
+              />
 
-              <label className="space-y-1">
-                <span className="block text-xs font-medium text-base-content/75">
-                  Pilih Asesmen yang Dianalisis
-                </span>
-                <select
-                  value={selectedAssessmentId}
-                  onChange={(e) => updateSearch({ assessmentId: e.target.value, page: 1 })}
-                  className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                >
-                  {filteredAssessments.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.title} · Kelas {a.className} ({a.subjectName}) — {a.date}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <FilterSelect
+                label="Pilih Asesmen yang Dianalisis"
+                value={selectedAssessmentId}
+                onChange={(nextAssessmentId) =>
+                  updateSearch({ assessmentId: nextAssessmentId, page: 1 })
+                }
+                options={filteredAssessments.map((a) => ({
+                  value: a.id,
+                  label: `${a.title} · Kelas ${a.className} (${a.subjectName}) — ${a.date}`,
+                }))}
+              />
             </div>
           </div>
 
@@ -768,53 +757,37 @@ export function ItemAnalysisView({
                     {/* Filter Kategori Kesukaran & Daya Pembeda */}
                     <div className="flex flex-wrap items-end justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3.5">
                       <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2 lg:max-w-xl">
-                        <label className="space-y-1">
-                          <span className="block text-xs font-medium text-base-content/75">
-                            Kategori Kesukaran
-                          </span>
-                          <select
-                            value={searchState.difficultyCategory}
-                            onChange={(e) =>
-                              updateSearch({
-                                difficultyCategory: e.target
-                                  .value as ItemAnalysisSearchParams['difficultyCategory'],
-                                page: 1,
-                              })
-                            }
-                            className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                          >
-                            <option value="all">Semua Kategori Kesukaran</option>
-                            {ANALYSIS_DIFFICULTY_FILTER_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <FilterSelect
+                          label="Kategori Kesukaran"
+                          value={searchState.difficultyCategory}
+                          onChange={(val) =>
+                            updateSearch({
+                              difficultyCategory:
+                                val as ItemAnalysisSearchParams['difficultyCategory'],
+                              page: 1,
+                            })
+                          }
+                          options={[
+                            { value: 'all', label: 'Semua Kategori Kesukaran' },
+                            ...ANALYSIS_DIFFICULTY_FILTER_OPTIONS,
+                          ]}
+                        />
 
-                        <label className="space-y-1">
-                          <span className="block text-xs font-medium text-base-content/75">
-                            Kategori Daya Pembeda
-                          </span>
-                          <select
-                            value={searchState.discriminationCategory}
-                            onChange={(e) =>
-                              updateSearch({
-                                discriminationCategory: e.target
-                                  .value as ItemAnalysisSearchParams['discriminationCategory'],
-                                page: 1,
-                              })
-                            }
-                            className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-                          >
-                            <option value="all">Semua Kategori Daya Pembeda</option>
-                            {ANALYSIS_DISCRIMINATION_FILTER_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <FilterSelect
+                          label="Kategori Daya Pembeda"
+                          value={searchState.discriminationCategory}
+                          onChange={(val) =>
+                            updateSearch({
+                              discriminationCategory:
+                                val as ItemAnalysisSearchParams['discriminationCategory'],
+                              page: 1,
+                            })
+                          }
+                          options={[
+                            { value: 'all', label: 'Semua Kategori Daya Pembeda' },
+                            ...ANALYSIS_DISCRIMINATION_FILTER_OPTIONS,
+                          ]}
+                        />
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -901,7 +874,7 @@ export function ItemAnalysisView({
                       isAdmin ? (
                         <LinkButton
                           to="/pengaturan/penilaian"
-                          search={{ redirect: '/analisis-soal' }}
+                          search={{ redirect: currentHref }}
                           variant="primary"
                           size="sm"
                           icon={Settings}
@@ -925,6 +898,7 @@ export function ItemAnalysisView({
                         <LinkButton
                           to="/nilai/$assessmentId"
                           params={{ assessmentId: selectedAssessmentId }}
+                          search={{ redirect: currentHref }}
                           variant="outline"
                           size="sm"
                           icon={ClipboardEdit}
@@ -952,7 +926,7 @@ export function ItemAnalysisView({
                       isAdmin ? (
                         <LinkButton
                           to="/pengaturan/penilaian"
-                          search={{ redirect: '/analisis-soal' }}
+                          search={{ redirect: currentHref }}
                           variant="primary"
                           size="sm"
                           icon={Settings}

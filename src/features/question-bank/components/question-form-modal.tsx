@@ -1,7 +1,18 @@
+import { useForm } from '@tanstack/react-form'
 import { AlertCircle, BookOpen, Link2, Plus, Save, Trash2, Unlink } from 'lucide-react'
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import {
+  extractFieldError,
+  FieldError,
+  mapZodIssuesToFormFields,
+  SelectField,
+  SubmitButton,
+  TextareaField,
+  TextField,
+} from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FilterSelect } from '@/components/ui/filter-select'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -76,470 +87,522 @@ function QuestionFormModalBody({
   defaultAssignmentId,
   onClose,
 }: Omit<QuestionFormModalProps, 'open'>) {
-  const formId = useId()
   const toast = useToast()
   const createMutation = useCreateQuestionItemMutation()
   const updateMutation = useUpdateQuestionItemMutation()
 
   const isPending = createMutation.isPending || updateMutation.isPending
+  const assignmentLocked = Boolean(editingItem && editingItem.blueprintUsageCount > 0)
 
-  const [subjectAssignmentId, setSubjectAssignmentId] = useState<string>(
-    editingItem?.subjectAssignmentId ?? defaultAssignmentId ?? assignments[0]?.id ?? '',
-  )
-  const [teachingDocumentId, setTeachingDocumentId] = useState<string | null>(
-    editingItem?.teachingDocumentId ?? null,
-  )
   const [linkedDocTitle, setLinkedDocTitle] = useState<string | null>(
     editingItem?.teachingDocumentTitle ?? null,
   )
-  const [learningObjectiveCode, setLearningObjectiveCode] = useState<string>(
-    editingItem?.learningObjectiveCode ?? '',
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const assignmentOptions = useMemo(
+    () =>
+      assignments.map((item) => ({
+        value: item.id,
+        label: item.label,
+      })),
+    [assignments],
   )
-  const [learningObjective, setLearningObjective] = useState<string>(
-    editingItem?.learningObjective ?? '',
-  )
-  const [questionType, setQuestionType] = useState<QuestionType>(
-    editingItem?.questionType ?? 'pilihan_ganda',
-  )
-  const [difficulty, setDifficulty] = useState<QuestionDifficulty>(
-    editingItem?.difficulty ?? 'sedang',
-  )
-  const [questionText, setQuestionText] = useState<string>(editingItem?.questionText ?? '')
-  const [options, setOptions] = useState<QuestionOptionDto[]>(() => {
-    if (editingItem?.questionType === 'pilihan_ganda' && editingItem.options?.length) {
-      return editingItem.options.map((opt) => ({ label: opt.label, text: opt.text }))
-    }
-    return buildDefaultOptions()
+
+  const form = useForm({
+    defaultValues: {
+      subjectAssignmentId:
+        editingItem?.subjectAssignmentId ?? defaultAssignmentId ?? assignments[0]?.id ?? '',
+      teachingDocumentId: (editingItem?.teachingDocumentId ?? null) as string | null,
+      learningObjectiveCode: editingItem?.learningObjectiveCode ?? '',
+      learningObjective: editingItem?.learningObjective ?? '',
+      questionType: (editingItem?.questionType ?? 'pilihan_ganda') as QuestionType,
+      difficulty: (editingItem?.difficulty ?? 'sedang') as QuestionDifficulty,
+      questionText: editingItem?.questionText ?? '',
+      options:
+        editingItem?.questionType === 'pilihan_ganda' && editingItem.options?.length
+          ? editingItem.options.map((opt) => ({ label: opt.label, text: opt.text }))
+          : buildDefaultOptions(),
+      answerKey:
+        editingItem?.answerKey ?? (editingItem?.questionType === 'uraian' ? '' : 'A'),
+      scoringRubric: editingItem?.scoringRubric ?? '',
+    },
+    validators: {
+      onSubmit: ({ value }) => {
+        const candidate = {
+          subjectAssignmentId: value.subjectAssignmentId,
+          teachingDocumentId: value.teachingDocumentId,
+          learningObjectiveCode: value.learningObjectiveCode,
+          learningObjective: value.learningObjective,
+          questionType: value.questionType,
+          difficulty: value.difficulty,
+          questionText: value.questionText,
+          options: value.questionType === 'pilihan_ganda' ? value.options : null,
+          answerKey:
+            value.questionType === 'pilihan_ganda'
+              ? value.answerKey.trim().toUpperCase()
+              : value.answerKey,
+          scoringRubric: value.scoringRubric,
+        }
+
+        const parsed = questionItemPayloadSchema.safeParse(candidate)
+        if (!parsed.success) {
+          const { fields, firstMessage } = mapZodIssuesToFormFields(parsed.error.issues)
+          return {
+            form: firstMessage ?? 'Periksa kembali isian butir soal.',
+            fields,
+          }
+        }
+
+        return undefined
+      },
+    },
+    onSubmit: async ({ value }) => {
+      setServerError(null)
+      const candidate = {
+        subjectAssignmentId: value.subjectAssignmentId,
+        teachingDocumentId: value.teachingDocumentId,
+        learningObjectiveCode: value.learningObjectiveCode,
+        learningObjective: value.learningObjective,
+        questionType: value.questionType,
+        difficulty: value.difficulty,
+        questionText: value.questionText,
+        options: value.questionType === 'pilihan_ganda' ? value.options : null,
+        answerKey:
+          value.questionType === 'pilihan_ganda'
+            ? value.answerKey.trim().toUpperCase()
+            : value.answerKey,
+        scoringRubric: value.scoringRubric,
+      }
+
+      const parsed = questionItemPayloadSchema.safeParse(candidate)
+      if (!parsed.success) return
+
+      try {
+        if (editingItem) {
+          await updateMutation.mutateAsync({ id: editingItem.id, payload: parsed.data })
+          toast.success('Butir soal berhasil diperbarui.', 'Tersimpan')
+        } else {
+          await createMutation.mutateAsync(parsed.data)
+          toast.success('Butir soal berhasil ditambahkan ke Bank Soal.', 'Tersimpan')
+        }
+        onClose()
+      } catch (err) {
+        const msg = getErrorMessage(err, 'Gagal menyimpan butir soal.')
+        setServerError(msg)
+        toast.error(msg, 'Gagal')
+      }
+    },
   })
-  const [answerKey, setAnswerKey] = useState<string>(
-    editingItem?.answerKey ?? (editingItem?.questionType === 'uraian' ? '' : 'A'),
-  )
-  const [scoringRubric, setScoringRubric] = useState<string>(editingItem?.scoringRubric ?? '')
-  const [formError, setFormError] = useState<string | null>(null)
-
-  const selectedAssignment = useMemo(
-    () => assignments.find((a) => a.id === subjectAssignmentId) ?? null,
-    [assignments, subjectAssignmentId],
-  )
-
-  const cpObjectives = selectedAssignment?.cpAtpObjectives ?? []
-  const assignmentLocked = Boolean(editingItem && editingItem.blueprintUsageCount > 0)
-
-  const handleAssignmentChange = (nextId: string) => {
-    setSubjectAssignmentId(nextId)
-    // Lepaskan tautan CP/ATP lama bila berpindah penugasan
-    setTeachingDocumentId(null)
-    setLinkedDocTitle(null)
-  }
-
-  const handlePickCpObjective = (value: string) => {
-    if (!value) return
-    const index = Number(value)
-    const picked = cpObjectives[index]
-    if (!picked) return
-    setTeachingDocumentId(picked.teachingDocumentId)
-    setLinkedDocTitle(picked.documentTitle)
-    setLearningObjectiveCode(picked.code)
-    setLearningObjective(picked.objective)
-  }
 
   const handleTypeChange = (nextType: QuestionType) => {
-    setQuestionType(nextType)
+    const currentOptions = form.getFieldValue('options')
+    const currentKey = form.getFieldValue('answerKey')
+
     if (nextType === 'pilihan_ganda') {
-      const nextOpts = options.length >= 2 ? options : buildDefaultOptions()
-      setOptions(nextOpts)
-      if (!nextOpts.some((opt) => opt.label === answerKey.trim().toUpperCase())) {
-        setAnswerKey(nextOpts[0]?.label ?? 'A')
+      const nextOpts = currentOptions.length >= 2 ? currentOptions : buildDefaultOptions()
+      form.setFieldValue('options', nextOpts)
+      if (!nextOpts.some((opt) => opt.label === currentKey.trim().toUpperCase())) {
+        form.setFieldValue('answerKey', nextOpts[0]?.label ?? 'A')
       }
-    } else if (MULTIPLE_CHOICE_OPTION_LABELS.includes(answerKey as MultipleChoiceOptionLabel)) {
-      setAnswerKey('')
+    } else if (MULTIPLE_CHOICE_OPTION_LABELS.includes(currentKey as MultipleChoiceOptionLabel)) {
+      form.setFieldValue('answerKey', '')
     }
   }
 
   const handleAddOption = () => {
-    if (options.length >= MULTIPLE_CHOICE_OPTION_LABELS.length) return
-    const used = new Set(options.map((opt) => opt.label))
+    const currentOptions = form.getFieldValue('options')
+    if (currentOptions.length >= MULTIPLE_CHOICE_OPTION_LABELS.length) return
+    const used = new Set(currentOptions.map((opt) => opt.label))
     const nextLabel = MULTIPLE_CHOICE_OPTION_LABELS.find((label) => !used.has(label))
     if (!nextLabel) return
-    setOptions((prev) => [...prev, { label: nextLabel, text: '' }])
+    form.setFieldValue('options', [...currentOptions, { label: nextLabel, text: '' }])
   }
 
   const handleRemoveOption = (index: number) => {
-    if (options.length <= 2) return
-    const removed = options[index]
-    const next = options.filter((_, idx) => idx !== index)
-    setOptions(next)
-    if (removed && answerKey.trim().toUpperCase() === removed.label) {
-      setAnswerKey(next[0]?.label ?? 'A')
-    }
-  }
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    event.stopPropagation()
-    setFormError(null)
-
-    const candidate = {
-      subjectAssignmentId,
-      teachingDocumentId,
-      learningObjectiveCode,
-      learningObjective,
-      questionType,
-      difficulty,
-      questionText,
-      options: questionType === 'pilihan_ganda' ? options : null,
-      answerKey: questionType === 'pilihan_ganda' ? answerKey.trim().toUpperCase() : answerKey,
-      scoringRubric,
-    }
-
-    const parsed = questionItemPayloadSchema.safeParse(candidate)
-    if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? 'Periksa kembali isian butir soal.'
-      setFormError(msg)
-      return
-    }
-
-    try {
-      if (editingItem) {
-        await updateMutation.mutateAsync({ id: editingItem.id, payload: parsed.data })
-        toast.success('Butir soal berhasil diperbarui.', 'Tersimpan')
-      } else {
-        await createMutation.mutateAsync(parsed.data)
-        toast.success('Butir soal berhasil ditambahkan ke Bank Soal.', 'Tersimpan')
-      }
-      onClose()
-    } catch (err) {
-      const msg = getErrorMessage(err, 'Gagal menyimpan butir soal.')
-      setFormError(msg)
-      toast.error(msg, 'Gagal')
+    const currentOptions = form.getFieldValue('options')
+    if (currentOptions.length <= 2) return
+    const removed = currentOptions[index]
+    const next = currentOptions.filter((_, idx) => idx !== index)
+    form.setFieldValue('options', next)
+    const currentKey = form.getFieldValue('answerKey')
+    if (removed && currentKey.trim().toUpperCase() === removed.label) {
+      form.setFieldValue('answerKey', next[0]?.label ?? 'A')
     }
   }
 
   return (
-    <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-      {formError ? (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        void form.handleSubmit()
+      }}
+      className="space-y-4"
+      noValidate
+    >
+      {serverError ? (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{formError}</span>
+          <span>{serverError}</span>
         </div>
       ) : null}
 
-      <div className="max-h-[62vh] space-y-4 overflow-y-auto pr-1">
-        {/* Penugasan Mengajar */}
-        <div className="space-y-1.5">
-          <label htmlFor={`${formId}-assignment`} className="block text-sm font-medium text-base-content">
-            Kelas &amp; Mata Pelajaran <span className="text-error">*</span>
-          </label>
-          <select
-            id={`${formId}-assignment`}
-            value={subjectAssignmentId}
-            disabled={assignmentLocked || isPending}
-            onChange={(e) => handleAssignmentChange(e.target.value)}
-            className="select select-bordered min-h-11 w-full bg-base-100"
-          >
-            <option value="">Pilih kelas dan mata pelajaran...</option>
-            {assignments.map((assignment) => (
-              <option key={assignment.id} value={assignment.id}>
-                {assignment.label}
-              </option>
-            ))}
-          </select>
-          {assignmentLocked ? (
-            <p className="text-xs text-base-content/65">
-              Kelas/mata pelajaran terkunci karena soal ini sudah dipakai di {editingItem?.blueprintUsageCount}{' '}
-              kisi-kisi.
-            </p>
-          ) : null}
-        </div>
+      <form.Subscribe
+        selector={(state) => ({
+          hasSubmitted: state.submissionAttempts > 0,
+          selectedAssignmentId: state.values.subjectAssignmentId,
+          teachingDocumentId: state.values.teachingDocumentId,
+          questionType: state.values.questionType,
+          answerKey: state.values.answerKey,
+        })}
+      >
+        {({ hasSubmitted, selectedAssignmentId, teachingDocumentId, questionType, answerKey }) => {
+          const selectedAssignment =
+            assignments.find((a) => a.id === selectedAssignmentId) ?? null
+          const cpObjectives = selectedAssignment?.cpAtpObjectives ?? []
 
-        {/* Penghubung Tujuan Pembelajaran: Pilih dari CP/ATP atau Ketik Manual */}
-        <div className="space-y-3 rounded-field border border-base-300 bg-base-200/35 p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-base-content">
-              <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>Tujuan Pembelajaran (TP)</span>
-            </div>
-            {teachingDocumentId ? (
-              <div className="flex items-center gap-1.5">
-                <Badge variant="info" size="xs" icon={Link2}>
-                  Terhubung CP/ATP{linkedDocTitle ? `: ${linkedDocTitle}` : ''}
-                </Badge>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTeachingDocumentId(null)
-                    setLinkedDocTitle(null)
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1 text-xs text-base-content/65 hover:text-error"
-                  title="Lepaskan tautan CP/ATP"
-                >
-                  <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
-                  Lepas
-                </button>
-              </div>
-            ) : (
-              <Badge variant="neutral" size="xs">
-                Isian Manual
-              </Badge>
-            )}
-          </div>
+          const handlePickCpObjective = (value: string) => {
+            if (!value) return
+            const picked = cpObjectives[Number(value)]
+            if (!picked) return
+            form.setFieldValue('teachingDocumentId', picked.teachingDocumentId)
+            setLinkedDocTitle(picked.documentTitle)
+            form.setFieldValue('learningObjectiveCode', picked.code)
+            form.setFieldValue('learningObjective', picked.objective)
+          }
 
-          {cpObjectives.length > 0 ? (
-            <div className="space-y-1">
-              <label
-                htmlFor={`${formId}-cp-picker`}
-                className="block text-xs font-medium text-base-content/75"
-              >
-                Pilih cepat dari dokumen CP/ATP Anda (opsional)
-              </label>
-              <select
-                id={`${formId}-cp-picker`}
-                defaultValue=""
-                disabled={isPending}
-                onChange={(e) => {
-                  handlePickCpObjective(e.target.value)
-                  e.target.value = ''
-                }}
-                className="select select-bordered select-sm min-h-10 w-full bg-base-100"
-              >
-                <option value="">-- Pilih Tujuan Pembelajaran dari CP/ATP --</option>
-                {cpObjectives.map((tp, idx) => (
-                  <option key={`${tp.teachingDocumentId}-${idx}`} value={String(idx)}>
-                    {tp.code ? `[${tp.code}] ` : ''}
-                    {tp.objective.length > 90 ? `${tp.objective.slice(0, 90)}...` : tp.objective}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <p className="text-xs text-base-content/65">
-              Belum ada dokumen CP/ATP pada penugasan ini — Anda dapat mengetik Tujuan Pembelajaran
-              secara manual di bawah.
-            </p>
-          )}
+          return (
+            <div className="max-h-[62vh] space-y-4 overflow-y-auto pr-1">
+              {/* Penugasan Mengajar */}
+              <form.Field name="subjectAssignmentId">
+                {(field) => (
+                  <SelectField
+                    field={field}
+                    label="Kelas & Mata Pelajaran"
+                    options={assignmentOptions}
+                    placeholder="Pilih kelas dan mata pelajaran..."
+                    required
+                    disabled={assignmentLocked || isPending}
+                    showErrorAlways={hasSubmitted}
+                    helperText={
+                      assignmentLocked
+                        ? `Kelas/mata pelajaran terkunci karena soal ini sudah dipakai di ${editingItem?.blueprintUsageCount} kisi-kisi.`
+                        : undefined
+                    }
+                    onValueChange={() => {
+                      // Lepaskan tautan CP/ATP lama bila berpindah penugasan
+                      form.setFieldValue('teachingDocumentId', null)
+                      setLinkedDocTitle(null)
+                    }}
+                  />
+                )}
+              </form.Field>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <div className="space-y-1 sm:col-span-1">
-              <label htmlFor={`${formId}-tp-code`} className="block text-xs font-medium text-base-content/80">
-                Kode TP (opsional)
-              </label>
-              <input
-                id={`${formId}-tp-code`}
-                type="text"
-                value={learningObjectiveCode}
-                disabled={isPending}
-                onChange={(e) => setLearningObjectiveCode(e.target.value)}
-                placeholder="Contoh: TP-1"
-                className="input input-bordered input-sm min-h-10 w-full bg-base-100"
-              />
-            </div>
-
-            <div className="space-y-1 sm:col-span-3">
-              <label htmlFor={`${formId}-tp-text`} className="block text-xs font-medium text-base-content/80">
-                Rumusan Tujuan Pembelajaran <span className="text-error">*</span>
-              </label>
-              <textarea
-                id={`${formId}-tp-text`}
-                rows={2}
-                value={learningObjective}
-                disabled={isPending}
-                onChange={(e) => setLearningObjective(e.target.value)}
-                placeholder="Tuliskan tujuan pembelajaran yang diukur oleh butir soal ini..."
-                className="textarea textarea-bordered w-full bg-base-100 text-sm"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Jenis Soal & Tingkat Kesulitan */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label htmlFor={`${formId}-type`} className="block text-sm font-medium text-base-content">
-              Jenis Soal <span className="text-error">*</span>
-            </label>
-            <select
-              id={`${formId}-type`}
-              value={questionType}
-              disabled={isPending}
-              onChange={(e) => handleTypeChange(e.target.value as QuestionType)}
-              className="select select-bordered min-h-11 w-full bg-base-100"
-            >
-              {QUESTION_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor={`${formId}-difficulty`} className="block text-sm font-medium text-base-content">
-              Tingkat Kesulitan <span className="text-error">*</span>
-            </label>
-            <select
-              id={`${formId}-difficulty`}
-              value={difficulty}
-              disabled={isPending}
-              onChange={(e) => setDifficulty(e.target.value as QuestionDifficulty)}
-              className="select select-bordered min-h-11 w-full bg-base-100"
-            >
-              {QUESTION_DIFFICULTY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Isi Soal */}
-        <div className="space-y-1.5">
-          <label htmlFor={`${formId}-question`} className="block text-sm font-medium text-base-content">
-            Isi / Pertanyaan Soal <span className="text-error">*</span>
-          </label>
-          <textarea
-            id={`${formId}-question`}
-            rows={4}
-            value={questionText}
-            disabled={isPending}
-            onChange={(e) => setQuestionText(e.target.value)}
-            placeholder="Ketikkan narasi dan pertanyaan soal secara lengkap..."
-            className="textarea textarea-bordered w-full bg-base-100 text-sm"
-          />
-        </div>
-
-        {/* Pilihan Jawaban (khusus Pilihan Ganda) */}
-        {questionType === 'pilihan_ganda' ? (
-          <div className="space-y-3 rounded-field border border-base-300 bg-base-200/25 p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-base-content">
-                Pilihan Jawaban &amp; Kunci <span className="text-error">*</span>
-              </span>
-              {options.length < MULTIPLE_CHOICE_OPTION_LABELS.length ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  icon={Plus}
-                  disabled={isPending}
-                  onClick={handleAddOption}
-                >
-                  Tambah Opsi
-                </Button>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              {options.map((option, idx) => {
-                const isKey = answerKey.trim().toUpperCase() === option.label
-                return (
-                  <div key={option.label} className="flex items-center gap-2">
-                    <label
-                      className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-field border px-2.5 text-xs font-semibold transition-colors ${
-                        isKey
-                          ? 'border-success bg-success/15 text-success'
-                          : 'border-base-300 bg-base-100 text-base-content/75'
-                      }`}
-                      title={`Tandai ${option.label} sebagai kunci jawaban`}
-                    >
-                      <input
-                        type="radio"
-                        name={`${formId}-mc-key`}
-                        checked={isKey}
-                        disabled={isPending}
-                        onChange={() => setAnswerKey(option.label)}
-                        className="radio radio-xs radio-success"
-                      />
-                      <span>{option.label}</span>
-                    </label>
-
-                    <input
-                      type="text"
-                      value={option.text}
-                      disabled={isPending}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setOptions((prev) =>
-                          prev.map((item, itemIdx) =>
-                            itemIdx === idx ? { ...item, text: val } : item,
-                          ),
-                        )
-                      }}
-                      placeholder={`Isi pilihan ${option.label}...`}
-                      className="input input-bordered input-sm min-h-10 flex-1 bg-base-100"
-                    />
-
-                    {options.length > 2 ? (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleRemoveOption(idx)}
-                        aria-label={`Hapus pilihan ${option.label}`}
-                        className="btn btn-ghost btn-sm btn-square text-base-content/60 hover:text-error"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    ) : null}
+              {/* Penghubung Tujuan Pembelajaran: Pilih dari CP/ATP atau Ketik Manual */}
+              <div className="space-y-3 rounded-field border border-base-300 bg-base-200/35 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-base-content">
+                    <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span>Tujuan Pembelajaran (TP)</span>
                   </div>
-                )
-              })}
+                  {teachingDocumentId ? (
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="info" size="xs" icon={Link2}>
+                        Terhubung CP/ATP{linkedDocTitle ? `: ${linkedDocTitle}` : ''}
+                      </Badge>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        icon={Unlink}
+                        disabled={isPending}
+                        onClick={() => {
+                          form.setFieldValue('teachingDocumentId', null)
+                          setLinkedDocTitle(null)
+                        }}
+                        className="text-base-content/70 hover:text-error"
+                        title="Lepaskan tautan CP/ATP"
+                      >
+                        Lepas
+                      </Button>
+                    </div>
+                  ) : (
+                    <Badge variant="neutral" size="xs">
+                      Isian Manual
+                    </Badge>
+                  )}
+                </div>
+
+                {cpObjectives.length > 0 ? (
+                  <FilterSelect
+                    value=""
+                    disabled={isPending}
+                    label="Pilih cepat dari dokumen CP/ATP Anda (opsional)"
+                    placeholder="-- Pilih Tujuan Pembelajaran dari CP/ATP --"
+                    size="sm"
+                    options={cpObjectives.map((tp, idx) => ({
+                      value: String(idx),
+                      label: `${tp.code ? `[${tp.code}] ` : ''}${
+                        tp.objective.length > 90
+                          ? `${tp.objective.slice(0, 90)}...`
+                          : tp.objective
+                      }`,
+                    }))}
+                    onChange={handlePickCpObjective}
+                  />
+                ) : (
+                  <p className="text-xs text-base-content/65">
+                    Belum ada dokumen CP/ATP pada penugasan ini — Anda dapat mengetik Tujuan
+                    Pembelajaran secara manual di bawah.
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                  <form.Field name="learningObjectiveCode">
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        label="Kode TP (opsional)"
+                        size="sm"
+                        maxLength={40}
+                        placeholder="Contoh: TP-1"
+                        disabled={isPending}
+                        showErrorAlways={hasSubmitted}
+                        className="sm:col-span-1"
+                      />
+                    )}
+                  </form.Field>
+
+                  <form.Field name="learningObjective">
+                    {(field) => (
+                      <div className="sm:col-span-3">
+                        <TextareaField
+                          field={field}
+                          label="Rumusan Tujuan Pembelajaran"
+                          rows={2}
+                          minLength={3}
+                          maxLength={1000}
+                          required
+                          disabled={isPending}
+                          placeholder="Tuliskan tujuan pembelajaran yang diukur oleh butir soal ini..."
+                          showErrorAlways={hasSubmitted}
+                        />
+                      </div>
+                    )}
+                  </form.Field>
+                </div>
+              </div>
+
+              {/* Jenis Soal & Tingkat Kesulitan */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <form.Field name="questionType">
+                  {(field) => (
+                    <SelectField
+                      field={field}
+                      label="Jenis Soal"
+                      options={QUESTION_TYPE_OPTIONS}
+                      placeholder=""
+                      required
+                      disabled={isPending}
+                      showErrorAlways={hasSubmitted}
+                      onValueChange={(next) => handleTypeChange(next as QuestionType)}
+                    />
+                  )}
+                </form.Field>
+
+                <form.Field name="difficulty">
+                  {(field) => (
+                    <SelectField
+                      field={field}
+                      label="Tingkat Kesulitan"
+                      options={QUESTION_DIFFICULTY_OPTIONS}
+                      placeholder=""
+                      required
+                      disabled={isPending}
+                      showErrorAlways={hasSubmitted}
+                    />
+                  )}
+                </form.Field>
+              </div>
+
+              {/* Isi Soal */}
+              <form.Field name="questionText">
+                {(field) => (
+                  <TextareaField
+                    field={field}
+                    label="Isi / Pertanyaan Soal"
+                    rows={4}
+                    minLength={5}
+                    maxLength={5000}
+                    required
+                    disabled={isPending}
+                    placeholder="Ketikkan narasi dan pertanyaan soal secara lengkap..."
+                    showErrorAlways={hasSubmitted}
+                  />
+                )}
+              </form.Field>
+
+              {/* Pilihan Jawaban (khusus Pilihan Ganda) */}
+              {questionType === 'pilihan_ganda' ? (
+                <form.Field name="options" mode="array">
+                  {(optionsField) => {
+                    const options = optionsField.state.value
+                    const optionsArrayError = hasSubmitted
+                      ? extractFieldError(optionsField.state.meta.errors)
+                      : undefined
+
+                    return (
+                      <div className="space-y-3 rounded-field border border-base-300 bg-base-200/25 p-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-base-content">
+                            Pilihan Jawaban &amp; Kunci <span className="text-error">*</span>
+                          </span>
+                          {options.length < MULTIPLE_CHOICE_OPTION_LABELS.length ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              icon={Plus}
+                              disabled={isPending}
+                              onClick={handleAddOption}
+                            >
+                              Tambah Opsi
+                            </Button>
+                          ) : null}
+                        </div>
+
+                        <div
+                          role="radiogroup"
+                          aria-label="Pilihan jawaban dan kunci"
+                          className="space-y-2.5"
+                        >
+                          {options.map((option, idx) => {
+                            const isKey = answerKey.trim().toUpperCase() === option.label
+                            return (
+                              <div key={option.label} className="flex items-start gap-2">
+                                <Button
+                                  role="radio"
+                                  aria-checked={isKey}
+                                  variant={isKey ? 'success' : 'outline'}
+                                  size="sm"
+                                  disabled={isPending}
+                                  onClick={() => form.setFieldValue('answerKey', option.label)}
+                                  title={`Tandai ${option.label} sebagai kunci jawaban`}
+                                  className="min-h-10 min-w-10 font-bold"
+                                >
+                                  {option.label}
+                                </Button>
+
+                                <form.Field name={`options[${idx}].text`}>
+                                  {(optTextField) => (
+                                    <TextField
+                                      field={optTextField}
+                                      label={`Isi pilihan ${option.label}`}
+                                      hideLabel
+                                      size="sm"
+                                      required
+                                      maxLength={1000}
+                                      disabled={isPending}
+                                      placeholder={`Isi pilihan ${option.label}...`}
+                                      showErrorAlways={hasSubmitted}
+                                      className="flex-1"
+                                    />
+                                  )}
+                                </form.Field>
+
+                                {options.length > 2 ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    shape="square"
+                                    icon={Trash2}
+                                    disabled={isPending}
+                                    onClick={() => handleRemoveOption(idx)}
+                                    aria-label={`Hapus pilihan ${option.label}`}
+                                    className="min-h-10 text-base-content/60 hover:text-error"
+                                  />
+                                ) : null}
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        <FieldError message={optionsArrayError} />
+
+                        <form.Field name="answerKey">
+                          {(answerKeyField) => (
+                            <FieldError
+                              message={
+                                hasSubmitted
+                                  ? extractFieldError(answerKeyField.state.meta.errors)
+                                  : undefined
+                              }
+                            />
+                          )}
+                        </form.Field>
+
+                        <p className="text-xs text-base-content/65">
+                          Klik tombol huruf di sebelah kiri opsi untuk menentukan{' '}
+                          <strong>Kunci Jawaban</strong> (saat ini:{' '}
+                          <strong>{answerKey.trim().toUpperCase() || '-'}</strong>).
+                        </p>
+                      </div>
+                    )
+                  }}
+                </form.Field>
+              ) : (
+                <form.Field name="answerKey">
+                  {(field) => (
+                    <TextareaField
+                      field={field}
+                      label="Pedoman / Kunci Jawaban Uraian"
+                      rows={3}
+                      minLength={3}
+                      maxLength={3000}
+                      required
+                      disabled={isPending}
+                      placeholder="Tuliskan poin-poin jawaban benar atau kunci uraian..."
+                      showErrorAlways={hasSubmitted}
+                    />
+                  )}
+                </form.Field>
+              )}
+
+              {/* Pedoman Penskoran / Pembahasan Opsional */}
+              <form.Field name="scoringRubric">
+                {(field) => (
+                  <TextareaField
+                    field={field}
+                    label="Pembahasan / Pedoman Penskoran (opsional)"
+                    rows={2}
+                    maxLength={3000}
+                    disabled={isPending}
+                    placeholder="Catatan pembahasan atau kriteria pemberian skor (opsional)..."
+                    showErrorAlways={hasSubmitted}
+                  />
+                )}
+              </form.Field>
             </div>
-
-            <p className="text-xs text-base-content/65">
-              Pilih tombol bulat di sebelah huruf opsi untuk menentukan <strong>Kunci Jawaban</strong>{' '}
-              (saat ini: <strong>{answerKey.trim().toUpperCase() || '-'}</strong>).
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <label htmlFor={`${formId}-answer`} className="block text-sm font-medium text-base-content">
-              Pedoman / Kunci Jawaban Uraian <span className="text-error">*</span>
-            </label>
-            <textarea
-              id={`${formId}-answer`}
-              rows={3}
-              value={answerKey}
-              disabled={isPending}
-              onChange={(e) => setAnswerKey(e.target.value)}
-              placeholder="Tuliskan poin-poin jawaban benar atau kunci uraian..."
-              className="textarea textarea-bordered w-full bg-base-100 text-sm"
-            />
-          </div>
-        )}
-
-        {/* Pedoman Penskoran / Pembahasan Opsional */}
-        <div className="space-y-1.5">
-          <label htmlFor={`${formId}-rubric`} className="block text-sm font-medium text-base-content">
-            Pembahasan / Pedoman Penskoran (opsional)
-          </label>
-          <textarea
-            id={`${formId}-rubric`}
-            rows={2}
-            value={scoringRubric}
-            disabled={isPending}
-            onChange={(e) => setScoringRubric(e.target.value)}
-            placeholder="Catatan pembahasan atau kriteria pemberian skor (opsional)..."
-            className="textarea textarea-bordered w-full bg-base-100 text-sm"
-          />
-        </div>
-      </div>
+          )
+        }}
+      </form.Subscribe>
 
       <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+        <Button variant="outline" onClick={onClose} disabled={isPending}>
           Batal
         </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          icon={Save}
-          loading={isPending}
-          loadingLabel="Menyimpan..."
-        >
-          {editingItem ? 'Simpan Perubahan' : 'Simpan Butir Soal'}
-        </Button>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <SubmitButton
+              isSubmitting={isSubmitting || isPending}
+              loadingLabel="Menyimpan..."
+              icon={Save}
+            >
+              {editingItem ? 'Simpan Perubahan' : 'Simpan Butir Soal'}
+            </SubmitButton>
+          )}
+        </form.Subscribe>
       </div>
     </form>
   )

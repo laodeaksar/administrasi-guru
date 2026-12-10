@@ -36,7 +36,6 @@ interface SettingsMenuItem {
   icon: LucideIcon
   adminOnly?: boolean
   teacherOnly?: boolean
-  withRedirect?: boolean
 }
 
 const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
@@ -53,7 +52,6 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
       'Atur nama sekolah, jenjang pendidikan, serta pola hari masuk sekolah (Senin–Jumat atau Senin–Sabtu).',
     icon: Building2,
     adminOnly: true,
-    withRedirect: true,
   },
   {
     to: '/pengaturan/tahun-ajaran',
@@ -68,7 +66,6 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
     description: 'Tetapkan rentang nilai, batas ketuntasan, dan aturan nilai remedial.',
     icon: SlidersHorizontal,
     adminOnly: true,
-    withRedirect: true,
   },
   {
     to: '/pengaturan/presensi',
@@ -76,7 +73,6 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
     description: 'Tentukan apakah status Sakit dan Izin dihitung hadir dalam rekap kehadiran.',
     icon: ClipboardCheck,
     adminOnly: true,
-    withRedirect: true,
   },
   {
     to: '/pengaturan/pengguna',
@@ -99,16 +95,6 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
       'Atur aktif/nonaktif unggah file, pilihan penyimpanan server, batas ukuran (1–4 MB), dan jenis file yang diizinkan.',
     icon: UploadCloud,
     adminOnly: true,
-    withRedirect: true,
-  },
-  {
-    to: '/pengaturan/unggah-file',
-    title: 'Pengaturan Unggah File',
-    description:
-      'Atur aktif/nonaktif unggah file, pilihan penyimpanan server, batas ukuran (1–4 MB), dan jenis file yang diizinkan.',
-    icon: UploadCloud,
-    adminOnly: true,
-    withRedirect: true,
   },
   {
     to: '/pengaturan/kategori-penilaian',
@@ -116,7 +102,6 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
     description: 'Atur komponen formatif, sumatif, dan bobot persen (total 100%) per kelas dan mata pelajaran yang Anda ampu.',
     icon: Layers,
     teacherOnly: true,
-    withRedirect: true,
   },
 ]
 
@@ -135,13 +120,7 @@ export function SettingsMenu({ user }: SettingsMenuProps) {
       <Link
         key={item.to}
         to={item.to}
-        search={
-          item.to === '/pengaturan/kategori-penilaian'
-            ? { assignmentId: '', redirect: '/pengaturan' }
-            : item.withRedirect
-              ? { redirect: '/pengaturan' }
-              : undefined
-        }
+        search={item.to === '/pengaturan/kategori-penilaian' ? { assignmentId: '' } : undefined}
         className="group flex items-start justify-between gap-4 rounded-box border border-base-300 bg-base-100 p-5 transition-colors hover:border-primary/50 hover:bg-base-100 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <div className="flex min-w-0 items-start gap-3.5">

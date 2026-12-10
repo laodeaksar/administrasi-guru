@@ -34,7 +34,7 @@ export function Tabs<TValue extends string = string>({
   className = '',
 }: TabsProps<TValue>) {
   return (
-    <div className="max-w-full overflow-x-auto">
+    <div className="max-w-full shrink-0 overflow-x-auto">
       <div
         role="tablist"
         aria-label={ariaLabel}
@@ -57,7 +57,7 @@ export function Tabs<TValue extends string = string>({
                   onChange(item.value)
                 }
               }}
-              className={`tab gap-1.5 whitespace-nowrap font-medium transition-colors ${
+              className={`tab shrink-0 flex-nowrap gap-1.5 whitespace-nowrap font-medium transition-colors ${
                 isActive
                   ? 'tab-active [--tab-bg:var(--color-primary)] bg-primary text-primary-content hover:text-primary-content'
                   : 'text-base-content/70 hover:text-base-content'

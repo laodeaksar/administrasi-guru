@@ -121,28 +121,6 @@ settingsRoutes.put(
   },
 )
 
-// Memperbarui pengaturan unggah file seragam untuk Bank Materi & Perangkat Ajar (/pengaturan/unggah-file)
-settingsRoutes.put(
-  '/unggah-file',
-  zValidator('json', uploadSettingsSchema, (result, c) => {
-    if (!result.success) {
-      return c.json(formatZodValidationResponse(result.error.issues), 400)
-    }
-  }),
-  async (c) => {
-    const body = c.req.valid('json')
-    const result = await updateUploadSettings(body)
-    if (!result.ok) {
-      return c.json({ code: result.code, message: result.message }, result.status)
-    }
-
-    return c.json({
-      settings: result.data,
-      message: 'Pengaturan unggah file berhasil disimpan.',
-    })
-  },
-)
-
 // Membaca daftar tahun ajaran (pencarian, urutan, halaman)
 settingsRoutes.get('/tahun-ajaran', async (c) => {
   const parsedSearch = academicYearSearchSchema.parse({

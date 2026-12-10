@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { TableRowActions } from '@/components/ui/table-row-actions'
 import type { SubjectAssignmentDto } from '@/shared/types/master-data'
 
 export function AssignmentClassCell({ item }: { item: SubjectAssignmentDto }) {
@@ -52,28 +52,28 @@ export function AssignmentActionsCell({
   onDelete,
 }: AssignmentActionsCellProps) {
   return (
-    <div className="inline-flex items-center justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="xs"
-        icon={Pencil}
-        disabled={isBusy}
-        onClick={() => onEdit(item)}
-        className="text-base-content/80 hover:text-base-content"
-        aria-label={`Ubah penugasan ${item.subjectName}`}
-      >
-        Ubah
-      </Button>
-      <Button
-        variant="ghost-error"
-        size="xs"
-        icon={Trash2}
-        disabled={isBusy}
-        onClick={() => onDelete(item)}
-        aria-label={`Hapus penugasan ${item.subjectName}`}
-      >
-        Hapus
-      </Button>
-    </div>
+    <TableRowActions
+      menuLabel={`Menu aksi penugasan ${item.subjectName}`}
+      busy={isBusy}
+      actions={[
+        {
+          key: 'edit',
+          label: 'Ubah',
+          icon: Pencil,
+          disabled: isBusy,
+          ariaLabel: `Ubah penugasan ${item.subjectName}`,
+          onClick: () => onEdit(item),
+        },
+        {
+          key: 'delete',
+          label: 'Hapus',
+          icon: Trash2,
+          variant: 'danger',
+          disabled: isBusy,
+          ariaLabel: `Hapus penugasan ${item.subjectName}`,
+          onClick: () => onDelete(item),
+        },
+      ]}
+    />
   )
 }

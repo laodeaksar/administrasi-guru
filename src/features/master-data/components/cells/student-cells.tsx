@@ -1,6 +1,6 @@
 import { CheckCircle2, Clock, KeyRound, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { TableRowActions } from '@/components/ui/table-row-actions'
 import { STUDENT_GENDER_LABELS } from '@/shared/constants/academic'
 import type { StudentDto } from '@/shared/types/master-data'
 
@@ -86,55 +86,48 @@ export function StudentActionsCell({
   onDelete,
 }: StudentActionsCellProps) {
   return (
-    <div className="inline-flex flex-wrap items-center justify-end gap-1">
-      {!item.hasAccount ? (
-        <Button
-          variant="outline"
-          size="xs"
-          icon={UserPlus}
-          loading={isBusy}
-          loadingLabel="Memproses..."
-          onClick={() => onCreateAccount(item)}
-          className="border-primary/40 text-primary hover:border-primary hover:bg-primary hover:text-primary-content"
-        >
-          Buat Akun
-        </Button>
-      ) : (
-        <Button
-          variant="outline"
-          size="xs"
-          icon={KeyRound}
-          loading={isBusy}
-          loadingLabel="Memproses..."
-          onClick={() => onRegeneratePassword(item)}
-          className="hover:border-primary hover:bg-primary/10 hover:text-primary"
-        >
-          Reset Sandi
-        </Button>
-      )}
-
-      <Button
-        variant="ghost"
-        size="xs"
-        icon={Pencil}
-        disabled={isBusy}
-        onClick={() => onEdit(item)}
-        className="text-base-content/80 hover:text-base-content"
-        aria-label={`Ubah siswa ${item.name}`}
-      >
-        Ubah
-      </Button>
-
-      <Button
-        variant="ghost-error"
-        size="xs"
-        icon={Trash2}
-        disabled={isBusy}
-        onClick={() => onDelete(item)}
-        aria-label={`Hapus siswa ${item.name}`}
-      >
-        Hapus
-      </Button>
-    </div>
+    <TableRowActions
+      menuLabel={`Menu aksi siswa ${item.name}`}
+      busy={isBusy}
+      actions={[
+        !item.hasAccount
+          ? {
+              key: 'create-account',
+              label: 'Buat Akun',
+              icon: UserPlus,
+              variant: 'primary',
+              disabled: isBusy,
+              loading: isBusy,
+              loadingLabel: 'Memproses...',
+              onClick: () => onCreateAccount(item),
+            }
+          : {
+              key: 'reset-password',
+              label: 'Reset Sandi',
+              icon: KeyRound,
+              disabled: isBusy,
+              loading: isBusy,
+              loadingLabel: 'Memproses...',
+              onClick: () => onRegeneratePassword(item),
+            },
+        {
+          key: 'edit',
+          label: 'Ubah',
+          icon: Pencil,
+          disabled: isBusy,
+          ariaLabel: `Ubah siswa ${item.name}`,
+          onClick: () => onEdit(item),
+        },
+        {
+          key: 'delete',
+          label: 'Hapus',
+          icon: Trash2,
+          variant: 'danger',
+          disabled: isBusy,
+          ariaLabel: `Hapus siswa ${item.name}`,
+          onClick: () => onDelete(item),
+        },
+      ]}
+    />
   )
 }

@@ -10,8 +10,8 @@ import {
   Video,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { type TableRowActionItem, TableRowActions } from '@/components/ui/table-row-actions'
 import { formatDate } from '@/lib/format'
 import {
   formatMaterialFileSize,
@@ -55,7 +55,7 @@ export function MaterialTypeBadge({ type }: { type: TeachingMaterialType }) {
 
 export function MaterialTitleCell({ item }: { item: TeachingMaterialDto }) {
   return (
-    <div className="max-w-md min-w-0 space-y-1">
+    <div className="max-w-md min-w-0 space-y-1 whitespace-normal">
       <p className="font-medium text-base-content">{item.title}</p>
       {item.description ? (
         <p className="line-clamp-2 text-xs text-base-content/70">{item.description}</p>
@@ -140,56 +140,61 @@ export function MaterialActionsCell({
       ? sanitizeExternalHttpUrl(item.externalUrl)
       : null
 
+  const actions: TableRowActionItem[] = []
+
+  if (safeExternalUrl) {
+    actions.push({
+      key: 'open-link',
+      label: 'Buka Tautan',
+      icon: ExternalLink,
+      variant: 'primary',
+      singleButtonVariant: 'ghost',
+      href: safeExternalUrl,
+      external: true,
+      title: 'Buka tautan materi di tab baru',
+    })
+  }
+
+  if (item.sourceType === MATERIAL_SOURCE_TYPES.FILE) {
+    actions.push({
+      key: 'download',
+      label: 'Unduh File',
+      icon: Download,
+      variant: 'primary',
+      singleButtonVariant: 'ghost',
+      href: `/api/bank-materi/${item.id}/unduh`,
+      title: 'Unduh file materi',
+    })
+  }
+
+  if (canManageOwn && item.isOwner) {
+    actions.push(
+      {
+        key: 'edit',
+        label: 'Ubah',
+        icon: Pencil,
+        ariaLabel: `Ubah materi ${item.title}`,
+        title: 'Ubah materi',
+        onClick: () => onEdit(item),
+      },
+      {
+        key: 'delete',
+        label: 'Hapus',
+        icon: Trash2,
+        variant: 'danger',
+        disabled: isDeleting,
+        ariaLabel: `Hapus materi ${item.title}`,
+        title: 'Hapus materi',
+        onClick: () => onDelete(item),
+      },
+    )
+  }
+
   return (
-    <div className="flex items-center justify-end gap-1">
-      {safeExternalUrl ? (
-        <a
-          href={safeExternalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-ghost btn-xs gap-1 font-medium text-primary hover:bg-primary/10"
-          title="Buka tautan materi di tab baru"
-        >
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Buka</span>
-        </a>
-      ) : null}
-
-      {item.sourceType === MATERIAL_SOURCE_TYPES.FILE ? (
-        <a
-          href={`/api/bank-materi/${item.id}/unduh`}
-          className="btn btn-ghost btn-xs gap-1 font-medium text-primary hover:bg-primary/10"
-          title="Unduh file materi"
-        >
-          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Unduh</span>
-        </a>
-      ) : null}
-
-      {canManageOwn && item.isOwner ? (
-        <>
-          <Button
-            variant="ghost"
-            size="xs"
-            shape="square"
-            icon={Pencil}
-            onClick={() => onEdit(item)}
-            aria-label={`Ubah materi ${item.title}`}
-            title="Ubah materi"
-          />
-          <Button
-            variant="ghost"
-            size="xs"
-            shape="square"
-            icon={Trash2}
-            disabled={isDeleting}
-            onClick={() => onDelete(item)}
-            aria-label={`Hapus materi ${item.title}`}
-            title="Hapus materi"
-            className="text-error hover:bg-error/10 hover:text-error"
-          />
-        </>
-      ) : null}
-    </div>
+    <TableRowActions
+      menuLabel={`Menu aksi materi ${item.title}`}
+      busy={isDeleting}
+      actions={actions}
+    />
   )
 }

@@ -25,7 +25,7 @@ export function UserIdentifierCell({ user }: { user: ManagedUserDto }) {
 
 export function UserRoleCell({ user }: { user: ManagedUserDto }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-nowrap items-center gap-1.5">
       <Badge variant="primary" size="xs">
         {USER_ROLE_LABELS[user.role]}
       </Badge>

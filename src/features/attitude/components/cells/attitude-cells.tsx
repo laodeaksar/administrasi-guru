@@ -1,6 +1,6 @@
 import { AlertTriangle, Award, Eye, Lock, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { type TableRowActionItem, TableRowActions } from '@/components/ui/table-row-actions'
 import { formatDate } from '@/lib/format'
 import {
   ATTITUDE_CATEGORIES,
@@ -72,7 +72,7 @@ export function AttitudeDescriptionCell({
   isHomeroomOnly: boolean
 }) {
   return (
-    <div className="max-w-md space-y-1">
+    <div className="max-w-md space-y-1 whitespace-normal">
       <p className="line-clamp-2 text-sm text-base-content/85">{description}</p>
       {showTeacher || isHomeroomOnly ? (
         <p className="text-xs text-base-content/60">
@@ -99,41 +99,46 @@ export function AttitudeActionsCell({
   onEdit,
   onDelete,
 }: AttitudeActionsCellProps) {
+  const actions: TableRowActionItem[] = [
+    {
+      key: 'detail',
+      label: 'Lihat Detail',
+      icon: Eye,
+      singleButtonVariant: 'ghost',
+      ariaLabel: `Lihat detail catatan ${item.studentName}`,
+      title: 'Lihat detail',
+      onClick: () => onViewDetail(item),
+    },
+  ]
+
+  if (item.canEdit) {
+    actions.push(
+      {
+        key: 'edit',
+        label: 'Ubah',
+        icon: Pencil,
+        ariaLabel: `Ubah catatan ${item.studentName}`,
+        title: 'Ubah catatan',
+        onClick: () => onEdit(item),
+      },
+      {
+        key: 'delete',
+        label: 'Hapus',
+        icon: Trash2,
+        variant: 'danger',
+        disabled: isDeleting,
+        ariaLabel: `Hapus catatan ${item.studentName}`,
+        title: 'Hapus catatan',
+        onClick: () => onDelete(item),
+      },
+    )
+  }
+
   return (
-    <div className="flex items-center justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="xs"
-        shape="square"
-        icon={Eye}
-        onClick={() => onViewDetail(item)}
-        aria-label={`Lihat detail catatan ${item.studentName}`}
-        title="Lihat detail"
-      />
-      {item.canEdit ? (
-        <>
-          <Button
-            variant="ghost"
-            size="xs"
-            shape="square"
-            icon={Pencil}
-            onClick={() => onEdit(item)}
-            aria-label={`Ubah catatan ${item.studentName}`}
-            title="Ubah catatan"
-          />
-          <Button
-            variant="ghost"
-            size="xs"
-            shape="square"
-            icon={Trash2}
-            disabled={isDeleting}
-            onClick={() => onDelete(item)}
-            aria-label={`Hapus catatan ${item.studentName}`}
-            title="Hapus catatan"
-            className="text-error hover:bg-error/10 hover:text-error"
-          />
-        </>
-      ) : null}
-    </div>
+    <TableRowActions
+      menuLabel={`Menu aksi catatan sikap ${item.studentName}`}
+      busy={isDeleting}
+      actions={actions}
+    />
   )
 }

@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router'
 import {
   AlertCircle,
   Calendar,
@@ -150,6 +151,7 @@ export function AcademicCalendarView({
   onSearchStateChange,
 }: AcademicCalendarViewProps) {
   const isAdmin = role === USER_ROLES.ADMIN
+  const currentHref = useRouterState({ select: (state) => state.location.href })
   const overviewQuery = useCalendarOverviewQuery({
     academicYearId: searchState.academicYearId,
     type: searchState.type,
@@ -201,14 +203,26 @@ export function AcademicCalendarView({
               </Badge>
             ) : null}
             {isAdmin ? (
-              <LinkButton
-                to="/pengaturan/kalender-akademik"
-                variant="primary"
-                size="sm"
-                icon={Settings}
-              >
-                Kelola Kalender
-              </LinkButton>
+              <>
+                <LinkButton
+                  to="/pengaturan/sekolah"
+                  search={{ redirect: currentHref }}
+                  variant="outline"
+                  size="sm"
+                  icon={Settings}
+                  title={`Ubah pola hari masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)})`}
+                >
+                  Pola: {schoolDaysPerWeek} Hari
+                </LinkButton>
+                <LinkButton
+                  to="/pengaturan/kalender-akademik"
+                  variant="primary"
+                  size="sm"
+                  icon={Settings}
+                >
+                  Kelola Kalender
+                </LinkButton>
+              </>
             ) : null}
           </>
         }

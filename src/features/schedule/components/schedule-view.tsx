@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router'
 import {
   AlertTriangle,
   CalendarClock,
@@ -51,6 +52,7 @@ export interface ScheduleViewProps {
 export function ScheduleView({ role, searchState, onSearchStateChange }: ScheduleViewProps) {
   const toast = useToast()
   const confirm = useConfirm()
+  const currentHref = useRouterState({ select: (state) => state.location.href })
   const canEdit = role === USER_ROLES.ADMIN
   const isTeacher = role === USER_ROLES.TEACHER
 
@@ -153,11 +155,20 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
         isTeacher,
         canEdit,
         busyRowId,
+        schoolDaysPerWeek,
         holidayDaysSet,
         onEdit: handleOpenEdit,
         onDelete: (item) => void handleDelete(item),
       }),
-    [busyRowId, canEdit, handleDelete, handleOpenEdit, holidayDaysSet, isTeacher],
+    [
+      busyRowId,
+      canEdit,
+      handleDelete,
+      handleOpenEdit,
+      holidayDaysSet,
+      isTeacher,
+      schoolDaysPerWeek,
+    ],
   )
 
   const noActiveAcademicYear = !isLoading && activeAcademicYear === null
@@ -177,14 +188,26 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
         }
         actions={
           canEdit ? (
-            <HeaderButton
-              variant="primary"
-              icon={Plus}
-              onClick={handleOpenCreate}
-              disabled={noActiveAcademicYear || noAssignmentsForAdmin}
-            >
-              Tambah Jadwal
-            </HeaderButton>
+            <>
+              <LinkButton
+                to="/pengaturan/sekolah"
+                search={{ redirect: currentHref }}
+                variant="outline"
+                size="sm"
+                icon={Settings}
+                title={`Ubah pola hari masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)})`}
+              >
+                Pola: {schoolDaysPerWeek} Hari
+              </LinkButton>
+              <HeaderButton
+                variant="primary"
+                icon={Plus}
+                onClick={handleOpenCreate}
+                disabled={noActiveAcademicYear || noAssignmentsForAdmin}
+              >
+                Tambah Jadwal
+              </HeaderButton>
+            </>
           ) : activeAcademicYear ? (
             <Badge variant="success" size="sm">
               {activeAcademicYear.label}
@@ -297,6 +320,7 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
               {canEdit ? (
                 <LinkButton
                   to="/pengaturan/sekolah"
+                  search={{ redirect: currentHref }}
                   variant="outline"
                   size="xs"
                   icon={Settings}

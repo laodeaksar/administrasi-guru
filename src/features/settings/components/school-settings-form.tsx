@@ -1,5 +1,5 @@
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, RefreshCw, Save } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { RadioField, SelectField, SubmitButton, TextField } from '@/components/form'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import {
   useUpdateSchoolIdentityMutation,
 } from '@/features/settings/queries/settings-queries'
 import { type NavigateBackFn, useBackNavigation } from '@/hooks/use-back-navigation'
+import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   normalizeSchoolDaysPerWeek,
@@ -84,14 +85,19 @@ function SchoolSettingsFormContent({
   onBack: NavigateBackFn
 }) {
   const toast = useToast()
+  const confirm = useConfirm()
   const updateMutation = useUpdateSchoolIdentityMutation()
   const [serverError, setServerError] = useState<string | null>(null)
+
+  const currentSchoolDays = normalizeSchoolDaysPerWeek(settings.schoolDaysPerWeek)
+  const saturdayScheduleCount = settings.schoolDaysImpact?.saturdayScheduleCount ?? 0
+  const activeAcademicYearLabel = settings.schoolDaysImpact?.activeAcademicYearLabel ?? null
 
   const form = useForm({
     defaultValues: {
       schoolName: settings.schoolName ?? '',
       educationLevel: settings.educationLevel ?? '',
-      schoolDaysPerWeek: String(normalizeSchoolDaysPerWeek(settings.schoolDaysPerWeek)) as '5' | '6',
+      schoolDaysPerWeek: String(currentSchoolDays) as '5' | '6',
     } satisfies SchoolIdentityFormState,
     validators: {
       onSubmit: ({ value }) => {
@@ -123,6 +129,25 @@ function SchoolSettingsFormContent({
       })
       if (!parsed.success) {
         return
+      }
+
+      // Konfirmasi khusus saat berpindah dari 6 hari ke 5 hari sementara masih ada jadwal hari Sabtu pada tahun ajaran aktif
+      if (
+        currentSchoolDays === 6 &&
+        parsed.data.schoolDaysPerWeek === 5 &&
+        saturdayScheduleCount > 0
+      ) {
+        const yearSuffix = activeAcademicYearLabel ? ` (${activeAcademicYearLabel})` : ''
+        const accepted = await confirm({
+          variant: 'warning',
+          title: 'Pindah ke Pola 5 Hari Masuk Sekolah?',
+          description: `Terdapat ${saturdayScheduleCount} jadwal mengajar pada hari Sabtu di tahun ajaran aktif${yearSuffix}. Jadwal tersebut tidak akan dihapus, melainkan ditandai Nonaktif dan dapat dipindahkan ke Senin–Jumat atau dihapus di halaman Jadwal Mengajar.`,
+          confirmLabel: 'Ya, Simpan Pola 5 Hari',
+          cancelLabel: 'Batal',
+        })
+        if (!accepted) {
+          return
+        }
       }
 
       try {
@@ -194,12 +219,82 @@ function SchoolSettingsFormContent({
                     options={SCHOOL_DAYS_PER_WEEK_OPTIONS}
                     variant="card"
                     columns={2}
-                    helperText="Pengaturan ini otomatis menyesuaikan perhitungan hari efektif Kalender Akademik, minggu efektif Prota/Prosem, dan pilihan hari pada Jadwal Mengajar."
+                    helperText="Pengaturan ini berlaku untuk seluruh sekolah dan otomatis menyesuaikan Kalender Akademik, minggu efektif Prota/Prosem, pilihan hari Jadwal Mengajar, serta jadwal aktif di Dasbor."
                     required
                     showErrorAlways={hasSubmitted}
                   />
                 )}
               </form.Field>
+
+              {saturdayScheduleCount > 0 ? (
+                <form.Subscribe selector={(state) => state.values.schoolDaysPerWeek}>
+                  {(selectedDays) => {
+                    const yearSuffix = activeAcademicYearLabel
+                      ? ` (${activeAcademicYearLabel})`
+                      : ''
+                    if (selectedDays === '5') {
+                      return (
+                        <div
+                          role="status"
+                          className="flex items-start gap-2.5 rounded-field border border-warning/45 bg-warning/10 px-3.5 py-3 text-xs text-base-content"
+                        >
+                          <AlertTriangle
+                            className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                            aria-hidden="true"
+                          />
+                          <p className="leading-relaxed">
+                            {currentSchoolDays === 6 ? (
+                              <>
+                                Terdapat{' '}
+                                <span className="font-semibold tabular-nums">
+                                  {saturdayScheduleCount} jadwal
+                                </span>{' '}
+                                di hari Sabtu pada tahun ajaran aktif{yearSuffix}. Saat disimpan ke
+                                pola 5 hari, jadwal tersebut tidak dihapus melainkan ditandai{' '}
+                                <span className="font-semibold">Nonaktif</span> di Jadwal Mengajar.
+                              </>
+                            ) : (
+                              <>
+                                Saat ini masih terdapat{' '}
+                                <span className="font-semibold tabular-nums">
+                                  {saturdayScheduleCount} jadwal lama
+                                </span>{' '}
+                                di hari Sabtu pada tahun ajaran aktif{yearSuffix} yang berstatus{' '}
+                                <span className="font-semibold">Nonaktif</span>. Anda dapat
+                                memindahkan atau menghapusnya di halaman Jadwal Mengajar.
+                              </>
+                            )}
+                          </p>
+                        </div>
+                      )
+                    }
+
+                    if (currentSchoolDays === 5 && selectedDays === '6') {
+                      return (
+                        <div
+                          role="status"
+                          className="flex items-start gap-2.5 rounded-field border border-info/35 bg-info/10 px-3.5 py-3 text-xs text-base-content"
+                        >
+                          <Info
+                            className="mt-0.5 h-4 w-4 shrink-0 text-info"
+                            aria-hidden="true"
+                          />
+                          <p className="leading-relaxed">
+                            Sebanyak{' '}
+                            <span className="font-semibold tabular-nums">
+                              {saturdayScheduleCount} jadwal hari Sabtu
+                            </span>{' '}
+                            pada tahun ajaran aktif{yearSuffix} yang sebelumnya berstatus Nonaktif
+                            akan otomatis aktif kembali setelah disimpan ke pola 6 hari.
+                          </p>
+                        </div>
+                      )
+                    }
+
+                    return null
+                  }}
+                </form.Subscribe>
+              ) : null}
             </>
           )}
         </form.Subscribe>

@@ -14,6 +14,7 @@ export interface TeachingScheduleColumnOptions {
   isTeacher: boolean
   canEdit: boolean
   busyRowId: string | null
+  schoolDaysPerWeek: number
   holidayDaysSet?: ReadonlySet<number>
   onEdit: (item: TeachingScheduleDto) => void
   onDelete: (item: TeachingScheduleDto) => void
@@ -23,6 +24,7 @@ export function createTeachingScheduleColumns({
   isTeacher,
   canEdit,
   busyRowId,
+  schoolDaysPerWeek,
   holidayDaysSet,
   onEdit,
   onDelete,
@@ -36,6 +38,7 @@ export function createTeachingScheduleColumns({
           <ScheduleDayCell
             dayOfWeek={day}
             isHolidayThisWeek={Boolean(holidayDaysSet?.has(day))}
+            isInactiveDay={day > schoolDaysPerWeek}
           />
         )
       },

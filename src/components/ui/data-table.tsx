@@ -57,6 +57,7 @@ export const dataTableFeatures = tableFeatures({
   columnMeta: {} as {
     align?: 'left' | 'right' | 'center'
     numeric?: boolean
+    wrap?: boolean
   },
 })
 
@@ -316,11 +317,12 @@ export function DataTable<TData extends RowData>({
                             ? 'text-center'
                             : 'text-left'
                       const numericClass = meta?.numeric ? 'tabular-nums' : ''
+                      const wrapClass = meta?.wrap ? 'whitespace-normal' : 'whitespace-nowrap'
 
                       return (
                         <td
                           key={cell.id}
-                          className={`py-3 text-base-content ${alignClass} ${numericClass}`}
+                          className={`py-3 text-base-content ${alignClass} ${numericClass} ${wrapClass}`}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>

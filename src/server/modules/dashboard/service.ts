@@ -22,6 +22,10 @@ import { calculateAttendanceMetrics } from '@/server/modules/attendance/service'
 import { getHolidayMarkersForDate } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
 import { extractProsemPlannedMeetings } from '@/server/modules/teaching-document/calendar-helper'
+import {
+  normalizeSchoolDaysPerWeek,
+  type SchoolDaysPerWeek,
+} from '@/shared/constants/calendar'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { getCurrentYearMonth } from '@/shared/schemas/attendance'
 import {
@@ -338,6 +342,7 @@ export function buildAttendanceChartPoints(params: {
 async function getSchoolDashboardContext(): Promise<{
   schoolName: string | null
   educationLevel: string | null
+  schoolDaysPerWeek: SchoolDaysPerWeek
   attendanceRule: AttendanceRuleSummaryDto
   gradingRule: GradingRuleSummaryDto
 }> {
@@ -346,6 +351,7 @@ async function getSchoolDashboardContext(): Promise<{
     .select({
       schoolName: schoolSettings.schoolName,
       educationLevel: schoolSettings.educationLevel,
+      schoolDaysPerWeek: schoolSettings.schoolDaysPerWeek,
       sickCountsAsPresent: schoolSettings.sickCountsAsPresent,
       excusedCountsAsPresent: schoolSettings.excusedCountsAsPresent,
       minScore: schoolSettings.minScore,
@@ -385,6 +391,7 @@ async function getSchoolDashboardContext(): Promise<{
   return {
     schoolName: row?.schoolName ?? null,
     educationLevel: row?.educationLevel ?? null,
+    schoolDaysPerWeek: normalizeSchoolDaysPerWeek(row?.schoolDaysPerWeek),
     attendanceRule: {
       configured: attendanceConfigured,
       sickCountsAsPresent: row?.sickCountsAsPresent ?? null,
@@ -409,6 +416,7 @@ async function buildTeacherDashboard(params: {
   academicYearId: string
   todayDate: string
   todayWeekday: number
+  schoolDaysPerWeek: SchoolDaysPerWeek
   attendanceRule: AttendanceRuleSummaryDto
 }): Promise<TeacherDashboardDataDto> {
   const db = getDb()
@@ -472,32 +480,34 @@ async function buildTeacherDashboard(params: {
     semesterJournalCountRows,
     approvedProsemByAssignment,
   ] = await Promise.all([
-    db
-      .select({
-        scheduleId: teachingSchedules.id,
-        subjectAssignmentId: teachingSchedules.subjectAssignmentId,
-        dayOfWeek: teachingSchedules.dayOfWeek,
-        startTime: teachingSchedules.startTime,
-        endTime: teachingSchedules.endTime,
-        classId: classes.id,
-        className: classes.name,
-        subjectCode: subjects.code,
-        subjectName: subjects.name,
-      })
-      .from(teachingSchedules)
-      .innerJoin(
-        subjectAssignments,
-        eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id),
-      )
-      .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
-      .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
-      .where(
-        and(
-          inArray(teachingSchedules.subjectAssignmentId, assignmentIds),
-          eq(teachingSchedules.dayOfWeek, params.todayWeekday),
-        ),
-      )
-      .orderBy(asc(teachingSchedules.startTime)),
+    params.todayWeekday <= params.schoolDaysPerWeek
+      ? db
+          .select({
+            scheduleId: teachingSchedules.id,
+            subjectAssignmentId: teachingSchedules.subjectAssignmentId,
+            dayOfWeek: teachingSchedules.dayOfWeek,
+            startTime: teachingSchedules.startTime,
+            endTime: teachingSchedules.endTime,
+            classId: classes.id,
+            className: classes.name,
+            subjectCode: subjects.code,
+            subjectName: subjects.name,
+          })
+          .from(teachingSchedules)
+          .innerJoin(
+            subjectAssignments,
+            eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id),
+          )
+          .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
+          .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+          .where(
+            and(
+              inArray(teachingSchedules.subjectAssignmentId, assignmentIds),
+              eq(teachingSchedules.dayOfWeek, params.todayWeekday),
+            ),
+          )
+          .orderBy(asc(teachingSchedules.startTime))
+      : Promise.resolve([]),
     db
       .select({
         id: teachingJournals.id,
@@ -1394,6 +1404,7 @@ export async function getDashboardData(
       academicYearId: activeAcademicYear.id,
       todayDate,
       todayWeekday,
+      schoolDaysPerWeek: schoolContext.schoolDaysPerWeek,
       attendanceRule: schoolContext.attendanceRule,
     })
     return base

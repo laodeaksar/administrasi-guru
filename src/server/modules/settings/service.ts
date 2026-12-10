@@ -1,7 +1,12 @@
-import { and, asc, desc, eq, ilike, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, ilike, ne, or, sql } from 'drizzle-orm'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
-import { academicYears, schoolSettings } from '@/server/db/schema'
+import {
+  academicYears,
+  schoolSettings,
+  subjectAssignments,
+  teachingSchedules,
+} from '@/server/db/schema'
 import {
   buildUploadStorageStatus,
   getServerStorageCapabilities,
@@ -26,6 +31,7 @@ import type {
 import type {
   AcademicYearDto,
   AcademicYearListResponse,
+  SchoolDaysImpactSummaryDto,
   SchoolSettingsDto,
 } from '@/shared/types/settings'
 
@@ -107,17 +113,61 @@ function mapAcademicYearRow(row: typeof academicYears.$inferSelect): AcademicYea
   }
 }
 
+// Menghitung jumlah jadwal hari Sabtu (hari > 5) pada tahun ajaran aktif untuk konfirmasi saat pindah 6 → 5 hari
+async function getSchoolDaysImpactSummary(): Promise<SchoolDaysImpactSummaryDto> {
+  const db = getDb()
+  const activeRows = await db
+    .select({
+      id: academicYears.id,
+      name: academicYears.name,
+      semester: academicYears.semester,
+    })
+    .from(academicYears)
+    .where(eq(academicYears.isActive, true))
+    .limit(1)
+
+  const activeYear = activeRows[0]
+  if (!activeYear) {
+    return {
+      activeAcademicYearLabel: null,
+      saturdayScheduleCount: 0,
+    }
+  }
+
+  const countRows = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(teachingSchedules)
+    .innerJoin(
+      subjectAssignments,
+      eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id),
+    )
+    .where(
+      and(
+        eq(subjectAssignments.academicYearId, activeYear.id),
+        gt(teachingSchedules.dayOfWeek, 5),
+      ),
+    )
+
+  const semesterLabel = activeYear.semester === 'ganjil' ? 'Ganjil' : 'Genap'
+  return {
+    activeAcademicYearLabel: `${activeYear.name} (${semesterLabel})`,
+    saturdayScheduleCount: Number(countRows[0]?.total ?? 0),
+  }
+}
+
 // Membaca baris tunggal pengaturan_sekolah tanpa mengisi nilai bawaan otomatis
 export async function getSchoolSettings(): Promise<SchoolSettingsDto> {
   await ensureDatabaseBootstrapped()
   const db = getDb()
-  const rows = await db
-    .select()
-    .from(schoolSettings)
-    .where(eq(schoolSettings.id, 1))
-    .limit(1)
+  const [rows, schoolDaysImpact] = await Promise.all([
+    db.select().from(schoolSettings).where(eq(schoolSettings.id, 1)).limit(1),
+    getSchoolDaysImpactSummary(),
+  ])
 
-  return mapSchoolSettingsRow(rows[0])
+  return {
+    ...mapSchoolSettingsRow(rows[0]),
+    schoolDaysImpact,
+  }
 }
 
 // Membaca pola hari masuk sekolah aktif (5 = Senin–Jumat, 6 = Senin–Sabtu) untuk Kalender, Prota/Prosem, dan Jadwal
@@ -142,27 +192,33 @@ export async function updateSchoolIdentity(
   const now = new Date()
   const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(input.schoolDaysPerWeek)
 
-  const rows = await db
-    .insert(schoolSettings)
-    .values({
-      id: 1,
-      schoolName: input.schoolName,
-      educationLevel: input.educationLevel,
-      schoolDaysPerWeek,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: schoolSettings.id,
-      set: {
+  const [rows, schoolDaysImpact] = await Promise.all([
+    db
+      .insert(schoolSettings)
+      .values({
+        id: 1,
         schoolName: input.schoolName,
         educationLevel: input.educationLevel,
         schoolDaysPerWeek,
         updatedAt: now,
-      },
-    })
-    .returning()
+      })
+      .onConflictDoUpdate({
+        target: schoolSettings.id,
+        set: {
+          schoolName: input.schoolName,
+          educationLevel: input.educationLevel,
+          schoolDaysPerWeek,
+          updatedAt: now,
+        },
+      })
+      .returning(),
+    getSchoolDaysImpactSummary(),
+  ])
 
-  return mapSchoolSettingsRow(rows[0])
+  return {
+    ...mapSchoolSettingsRow(rows[0]),
+    schoolDaysImpact,
+  }
 }
 
 // Menyimpan rentang nilai, batas ketuntasan, dan aturan remedial (/pengaturan/penilaian)

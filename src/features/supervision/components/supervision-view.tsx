@@ -298,6 +298,7 @@ export function SupervisionView({
         accessorKey: 'title',
         header: 'Perangkat Ajar',
         enableSorting: false,
+        meta: { wrap: true },
         cell: ({ row }) => {
           const doc = row.original
           return (

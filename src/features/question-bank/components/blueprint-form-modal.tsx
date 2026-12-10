@@ -45,7 +45,10 @@ import {
   type QuestionDifficulty,
   type QuestionType,
 } from '@/shared/constants/question-bank'
-import { questionBlueprintPayloadSchema } from '@/shared/schemas/question-bank'
+import {
+  type QuestionBlueprintPayload,
+  questionBlueprintPayloadSchema,
+} from '@/shared/schemas/question-bank'
 import type {
   QuestionBankAssignmentOptionDto,
   QuestionBlueprintDetailDto,
@@ -72,6 +75,65 @@ interface DraftBlueprintItem {
   difficulty: QuestionDifficulty
   questionText: string
 }
+
+interface BlueprintFormValues {
+  subjectAssignmentId: string
+  title: string
+  assessmentLabel: string
+  notes: string
+  items: DraftBlueprintItem[]
+}
+
+function toBlueprintPayloadCandidate(value: BlueprintFormValues) {
+  return {
+    subjectAssignmentId: value.subjectAssignmentId,
+    title: value.title,
+    assessmentLabel: value.assessmentLabel,
+    notes: value.notes,
+    items: value.items.map((item) => ({
+      questionItemId: item.questionItemId,
+      questionNumber: item.questionNumber === '' ? 0 : item.questionNumber,
+      indicator: item.indicator,
+      scoreWeight: item.scoreWeight === '' ? 0 : item.scoreWeight,
+    })),
+  }
+}
+
+// Hook formulir TanStack React Form terpusat agar seluruh kolom Kisi-Kisi terinferensi otomatis tanpa tipe any
+function useBlueprintForm({
+  defaultValues,
+  onValidSubmit,
+}: {
+  defaultValues: BlueprintFormValues
+  onValidSubmit: (payload: QuestionBlueprintPayload) => Promise<void>
+}) {
+  return useForm({
+    defaultValues,
+    validators: {
+      onSubmit: ({ value }) => {
+        const parsed = questionBlueprintPayloadSchema.safeParse(
+          toBlueprintPayloadCandidate(value),
+        )
+        if (!parsed.success) {
+          const { fields, firstMessage } = mapZodIssuesToFormFields(parsed.error.issues)
+          return {
+            form: firstMessage ?? 'Periksa kembali isian kisi-kisi.',
+            fields,
+          }
+        }
+
+        return undefined
+      },
+    },
+    onSubmit: async ({ value }) => {
+      const parsed = questionBlueprintPayloadSchema.safeParse(toBlueprintPayloadCandidate(value))
+      if (!parsed.success) return
+      await onValidSubmit(parsed.data)
+    },
+  })
+}
+
+type BlueprintFormApi = ReturnType<typeof useBlueprintForm>
 
 function getDifficultyVariant(difficulty: QuestionDifficulty): 'success' | 'warning' | 'error' {
   if (difficulty === 'mudah') return 'success'
@@ -267,66 +329,23 @@ function BlueprintFormBody({
     [assignments],
   )
 
-  const form = useForm({
+  const form = useBlueprintForm({
     defaultValues: {
       subjectAssignmentId:
         editingDetail?.subjectAssignmentId ?? defaultAssignmentId ?? assignments[0]?.id ?? '',
       title: editingDetail?.title ?? '',
       assessmentLabel: editingDetail?.assessmentLabel ?? '',
       notes: editingDetail?.notes ?? '',
-      items: (editingDetail ? toDraftFromDetail(editingDetail) : []) as DraftBlueprintItem[],
+      items: editingDetail ? toDraftFromDetail(editingDetail) : [],
     },
-    validators: {
-      onSubmit: ({ value }) => {
-        const candidate = {
-          subjectAssignmentId: value.subjectAssignmentId,
-          title: value.title,
-          assessmentLabel: value.assessmentLabel,
-          notes: value.notes,
-          items: value.items.map((item) => ({
-            questionItemId: item.questionItemId,
-            questionNumber: item.questionNumber === '' ? 0 : item.questionNumber,
-            indicator: item.indicator,
-            scoreWeight: item.scoreWeight === '' ? 0 : item.scoreWeight,
-          })),
-        }
-
-        const parsed = questionBlueprintPayloadSchema.safeParse(candidate)
-        if (!parsed.success) {
-          const { fields, firstMessage } = mapZodIssuesToFormFields(parsed.error.issues)
-          return {
-            form: firstMessage ?? 'Periksa kembali isian kisi-kisi.',
-            fields,
-          }
-        }
-
-        return undefined
-      },
-    },
-    onSubmit: async ({ value }) => {
+    onValidSubmit: async (payload) => {
       setServerError(null)
-      const candidate = {
-        subjectAssignmentId: value.subjectAssignmentId,
-        title: value.title,
-        assessmentLabel: value.assessmentLabel,
-        notes: value.notes,
-        items: value.items.map((item) => ({
-          questionItemId: item.questionItemId,
-          questionNumber: item.questionNumber === '' ? 0 : item.questionNumber,
-          indicator: item.indicator,
-          scoreWeight: item.scoreWeight === '' ? 0 : item.scoreWeight,
-        })),
-      }
-
-      const parsed = questionBlueprintPayloadSchema.safeParse(candidate)
-      if (!parsed.success) return
-
       try {
         if (editingDetail) {
-          await updateMutation.mutateAsync({ id: editingDetail.id, payload: parsed.data })
+          await updateMutation.mutateAsync({ id: editingDetail.id, payload })
           toast.success('Kisi-kisi penilaian berhasil diperbarui.', 'Tersimpan')
         } else {
-          await createMutation.mutateAsync(parsed.data)
+          await createMutation.mutateAsync(payload)
           toast.success('Kisi-kisi penilaian berhasil disimpan.', 'Tersimpan')
         }
         onClose()
@@ -461,8 +480,7 @@ function BlueprintFormContent({
   onMoveItem,
   onRemoveItem,
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  form: any
+  form: BlueprintFormApi
   hasSubmitted: boolean
   subjectAssignmentId: string
   selectedItems: DraftBlueprintItem[]
@@ -514,8 +532,7 @@ function BlueprintFormContent({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <form.Field name="subjectAssignmentId">
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            {(field: any) => (
+            {(field) => (
               <SelectField
                 field={field}
                 label="Kelas & Mata Pelajaran"
@@ -537,8 +554,7 @@ function BlueprintFormContent({
         </div>
 
         <form.Field name="title">
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {(field: any) => (
+          {(field) => (
             <TextField
               field={field}
               label="Judul Kisi-Kisi"
@@ -553,8 +569,7 @@ function BlueprintFormContent({
         </form.Field>
 
         <form.Field name="assessmentLabel">
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {(field: any) => (
+          {(field) => (
             <TextField
               field={field}
               label="Nama Asesmen / Ujian (opsional)"
@@ -682,8 +697,7 @@ function BlueprintFormContent({
         )}
 
         <form.Field name="items" mode="array">
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {(itemsField: any) => (
+          {(itemsField) => (
             <FieldError
               message={hasSubmitted ? extractFieldError(itemsField.state.meta.errors) : undefined}
             />
@@ -759,8 +773,7 @@ function BlueprintFormContent({
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
                   <form.Field name={`items[${idx}].questionNumber`}>
-                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                    {(field: any) => (
+                    {(field) => (
                       <NumberField
                         field={field}
                         label="No. Soal"
@@ -777,8 +790,7 @@ function BlueprintFormContent({
                   </form.Field>
 
                   <form.Field name={`items[${idx}].scoreWeight`}>
-                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                    {(field: any) => (
+                    {(field) => (
                       <NumberField
                         field={field}
                         label="Bobot Skor"
@@ -795,8 +807,7 @@ function BlueprintFormContent({
                   </form.Field>
 
                   <form.Field name={`items[${idx}].indicator`}>
-                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                    {(field: any) => (
+                    {(field) => (
                       <TextField
                         field={field}
                         label="Indikator Soal (opsional)"
@@ -881,8 +892,7 @@ function BlueprintFormContent({
 
       {/* Catatan Opsional */}
       <form.Field name="notes">
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        {(field: any) => (
+        {(field) => (
           <TextareaField
             field={field}
             label="Catatan Tambahan (opsional)"

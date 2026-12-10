@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { columnHelperFor, type DataTableColumnDef } from '@/components/ui/data-table'
+import { TableRowActions } from '@/components/ui/table-row-actions'
 import { formatDate } from '@/lib/format'
 import {
   type AcademicCalendarEventType,
@@ -74,6 +74,7 @@ export function createAdminCalendarColumns({
     }),
     columnHelper.accessor('description', {
       header: 'Keterangan',
+      meta: { wrap: true },
       cell: (info) => (
         <p className="max-w-md text-sm leading-relaxed text-base-content">{info.getValue()}</p>
       ),
@@ -88,29 +89,29 @@ export function createAdminCalendarColumns({
         const isBusy = busyRowId === item.id
 
         return (
-          <div className="inline-flex items-center justify-end gap-1.5">
-            <Button
-              variant="ghost"
-              size="xs"
-              icon={Pencil}
-              disabled={isBusy}
-              onClick={() => onEdit(item)}
-              className="text-base-content/80 hover:text-base-content"
-              aria-label={`Ubah ${item.description}`}
-            >
-              Ubah
-            </Button>
-            <Button
-              variant="ghost-error"
-              size="xs"
-              icon={Trash2}
-              disabled={isBusy}
-              onClick={() => onDelete(item)}
-              aria-label={`Hapus ${item.description}`}
-            >
-              Hapus
-            </Button>
-          </div>
+          <TableRowActions
+            menuLabel={`Menu aksi agenda ${item.description}`}
+            busy={isBusy}
+            actions={[
+              {
+                key: 'edit',
+                label: 'Ubah',
+                icon: Pencil,
+                disabled: isBusy,
+                ariaLabel: `Ubah ${item.description}`,
+                onClick: () => onEdit(item),
+              },
+              {
+                key: 'delete',
+                label: 'Hapus',
+                icon: Trash2,
+                variant: 'danger',
+                disabled: isBusy,
+                ariaLabel: `Hapus ${item.description}`,
+                onClick: () => onDelete(item),
+              },
+            ]}
+          />
         )
       },
     }),

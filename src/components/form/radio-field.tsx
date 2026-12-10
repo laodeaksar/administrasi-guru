@@ -72,7 +72,9 @@ export function RadioField<
     columns === 4
       ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4'
       : columns === 2
-        ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
+        ? variant === 'plain'
+          ? 'grid grid-cols-2 gap-x-4 gap-y-2.5'
+          : 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
         : 'space-y-2.5'
 
   return (

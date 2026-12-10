@@ -1,6 +1,6 @@
 import { Pencil, Trash2, UserCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { TableRowActions } from '@/components/ui/table-row-actions'
 import type { ClassDto } from '@/shared/types/master-data'
 
 export function ClassNameCell({ item }: { item: ClassDto }) {
@@ -20,7 +20,7 @@ export function ClassGradeLevelCell({ gradeLevel }: { gradeLevel: string }) {
 
 export function ClassAcademicYearCell({ item }: { item: ClassDto }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-nowrap items-center gap-1.5">
       <span className="tabular-nums text-base-content">
         {item.academicYearName} ({item.academicYearSemester === 'ganjil' ? 'Ganjil' : 'Genap'})
       </span>
@@ -61,28 +61,28 @@ export interface ClassActionsCellProps {
 
 export function ClassActionsCell({ item, isBusy, onEdit, onDelete }: ClassActionsCellProps) {
   return (
-    <div className="inline-flex items-center justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="xs"
-        icon={Pencil}
-        disabled={isBusy}
-        onClick={() => onEdit(item)}
-        className="text-base-content/80 hover:text-base-content"
-        aria-label={`Ubah kelas ${item.name}`}
-      >
-        Ubah
-      </Button>
-      <Button
-        variant="ghost-error"
-        size="xs"
-        icon={Trash2}
-        disabled={isBusy}
-        onClick={() => onDelete(item)}
-        aria-label={`Hapus kelas ${item.name}`}
-      >
-        Hapus
-      </Button>
-    </div>
+    <TableRowActions
+      menuLabel={`Menu aksi kelas ${item.name}`}
+      busy={isBusy}
+      actions={[
+        {
+          key: 'edit',
+          label: 'Ubah',
+          icon: Pencil,
+          disabled: isBusy,
+          ariaLabel: `Ubah kelas ${item.name}`,
+          onClick: () => onEdit(item),
+        },
+        {
+          key: 'delete',
+          label: 'Hapus',
+          icon: Trash2,
+          variant: 'danger',
+          disabled: isBusy,
+          ariaLabel: `Hapus kelas ${item.name}`,
+          onClick: () => onDelete(item),
+        },
+      ]}
+    />
   )
 }

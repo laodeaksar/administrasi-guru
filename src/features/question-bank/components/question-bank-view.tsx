@@ -21,6 +21,7 @@ import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { SearchInput } from '@/components/ui/search-input'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { type TableRowActionItem, TableRowActions } from '@/components/ui/table-row-actions'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
 import { BlueprintDetailModal } from '@/features/question-bank/components/blueprint-detail-modal'
@@ -200,6 +201,7 @@ export function QuestionBankView({
           id: 'questionSummary',
           header: 'Butir Soal & Mapel',
           enableSorting: false,
+          meta: { wrap: true },
           cell: ({ row }) => {
             const item = row.original
             return (
@@ -227,6 +229,7 @@ export function QuestionBankView({
         questionColumnHelper.accessor('learningObjective', {
           id: 'learningObjective',
           header: 'Tujuan Pembelajaran',
+          meta: { wrap: true },
           cell: ({ row }) => {
             const item = row.original
             return (
@@ -283,48 +286,47 @@ export function QuestionBankView({
           meta: { align: 'right' },
           cell: ({ row }) => {
             const item = row.original
-            return (
-              <div className="flex items-center justify-end gap-1">
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  icon={Eye}
-                  onClick={() => setDetailQuestion(item)}
-                  aria-label="Lihat detail butir soal"
-                >
-                  <span className="hidden sm:inline">Detail</span>
-                </Button>
-                {canManage ? (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      icon={Pencil}
-                      onClick={() => {
-                        setEditingQuestion(item)
-                        setQuestionModalOpen(true)
-                      }}
-                      aria-label="Ubah butir soal"
-                    >
-                      <span className="hidden md:inline">Ubah</span>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      icon={Trash2}
-                      onClick={() => void handleDeleteQuestion(item)}
-                      className="text-base-content/70 hover:text-error"
-                      aria-label="Hapus butir soal"
-                    />
-                  </>
-                ) : null}
-              </div>
-            )
+            const actions: TableRowActionItem[] = [
+              {
+                key: 'detail',
+                label: 'Detail',
+                icon: Eye,
+                singleButtonVariant: 'ghost',
+                ariaLabel: 'Lihat detail butir soal',
+                onClick: () => setDetailQuestion(item),
+              },
+            ]
+
+            if (canManage) {
+              actions.push(
+                {
+                  key: 'edit',
+                  label: 'Ubah',
+                  icon: Pencil,
+                  ariaLabel: 'Ubah butir soal',
+                  onClick: () => {
+                    setEditingQuestion(item)
+                    setQuestionModalOpen(true)
+                  },
+                },
+                {
+                  key: 'delete',
+                  label: 'Hapus',
+                  icon: Trash2,
+                  variant: 'danger',
+                  disabled: deleteQuestionMutation.isPending,
+                  ariaLabel: 'Hapus butir soal',
+                  onClick: () => void handleDeleteQuestion(item),
+                },
+              )
+            }
+
+            return <TableRowActions actions={actions} menuLabel="Aksi butir soal" />
           },
         }),
       ]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canManage, isHeadmaster],
+    [canManage, isHeadmaster, deleteQuestionMutation.isPending],
   )
 
   const blueprintColumns = useMemo(
@@ -334,6 +336,7 @@ export function QuestionBankView({
           id: 'title',
           header: 'Judul Kisi-Kisi',
           enableSorting: false,
+          meta: { wrap: true },
           cell: ({ row }) => {
             const item = row.original
             return (
@@ -402,45 +405,46 @@ export function QuestionBankView({
           meta: { align: 'right' },
           cell: ({ row }) => {
             const item = row.original
-            return (
-              <div className="flex items-center justify-end gap-1">
-                <Button
-                  variant="outline"
-                  size="xs"
-                  icon={Eye}
-                  onClick={() => setDetailBlueprintId(item.id)}
-                >
-                  Lihat &amp; Ekspor
-                </Button>
-                {canManage ? (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      icon={Pencil}
-                      onClick={() => {
-                        setEditingBlueprintId(item.id)
-                        setBlueprintModalOpen(true)
-                      }}
-                      aria-label="Ubah kisi-kisi"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      icon={Trash2}
-                      onClick={() => void handleDeleteBlueprint(item)}
-                      className="text-base-content/70 hover:text-error"
-                      aria-label="Hapus kisi-kisi"
-                    />
-                  </>
-                ) : null}
-              </div>
-            )
+            const actions: TableRowActionItem[] = [
+              {
+                key: 'detail',
+                label: 'Lihat & Ekspor',
+                icon: Eye,
+                singleButtonVariant: 'outline',
+                onClick: () => setDetailBlueprintId(item.id),
+              },
+            ]
+
+            if (canManage) {
+              actions.push(
+                {
+                  key: 'edit',
+                  label: 'Ubah',
+                  icon: Pencil,
+                  ariaLabel: 'Ubah kisi-kisi',
+                  onClick: () => {
+                    setEditingBlueprintId(item.id)
+                    setBlueprintModalOpen(true)
+                  },
+                },
+                {
+                  key: 'delete',
+                  label: 'Hapus',
+                  icon: Trash2,
+                  variant: 'danger',
+                  disabled: deleteBlueprintMutation.isPending,
+                  ariaLabel: 'Hapus kisi-kisi',
+                  onClick: () => void handleDeleteBlueprint(item),
+                },
+              )
+            }
+
+            return <TableRowActions actions={actions} menuLabel={`Aksi kisi-kisi ${item.title}`} />
           },
         }),
       ]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canManage, isHeadmaster],
+    [canManage, isHeadmaster, deleteBlueprintMutation.isPending],
   )
 
   const headerActions = canManage ? (

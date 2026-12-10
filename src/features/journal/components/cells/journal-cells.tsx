@@ -1,7 +1,7 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { type TableRowActionItem, TableRowActions } from '@/components/ui/table-row-actions'
 import { formatShortIndonesianDate } from '@/features/journal/utils/date-format'
 import type { TeachingJournalListItemDto } from '@/shared/types/journal'
 
@@ -54,7 +54,7 @@ export interface JournalTopicCellProps {
 
 export function JournalTopicCell({ topic, incidentNotes }: JournalTopicCellProps) {
   return (
-    <div className="max-w-xs">
+    <div className="max-w-xs whitespace-normal">
       <p className="line-clamp-2 text-sm text-base-content">{topic}</p>
       {incidentNotes ? (
         <p className="mt-0.5 line-clamp-1 text-xs text-warning">Catatan: {incidentNotes}</p>
@@ -69,7 +69,7 @@ export interface JournalAttendanceSummaryCellProps {
 
 export function JournalAttendanceSummaryCell({ summary }: JournalAttendanceSummaryCellProps) {
   return (
-    <div className="flex flex-wrap items-center gap-1 whitespace-nowrap tabular-nums">
+    <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap tabular-nums">
       <Badge variant="success" size="xs" title="Hadir">
         H:{summary.present}
       </Badge>
@@ -103,40 +103,40 @@ export function JournalActionsCell({
   onEdit,
   onDelete,
 }: JournalActionsCellProps) {
-  return (
-    <div className="flex items-center justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="xs"
-        icon={Eye}
-        onClick={() => onViewDetail(item.id)}
-        className="text-base-content/80 hover:text-primary"
-      >
-        Detail
-      </Button>
+  const actions: TableRowActionItem[] = [
+    {
+      key: 'detail',
+      label: 'Detail',
+      icon: Eye,
+      singleButtonVariant: 'ghost',
+      onClick: () => onViewDetail(item.id),
+    },
+  ]
 
-      {isTeacher ? (
-        <>
-          <Button
-            variant="ghost"
-            size="xs"
-            icon={Pencil}
-            onClick={() => onEdit(item)}
-            className="text-base-content/80 hover:text-primary"
-          >
-            Ubah
-          </Button>
-          <Button
-            variant="ghost-error"
-            size="xs"
-            icon={Trash2}
-            disabled={isDeleting}
-            onClick={() => onDelete(item)}
-          >
-            Hapus
-          </Button>
-        </>
-      ) : null}
-    </div>
+  if (isTeacher) {
+    actions.push(
+      {
+        key: 'edit',
+        label: 'Ubah',
+        icon: Pencil,
+        onClick: () => onEdit(item),
+      },
+      {
+        key: 'delete',
+        label: 'Hapus',
+        icon: Trash2,
+        variant: 'danger',
+        disabled: isDeleting,
+        onClick: () => onDelete(item),
+      },
+    )
+  }
+
+  return (
+    <TableRowActions
+      menuLabel={`Menu aksi jurnal ${item.subjectName}`}
+      busy={isDeleting}
+      actions={actions}
+    />
   )
 }

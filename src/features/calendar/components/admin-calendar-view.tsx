@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router'
 import {
   AlertCircle,
   CalendarDays,
@@ -5,6 +6,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Settings,
 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -48,6 +50,7 @@ export function AdminCalendarView({
   onSearchStateChange,
 }: AdminCalendarViewProps) {
   const { goBack } = useBackNavigation({ fallbackTo: '/pengaturan' })
+  const currentHref = useRouterState({ select: (state) => state.location.href })
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -139,6 +142,16 @@ export function AdminCalendarView({
         onBack={() => void goBack()}
         actions={
           <>
+            <LinkButton
+              to="/pengaturan/sekolah"
+              search={{ redirect: currentHref }}
+              variant="outline"
+              size="sm"
+              icon={Settings}
+              title={`Ubah pola hari masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)})`}
+            >
+              Pola: {schoolDaysPerWeek} Hari
+            </LinkButton>
             <LinkButton
               to="/kalender-akademik"
               variant="outline"

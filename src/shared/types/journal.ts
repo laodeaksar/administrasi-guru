@@ -1,4 +1,5 @@
 import type { AttendanceStatus } from '../constants/academic'
+import type { SchoolDaysPerWeek } from '../constants/calendar'
 import type { CalendarHolidayMarkerDto } from './calendar'
 import type { ActiveAcademicYearSummary, ClassOptionDto, TeacherOptionDto } from './master-data'
 import type { JournalTeachingDocumentOptionDto } from './teaching-document'
@@ -94,6 +95,7 @@ export interface JournalPreparationResponse {
   teachingDocumentId: string | null
   availableModules: JournalTeachingDocumentOptionDto[]
   holidaysOnDate: CalendarHolidayMarkerDto[]
+  schoolDaysPerWeek: SchoolDaysPerWeek
   attendances: StudentAttendanceRowDto[]
 }
 

@@ -20,10 +20,16 @@ export interface UploadStorageStatusDto {
   effectiveAllowedFormats: UploadFormatGroupKey[]
 }
 
+export interface SchoolDaysImpactSummaryDto {
+  activeAcademicYearLabel: string | null
+  saturdayScheduleCount: number
+}
+
 export interface SchoolSettingsDto {
   schoolName: string | null
   educationLevel: string | null
   schoolDaysPerWeek: SchoolDaysPerWeek
+  schoolDaysImpact?: SchoolDaysImpactSummaryDto
   minScore: number | null
   maxScore: number | null
   passingGrade: number | null

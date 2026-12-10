@@ -51,6 +51,7 @@ export function useUpdateSchoolIdentityMutation() {
         queryClient.invalidateQueries({ queryKey: ['academic-calendar'] }),
         queryClient.invalidateQueries({ queryKey: ['schedule'] }),
         queryClient.invalidateQueries({ queryKey: ['teaching-documents'] }),
+        queryClient.invalidateQueries({ queryKey: ['journals'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       ])
     },

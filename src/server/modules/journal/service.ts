@@ -15,6 +15,7 @@ import {
 } from '@/server/db/schema'
 import { getHolidayMarkersForDate } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
+import { getSchoolDaysPerWeek } from '@/server/modules/settings/service'
 import { listModulAjarOptionsForAssignment } from '@/server/modules/teaching-document/service'
 import { DAY_OF_WEEK_LABELS, type AttendanceStatus } from '@/shared/constants/academic'
 import { USER_ROLES } from '@/shared/constants/roles'
@@ -114,6 +115,7 @@ export async function getJournalOptions(user: AuthUser): Promise<JournalOptionsR
   let teacherSchedules: JournalScheduleSlotOptionDto[] = []
   if (isTeacher && assignments.length > 0) {
     const assignmentIds = assignments.map((item) => item.id)
+    const schoolDaysPerWeek = await getSchoolDaysPerWeek()
     const scheduleRows = await db
       .select({
         scheduleId: teachingSchedules.id,
@@ -128,7 +130,12 @@ export async function getJournalOptions(user: AuthUser): Promise<JournalOptionsR
       .innerJoin(subjectAssignments, eq(teachingSchedules.subjectAssignmentId, subjectAssignments.id))
       .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
       .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
-      .where(inArray(teachingSchedules.subjectAssignmentId, assignmentIds))
+      .where(
+        and(
+          inArray(teachingSchedules.subjectAssignmentId, assignmentIds),
+          lte(teachingSchedules.dayOfWeek, schoolDaysPerWeek),
+        ),
+      )
       .orderBy(asc(teachingSchedules.dayOfWeek), asc(teachingSchedules.startTime))
 
     teacherSchedules = scheduleRows.map((row) => {
@@ -464,12 +471,13 @@ export async function prepareJournalForm(params: {
     .limit(1)
 
   const existingJournal = existingJournalRows[0]
-  const [holidaysOnDate, availableModules] = await Promise.all([
+  const [holidaysOnDate, availableModules, schoolDaysPerWeek] = await Promise.all([
     getHolidayMarkersForDate(
       activeAcademicYear.id,
       existingJournal ? existingJournal.date : params.date,
     ),
     listModulAjarOptionsForAssignment(assignment.id),
+    getSchoolDaysPerWeek(),
   ])
 
   const assignmentDto: JournalAssignmentOptionDto = {
@@ -541,6 +549,7 @@ export async function prepareJournalForm(params: {
         teachingDocumentId: existingJournal.teachingMaterialId ?? null,
         availableModules,
         holidaysOnDate,
+        schoolDaysPerWeek,
         attendances: mergedAttendances,
       },
     }
@@ -571,6 +580,7 @@ export async function prepareJournalForm(params: {
       teachingDocumentId: null,
       availableModules,
       holidaysOnDate,
+      schoolDaysPerWeek,
       attendances: rosterRows.map((student) => ({
         studentId: student.studentId,
         nisn: student.nisn,

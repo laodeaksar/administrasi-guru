@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { SubjectCodeBadge } from '@/components/ui/subject-code-badge'
+import { TableRowActions } from '@/components/ui/table-row-actions'
 import type { SubjectDto } from '@/shared/types/master-data'
 
 export function SubjectCodeCell({ code }: { code: string }) {
@@ -29,28 +29,28 @@ export interface SubjectActionsCellProps {
 
 export function SubjectActionsCell({ item, isBusy, onEdit, onDelete }: SubjectActionsCellProps) {
   return (
-    <div className="inline-flex items-center justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="xs"
-        icon={Pencil}
-        disabled={isBusy}
-        onClick={() => onEdit(item)}
-        className="text-base-content/80 hover:text-base-content"
-        aria-label={`Ubah mata pelajaran ${item.name}`}
-      >
-        Ubah
-      </Button>
-      <Button
-        variant="ghost-error"
-        size="xs"
-        icon={Trash2}
-        disabled={isBusy}
-        onClick={() => onDelete(item)}
-        aria-label={`Hapus mata pelajaran ${item.name}`}
-      >
-        Hapus
-      </Button>
-    </div>
+    <TableRowActions
+      menuLabel={`Menu aksi mata pelajaran ${item.name}`}
+      busy={isBusy}
+      actions={[
+        {
+          key: 'edit',
+          label: 'Ubah',
+          icon: Pencil,
+          disabled: isBusy,
+          ariaLabel: `Ubah mata pelajaran ${item.name}`,
+          onClick: () => onEdit(item),
+        },
+        {
+          key: 'delete',
+          label: 'Hapus',
+          icon: Trash2,
+          variant: 'danger',
+          disabled: isBusy,
+          ariaLabel: `Hapus mata pelajaran ${item.name}`,
+          onClick: () => onDelete(item),
+        },
+      ]}
+    />
   )
 }

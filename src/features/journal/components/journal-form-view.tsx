@@ -32,9 +32,10 @@ import {
   ATTENDANCE_STATUS_OPTIONS,
   ATTENDANCE_STATUSES,
   type AttendanceStatus,
+  DAY_OF_WEEK_LABELS,
   STUDENT_GENDER_LABELS,
 } from '@/shared/constants/academic'
-import { CALENDAR_EVENT_LABELS } from '@/shared/constants/calendar'
+import { CALENDAR_EVENT_LABELS, getSchoolDaysRangeLabel } from '@/shared/constants/calendar'
 import { TEACHING_DOCUMENT_STATUS_LABELS } from '@/shared/constants/teaching-document'
 import type { JournalFormSearchParams } from '@/shared/schemas/journal'
 import type { JournalPreparationResponse, StudentAttendanceRowDto } from '@/shared/types/journal'
@@ -52,6 +53,14 @@ function getTodayIsoDate(): string {
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
+}
+
+// Mengambil nomor hari ISO (1 = Senin .. 7 = Minggu) dari tanggal YYYY-MM-DD secara aman tanpa geser zona waktu
+function getIsoWeekdayFromDateString(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  if (!y || !m || !d) return 1
+  const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  return utcDay === 0 ? 7 : utcDay
 }
 
 const journalTextFieldsSchema = z.object({
@@ -445,6 +454,38 @@ function JournalEntryFormContent({
           </div>
         </div>
       ) : null}
+
+      {/* Peringatan jika tanggal yang dipilih berada di luar pola hari masuk sekolah (tidak memblokir penyimpanan) */}
+      {(() => {
+        const selectedWeekday = getIsoWeekdayFromDateString(preparation.date)
+        if (selectedWeekday <= preparation.schoolDaysPerWeek) {
+          return null
+        }
+        const dayLabel = DAY_OF_WEEK_LABELS[selectedWeekday] ?? 'Akhir Pekan'
+        return (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm text-base-content"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">
+                Di Luar Pola Hari Masuk Sekolah ({dayLabel}, {formatIndonesianDate(preparation.date)}
+                )
+              </p>
+              <p className="mt-0.5 text-xs text-base-content/85">
+                Sekolah saat ini menggunakan pola{' '}
+                <span className="font-medium">
+                  {preparation.schoolDaysPerWeek} hari masuk (
+                  {getSchoolDaysRangeLabel(preparation.schoolDaysPerWeek)})
+                </span>
+                . Anda tetap dapat mengisi dan menyimpan jurnal ini bila ada pembelajaran tambahan
+                atau kegiatan pengganti.
+              </p>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Info saat jurnal untuk penugasan + tanggal ini sudah tercatat sebelumnya */}
       {preparation.mode === 'edit' ? (

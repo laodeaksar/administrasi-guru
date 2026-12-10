@@ -11,9 +11,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { columnHelperFor, type DataTableColumnDef } from '@/components/ui/data-table'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { type TableRowActionItem, TableRowActions } from '@/components/ui/table-row-actions'
 import { formatDate } from '@/lib/format'
 import {
   TEACHING_DOCUMENT_STATUS_LABELS,
@@ -68,6 +68,7 @@ export function createTeachingDocumentColumns({
       id: 'title',
       header: 'Dokumen & Penugasan',
       enableSorting: true,
+      meta: { wrap: true },
       cell: ({ row }) => {
         const item = row.original
         return (
@@ -179,58 +180,59 @@ export function createTeachingDocumentColumns({
       meta: { align: 'right' },
       cell: ({ row }) => {
         const item = row.original
+        const isPendingReviewForHeadmaster = isHeadmaster && item.status === 'menunggu_review'
+        const actions: TableRowActionItem[] = [
+          {
+            key: 'view',
+            label: isPendingReviewForHeadmaster ? 'Review' : 'Lihat',
+            icon: Eye,
+            variant: isPendingReviewForHeadmaster ? 'primary' : 'default',
+            singleButtonVariant: isPendingReviewForHeadmaster ? 'primary' : 'outline',
+            onClick: () => onView(item),
+          },
+        ]
+
+        if (item.canEdit) {
+          actions.push({
+            key: 'edit',
+            label: 'Ubah',
+            icon: Pencil,
+            onClick: () => onEdit(item),
+          })
+        }
+
+        if (item.canSubmit) {
+          actions.push({
+            key: 'submit',
+            label: 'Ajukan',
+            icon: Send,
+            variant: 'primary',
+            onClick: () => onSubmitForReview(item),
+          })
+        }
+
+        if (item.canRecall) {
+          actions.push({
+            key: 'recall',
+            label: 'Tarik Draft',
+            icon: RotateCcw,
+            onClick: () => onRecallToDraft(item),
+          })
+        }
+
+        if (item.canDelete) {
+          actions.push({
+            key: 'delete',
+            label: 'Hapus',
+            icon: Trash2,
+            variant: 'danger',
+            ariaLabel: `Hapus ${item.title}`,
+            onClick: () => onDelete(item),
+          })
+        }
+
         return (
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <Button
-              variant={isHeadmaster && item.status === 'menunggu_review' ? 'primary' : 'outline'}
-              size="xs"
-              icon={Eye}
-              onClick={() => onView(item)}
-            >
-              {isHeadmaster && item.status === 'menunggu_review' ? 'Review' : 'Lihat'}
-            </Button>
-
-            {item.canEdit ? (
-              <Button variant="ghost" size="xs" icon={Pencil} onClick={() => onEdit(item)}>
-                Ubah
-              </Button>
-            ) : null}
-
-            {item.canSubmit ? (
-              <Button
-                variant="primary"
-                size="xs"
-                icon={Send}
-                onClick={() => onSubmitForReview(item)}
-              >
-                Ajukan
-              </Button>
-            ) : null}
-
-            {item.canRecall ? (
-              <Button
-                variant="outline"
-                size="xs"
-                icon={RotateCcw}
-                onClick={() => onRecallToDraft(item)}
-              >
-                Tarik Draft
-              </Button>
-            ) : null}
-
-            {item.canDelete ? (
-              <Button
-                variant="ghost"
-                size="xs"
-                icon={Trash2}
-                className="text-error hover:bg-error/10 hover:text-error"
-                onClick={() => onDelete(item)}
-                aria-label={`Hapus ${item.title}`}
-              >
-                Hapus
-              </Button>
-            ) : null}
-          </div>
+          <TableRowActions actions={actions} menuLabel={`Aksi perangkat ajar ${item.title}`} />
         )
       },
     }),

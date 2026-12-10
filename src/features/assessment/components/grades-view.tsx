@@ -346,7 +346,7 @@ export function GradesView({
               ariaLabel="Pilih tampilan penilaian"
             />
 
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs lg:justify-end">
               <Badge variant="neutral" size="sm" className="tabular-nums">
                 Rentang: {data.gradingRule.minScore}–{data.gradingRule.maxScore}
               </Badge>

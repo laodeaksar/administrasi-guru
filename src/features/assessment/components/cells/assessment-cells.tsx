@@ -1,7 +1,7 @@
 import { ClipboardList, Eye, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { type TableRowActionItem, TableRowActions } from '@/components/ui/table-row-actions'
 import { formatAssessmentDate, formatScoreValue } from '@/features/assessment/utils/assessment-format'
 import { ASSESSMENT_TYPE_LABELS, type AssessmentType } from '@/shared/constants/academic'
 import type { AssessmentListItemDto } from '@/shared/types/assessment'
@@ -176,40 +176,41 @@ export function AssessmentActionsCell({
   onEdit,
   onDelete,
 }: AssessmentActionsCellProps) {
-  return (
-    <div className="flex items-center justify-end gap-1">
-      <Button
-        variant={isTeacher ? 'primary' : 'ghost'}
-        size="xs"
-        icon={isTeacher ? ClipboardList : Eye}
-        onClick={() => onOpenScores(item.id)}
-        className={isTeacher ? '' : 'text-base-content/80 hover:text-primary'}
-      >
-        {isTeacher ? 'Input Nilai' : 'Lihat Nilai'}
-      </Button>
+  const actions: TableRowActionItem[] = [
+    {
+      key: 'scores',
+      label: isTeacher ? 'Input Nilai' : 'Lihat Nilai',
+      icon: isTeacher ? ClipboardList : Eye,
+      variant: isTeacher ? 'primary' : 'default',
+      singleButtonVariant: isTeacher ? 'primary' : 'ghost',
+      onClick: () => onOpenScores(item.id),
+    },
+  ]
 
-      {isTeacher ? (
-        <>
-          <Button
-            variant="ghost"
-            size="xs"
-            icon={Pencil}
-            onClick={() => onEdit(item)}
-            className="text-base-content/80 hover:text-primary"
-          >
-            Ubah
-          </Button>
-          <Button
-            variant="ghost-error"
-            size="xs"
-            icon={Trash2}
-            onClick={() => onDelete(item)}
-            disabled={isDeleting}
-          >
-            Hapus
-          </Button>
-        </>
-      ) : null}
-    </div>
+  if (isTeacher) {
+    actions.push(
+      {
+        key: 'edit',
+        label: 'Ubah',
+        icon: Pencil,
+        onClick: () => onEdit(item),
+      },
+      {
+        key: 'delete',
+        label: 'Hapus',
+        icon: Trash2,
+        variant: 'danger',
+        disabled: isDeleting,
+        onClick: () => onDelete(item),
+      },
+    )
+  }
+
+  return (
+    <TableRowActions
+      actions={actions}
+      menuLabel={`Aksi penilaian ${item.title}`}
+      busy={isDeleting}
+    />
   )
 }

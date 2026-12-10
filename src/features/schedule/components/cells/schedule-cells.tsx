@@ -1,23 +1,30 @@
 import { Clock, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { TableRowActions } from '@/components/ui/table-row-actions'
 import { DAY_OF_WEEK_LABELS } from '@/shared/constants/academic'
 import type { TeachingScheduleDto } from '@/shared/types/schedule'
 
 export function ScheduleDayCell({
   dayOfWeek,
   isHolidayThisWeek = false,
+  isInactiveDay = false,
 }: {
   dayOfWeek: number
   isHolidayThisWeek?: boolean
+  isInactiveDay?: boolean
 }) {
   return (
-    <div className="inline-flex flex-wrap items-center gap-1.5">
-      <Badge variant="primary" size="xs">
+    <div className="inline-flex flex-nowrap items-center gap-1.5">
+      <Badge variant={isInactiveDay ? 'neutral' : 'primary'} size="xs">
         {DAY_OF_WEEK_LABELS[dayOfWeek] ?? `Hari ${dayOfWeek}`}
       </Badge>
-      {isHolidayThisWeek ? (
+      {isInactiveDay ? (
+        <Badge variant="warning" size="xs">
+          Nonaktif
+        </Badge>
+      ) : null}
+      {!isInactiveDay && isHolidayThisWeek ? (
         <Badge variant="warning" size="xs">
           Libur
         </Badge>
@@ -71,28 +78,28 @@ export function ScheduleActionsCell({
   onDelete,
 }: ScheduleActionsCellProps) {
   return (
-    <div className="inline-flex items-center justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="xs"
-        icon={Pencil}
-        disabled={isBusy}
-        onClick={() => onEdit(item)}
-        className="text-base-content/80 hover:text-base-content"
-        aria-label={`Ubah jadwal ${item.subjectName}`}
-      >
-        Ubah
-      </Button>
-      <Button
-        variant="ghost-error"
-        size="xs"
-        icon={Trash2}
-        disabled={isBusy}
-        onClick={() => onDelete(item)}
-        aria-label={`Hapus jadwal ${item.subjectName}`}
-      >
-        Hapus
-      </Button>
-    </div>
+    <TableRowActions
+      menuLabel={`Menu aksi jadwal ${item.subjectName}`}
+      busy={isBusy}
+      actions={[
+        {
+          key: 'edit',
+          label: 'Ubah',
+          icon: Pencil,
+          disabled: isBusy,
+          ariaLabel: `Ubah jadwal ${item.subjectName}`,
+          onClick: () => onEdit(item),
+        },
+        {
+          key: 'delete',
+          label: 'Hapus',
+          icon: Trash2,
+          variant: 'danger',
+          disabled: isBusy,
+          ariaLabel: `Hapus jadwal ${item.subjectName}`,
+          onClick: () => onDelete(item),
+        },
+      ]}
+    />
   )
 }

@@ -219,6 +219,7 @@ export function ItemAnalysisView({
           id: 'label',
           header: 'Butir Soal / Indikator',
           enableSorting: false,
+          meta: { wrap: true },
           cell: ({ row }) => {
             const item = row.original
             return (

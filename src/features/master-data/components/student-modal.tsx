@@ -199,7 +199,7 @@ function StudentModalBody({
                   field={field}
                   label="Jenis Kelamin"
                   options={STUDENT_GENDER_OPTIONS}
-                  variant="card"
+                  variant="plain"
                   columns={2}
                   required
                   showErrorAlways={hasSubmitted}

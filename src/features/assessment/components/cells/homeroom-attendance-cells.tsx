@@ -1,4 +1,5 @@
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 
 function getAttendanceBadgeVariant(percentage: number, totalMeetings: number): BadgeVariant {
   if (totalMeetings === 0) return 'neutral'
@@ -26,16 +27,18 @@ export function HomeroomAttendanceStudentCell({
 
 export interface HomeroomAttendanceSubjectCellProps {
   subjectName: string
+  subjectCode?: string | null
   teacherName?: string | null
 }
 
 export function HomeroomAttendanceSubjectCell({
   subjectName,
+  subjectCode,
   teacherName,
 }: HomeroomAttendanceSubjectCellProps) {
   return (
-    <div className="min-w-[160px]">
-      <p className="font-medium text-base-content">{subjectName}</p>
+    <div className="min-w-[160px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
       {teacherName ? <p className="text-xs text-base-content/60">{teacherName}</p> : null}
     </div>
   )

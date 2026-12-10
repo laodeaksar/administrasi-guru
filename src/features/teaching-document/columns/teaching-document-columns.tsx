@@ -13,6 +13,7 @@ import {
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { columnHelperFor, type DataTableColumnDef } from '@/components/ui/data-table'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { formatDate } from '@/lib/format'
 import {
   TEACHING_DOCUMENT_STATUS_LABELS,
@@ -88,9 +89,15 @@ export function createTeachingDocumentColumns({
                 </span>
               ) : null}
             </div>
-            <p className="text-xs text-base-content/70">
-              {item.className} · {item.subjectName} ({item.subjectCode})
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/70">
+              <span>{item.className}</span>
+              <span aria-hidden="true">·</span>
+              <SubjectLabel
+                code={item.subjectCode}
+                name={item.subjectName}
+                nameClassName="font-medium text-base-content/80"
+              />
+            </div>
             {item.reviewNotes ? (
               <p className="line-clamp-1 text-xs text-base-content/65">
                 Catatan review: {item.reviewNotes}

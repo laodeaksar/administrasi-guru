@@ -44,6 +44,7 @@ export function createAssessmentColumns({
         cell: ({ row }) => (
           <AssessmentStudentSubjectCell
             subjectName={row.original.subjectName}
+            subjectCode={row.original.subjectCode}
             teacherName={row.original.teacherName}
           />
         ),
@@ -117,6 +118,7 @@ export function createAssessmentColumns({
         <AssessmentClassSubjectCell
           className={row.original.className}
           subjectName={row.original.subjectName}
+          subjectCode={row.original.subjectCode}
           teacherName={row.original.teacherName}
           showTeacherName={!isTeacher}
         />

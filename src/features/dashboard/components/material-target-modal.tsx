@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { useToast } from '@/components/ui/toast'
 import { useUpdateMaterialTargetsMutation } from '@/features/dashboard/queries/dashboard-queries'
 import { getErrorMessage } from '@/lib/api-error'
@@ -156,11 +157,8 @@ function MaterialTargetModalBody({
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="primary" size="xs">
-                    Kelas {item.className}
-                  </Badge>
                   <Badge variant="neutral" size="xs">
-                    {item.subjectCode}
+                    Kelas {item.className}
                   </Badge>
                   {isUsingApprovedProsem ? (
                     <Badge variant="success" size="xs" icon={FileCheck2}>
@@ -168,7 +166,7 @@ function MaterialTargetModalBody({
                     </Badge>
                   ) : null}
                 </div>
-                <p className="font-medium text-base-content">{item.subjectName}</p>
+                <SubjectLabel code={item.subjectCode} name={item.subjectName} truncate />
                 <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-base-content/70 tabular-nums">
                   <BookOpenCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>

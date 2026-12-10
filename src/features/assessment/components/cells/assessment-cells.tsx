@@ -1,6 +1,7 @@
 import { ClipboardList, Eye, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { formatAssessmentDate, formatScoreValue } from '@/features/assessment/utils/assessment-format'
 import { ASSESSMENT_TYPE_LABELS, type AssessmentType } from '@/shared/constants/academic'
 import type { AssessmentListItemDto } from '@/shared/types/assessment'
@@ -15,16 +16,18 @@ export function AssessmentDateCell({ date }: AssessmentDateCellProps) {
 
 export interface AssessmentStudentSubjectCellProps {
   subjectName: string
+  subjectCode?: string | null
   teacherName: string
 }
 
 export function AssessmentStudentSubjectCell({
   subjectName,
+  subjectCode,
   teacherName,
 }: AssessmentStudentSubjectCellProps) {
   return (
-    <div className="min-w-[150px]">
-      <p className="font-medium text-base-content">{subjectName}</p>
+    <div className="min-w-[150px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
       <p className="text-xs text-base-content/60">{teacherName}</p>
     </div>
   )
@@ -116,6 +119,7 @@ export function AssessmentStudentNotesCell({ notes }: AssessmentStudentNotesCell
 export interface AssessmentClassSubjectCellProps {
   className: string
   subjectName: string
+  subjectCode?: string | null
   teacherName: string
   showTeacherName: boolean
 }
@@ -123,20 +127,17 @@ export interface AssessmentClassSubjectCellProps {
 export function AssessmentClassSubjectCell({
   className,
   subjectName,
+  subjectCode,
   teacherName,
   showTeacherName,
 }: AssessmentClassSubjectCellProps) {
   return (
-    <div className="min-w-[160px]">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="primary" size="xs">
-          {className}
-        </Badge>
-        <span className="font-medium text-base-content">{subjectName}</span>
-      </div>
-      {showTeacherName ? (
-        <p className="mt-0.5 text-xs text-base-content/60">{teacherName}</p>
-      ) : null}
+    <div className="min-w-[160px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
+      <p className="text-xs text-base-content/60">
+        Kelas {className}
+        {showTeacherName ? ` · ${teacherName}` : ''}
+      </p>
     </div>
   )
 }

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { formatDate } from '@/lib/format'
 import {
   formatMaterialFileSize,
@@ -67,14 +68,7 @@ export function MaterialTitleCell({ item }: { item: TeachingMaterialDto }) {
 }
 
 export function MaterialSubjectCell({ item }: { item: TeachingMaterialDto }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <p className="text-sm font-medium text-base-content">{item.subjectName}</p>
-      <Badge variant="neutral" size="xs">
-        {item.subjectCode}
-      </Badge>
-    </div>
-  )
+  return <SubjectLabel code={item.subjectCode} name={item.subjectName} />
 }
 
 export function MaterialSourceCell({ item }: { item: TeachingMaterialDto }) {

@@ -20,6 +20,7 @@ import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { SearchInput } from '@/components/ui/search-input'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
 import { BlueprintDetailModal } from '@/features/question-bank/components/blueprint-detail-modal'
@@ -205,9 +206,13 @@ export function QuestionBankView({
               <div className="min-w-[220px] max-w-md space-y-1">
                 <p className="line-clamp-2 font-medium text-base-content">{item.questionText}</p>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/65">
-                  <span className="font-medium text-base-content/80">
-                    Kelas {item.className} · {item.subjectName}
-                  </span>
+                  <span className="font-medium text-base-content/80">Kelas {item.className}</span>
+                  <span aria-hidden="true">·</span>
+                  <SubjectLabel
+                    code={item.subjectCode}
+                    name={item.subjectName}
+                    nameClassName="font-medium text-base-content/80"
+                  />
                   {isHeadmaster ? <span>· {item.teacherName}</span> : null}
                   {item.teachingDocumentTitle ? (
                     <Badge variant="info" size="xs" icon={Link2}>
@@ -336,13 +341,17 @@ export function QuestionBankView({
                 <p className="font-semibold text-base-content">{item.title}</p>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/65">
                   {item.assessmentLabel ? (
-                    <Badge variant="primary" size="xs">
+                    <Badge variant="neutral" size="xs">
                       {item.assessmentLabel}
                     </Badge>
                   ) : null}
-                  <span>
-                    Kelas {item.className} · {item.subjectName}
-                  </span>
+                  <span>Kelas {item.className}</span>
+                  <span aria-hidden="true">·</span>
+                  <SubjectLabel
+                    code={item.subjectCode}
+                    name={item.subjectName}
+                    nameClassName="font-medium text-base-content/80"
+                  />
                   {isHeadmaster ? <span>· {item.teacherName}</span> : null}
                 </div>
               </div>

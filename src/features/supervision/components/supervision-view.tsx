@@ -23,6 +23,7 @@ import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { Tabs } from '@/components/ui/tabs'
 import { useSupervisionOverviewQuery } from '@/features/supervision/queries/supervision-queries'
 import { getErrorMessage } from '@/lib/api-error'
@@ -307,9 +308,15 @@ export function SupervisionView({
                 </Badge>
                 <span className="font-medium text-base-content">{doc.title}</span>
               </div>
-              <p className="text-xs text-base-content/70">
-                Kelas {doc.className} — {doc.subjectName} ({doc.subjectCode})
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/70">
+                <span>Kelas {doc.className}</span>
+                <span aria-hidden="true">·</span>
+                <SubjectLabel
+                  code={doc.subjectCode}
+                  name={doc.subjectName}
+                  nameClassName="font-medium text-base-content/80"
+                />
+              </div>
             </div>
           )
         },

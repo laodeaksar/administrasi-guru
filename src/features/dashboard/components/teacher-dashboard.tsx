@@ -15,6 +15,7 @@ import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { CalendarHolidayMarkerDto } from '@/shared/types/calendar'
 import type { TeacherDashboardDataDto } from '@/shared/types/dashboard'
@@ -162,7 +163,7 @@ export function TeacherDashboard({
                         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                         {slot.startTime}–{slot.endTime}
                       </span>
-                      <Badge variant="primary" size="xs">
+                      <Badge variant="neutral" size="xs">
                         {slot.className}
                       </Badge>
                       {slot.journalFilledToday ? (
@@ -175,10 +176,12 @@ export function TeacherDashboard({
                         </Badge>
                       )}
                     </div>
-                    <p className="truncate text-sm font-medium text-base-content">
-                      {slot.subjectName}
-                    </p>
-                    <p className="text-xs text-base-content/60">Kode {slot.subjectCode}</p>
+                    <SubjectLabel
+                      code={slot.subjectCode}
+                      name={slot.subjectName}
+                      truncate
+                      nameClassName="text-sm font-medium text-base-content"
+                    />
                   </div>
 
                   <Button

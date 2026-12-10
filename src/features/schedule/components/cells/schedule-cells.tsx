@@ -1,6 +1,7 @@
 import { Clock, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { DAY_OF_WEEK_LABELS } from '@/shared/constants/academic'
 import type { TeachingScheduleDto } from '@/shared/types/schedule'
 
@@ -53,14 +54,7 @@ export function ScheduleSubjectCell({
   subjectCode: string
   subjectName: string
 }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Badge variant="neutral" size="xs">
-        {subjectCode}
-      </Badge>
-      <span className="font-medium text-base-content">{subjectName}</span>
-    </div>
-  )
+  return <SubjectLabel code={subjectCode} name={subjectName} />
 }
 
 export interface ScheduleActionsCellProps {

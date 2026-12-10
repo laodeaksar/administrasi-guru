@@ -1,4 +1,5 @@
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 
 function getAttendanceBadgeVariant(percentage: number, totalMeetings: number): BadgeVariant {
   if (totalMeetings === 0) return 'neutral'
@@ -19,12 +20,9 @@ export function AttendanceStudentSubjectCell({
   teacherName,
 }: AttendanceStudentSubjectCellProps) {
   return (
-    <div className="min-w-[160px]">
-      <p className="font-medium text-base-content">{subjectName}</p>
-      <p className="text-xs text-base-content/60">
-        {subjectCode ? `${subjectCode} · ` : ''}
-        {teacherName ?? 'Guru pengampu'}
-      </p>
+    <div className="min-w-[160px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
+      <p className="text-xs text-base-content/60">{teacherName ?? 'Guru pengampu'}</p>
     </div>
   )
 }
@@ -46,23 +44,23 @@ export function AttendanceStudentCell({ studentName, nisn }: AttendanceStudentCe
 export interface AttendanceClassSubjectCellProps {
   className: string
   subjectName: string
+  subjectCode?: string | null
   teacherName?: string | null
 }
 
 export function AttendanceClassSubjectCell({
   className,
   subjectName,
+  subjectCode,
   teacherName,
 }: AttendanceClassSubjectCellProps) {
   return (
-    <div className="min-w-[160px]">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="primary" size="xs">
-          {className}
-        </Badge>
-        <span className="font-medium text-base-content">{subjectName}</span>
-      </div>
-      {teacherName ? <p className="mt-0.5 text-xs text-base-content/60">{teacherName}</p> : null}
+    <div className="min-w-[160px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
+      <p className="text-xs text-base-content/60">
+        Kelas {className}
+        {teacherName ? ` · ${teacherName}` : ''}
+      </p>
     </div>
   )
 }

@@ -74,6 +74,7 @@ export function createGradeRecapColumns({
           <GradeRecapClassSubjectCell
             className={row.original.className}
             subjectName={row.original.subjectName}
+            subjectCode={row.original.subjectCode}
             teacherName={row.original.teacherName}
           />
         ),

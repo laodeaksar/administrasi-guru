@@ -77,6 +77,7 @@ export function createHomeroomAttendanceColumns(): DataTableColumnDef<Attendance
       cell: ({ row }) => (
         <HomeroomAttendanceSubjectCell
           subjectName={row.original.subjectName}
+          subjectCode={row.original.subjectCode}
           teacherName={row.original.teacherName}
         />
       ),

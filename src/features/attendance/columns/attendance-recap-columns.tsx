@@ -96,6 +96,7 @@ export function createAttendanceRecapColumns({
           <AttendanceClassSubjectCell
             className={row.original.className}
             subjectName={row.original.subjectName}
+            subjectCode={row.original.subjectCode}
             teacherName={row.original.teacherName}
           />
         ),

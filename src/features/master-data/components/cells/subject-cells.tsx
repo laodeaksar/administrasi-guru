@@ -1,14 +1,11 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SubjectCodeBadge } from '@/components/ui/subject-code-badge'
 import type { SubjectDto } from '@/shared/types/master-data'
 
 export function SubjectCodeCell({ code }: { code: string }) {
-  return (
-    <Badge variant="primary" size="xs">
-      {code}
-    </Badge>
-  )
+  return <SubjectCodeBadge code={code} />
 }
 
 export function SubjectNameCell({ name }: { name: string }) {

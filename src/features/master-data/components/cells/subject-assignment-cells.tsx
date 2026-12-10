@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import type { SubjectAssignmentDto } from '@/shared/types/master-data'
 
 export function AssignmentClassCell({ item }: { item: SubjectAssignmentDto }) {
@@ -15,14 +16,7 @@ export function AssignmentClassCell({ item }: { item: SubjectAssignmentDto }) {
 }
 
 export function AssignmentSubjectCell({ item }: { item: SubjectAssignmentDto }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Badge variant="primary" size="xs">
-        {item.subjectCode}
-      </Badge>
-      <span className="font-medium text-base-content">{item.subjectName}</span>
-    </div>
-  )
+  return <SubjectLabel code={item.subjectCode} name={item.subjectName} />
 }
 
 export function AssignmentTeacherCell({ item }: { item: SubjectAssignmentDto }) {

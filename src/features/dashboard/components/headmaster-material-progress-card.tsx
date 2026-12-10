@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import type { DashboardSearchParams } from '@/shared/schemas/dashboard'
 import type {
   HeadmasterMaterialProgressSummaryDto,
@@ -232,10 +233,16 @@ export function HeadmasterMaterialProgressCard({
                       key={item.subjectAssignmentId}
                       className="flex items-center justify-between gap-2 rounded-field border border-base-300/80 bg-base-200/35 px-3 py-2 text-xs"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-base-content">
-                          {item.className} · {item.subjectName}
+                      <div className="min-w-0 space-y-1">
+                        <p className="truncate font-semibold text-base-content">
+                          Kelas {item.className}
                         </p>
+                        <SubjectLabel
+                          code={item.subjectCode}
+                          name={item.subjectName}
+                          truncate
+                          nameClassName="font-medium text-base-content/85"
+                        />
                         <p
                           title={
                             item.targetSource === 'prosem'

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { LAGGING_MATERIAL_PROGRESS_THRESHOLD } from '@/shared/schemas/dashboard'
 import type { MaterialProgressItemDto } from '@/shared/types/dashboard'
 
@@ -169,13 +170,16 @@ export function MaterialProgressChartCard({
                   className="flex flex-col justify-between gap-2 rounded-field border border-base-300 bg-base-200/35 p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <div className="min-w-0 space-y-1">
                       <p className="truncate text-sm font-semibold text-base-content">
                         Kelas {item.className}
                       </p>
-                      <p className="truncate text-xs text-base-content/70">
-                        {item.subjectName} ({item.subjectCode})
-                      </p>
+                      <SubjectLabel
+                        code={item.subjectCode}
+                        name={item.subjectName}
+                        truncate
+                        nameClassName="text-xs font-medium text-base-content/80"
+                      />
                     </div>
 
                     {item.status === 'unconfigured' ? (

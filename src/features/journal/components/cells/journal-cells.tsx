@@ -1,6 +1,7 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { formatShortIndonesianDate } from '@/features/journal/utils/date-format'
 import type { TeachingJournalListItemDto } from '@/shared/types/journal'
 
@@ -36,16 +37,11 @@ export function JournalClassSubjectCell({
   showTeacherName,
 }: JournalClassSubjectCellProps) {
   return (
-    <div className="min-w-[160px]">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="primary" size="xs">
-          {className}
-        </Badge>
-        <span className="font-medium text-base-content">{subjectName}</span>
-      </div>
-      <p className="mt-0.5 text-xs text-base-content/60">
-        {showTeacherName ? `${teacherName} · ` : ''}
-        Kode {subjectCode}
+    <div className="min-w-[160px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
+      <p className="text-xs text-base-content/65">
+        Kelas {className}
+        {showTeacherName ? ` · ${teacherName}` : ''}
       </p>
     </div>
   )

@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { formatScoreValue } from '@/features/assessment/utils/assessment-format'
 import type { GradeRecapRowDto } from '@/shared/types/assessment'
 
@@ -28,11 +29,9 @@ export function GradeRecapSubjectCell({
   teacherName,
 }: GradeRecapSubjectCellProps) {
   return (
-    <div className="min-w-[160px]">
-      <p className="font-medium text-base-content">{subjectName}</p>
-      <p className="text-xs text-base-content/60">
-        {subjectCode} · {teacherName}
-      </p>
+    <div className="min-w-[160px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
+      <p className="text-xs text-base-content/60">{teacherName}</p>
     </div>
   )
 }
@@ -40,23 +39,22 @@ export function GradeRecapSubjectCell({
 export interface GradeRecapClassSubjectCellProps {
   className: string
   subjectName: string
+  subjectCode?: string | null
   teacherName: string
 }
 
 export function GradeRecapClassSubjectCell({
   className,
   subjectName,
+  subjectCode,
   teacherName,
 }: GradeRecapClassSubjectCellProps) {
   return (
-    <div className="min-w-[160px]">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="primary" size="xs">
-          {className}
-        </Badge>
-        <span className="font-medium text-base-content">{subjectName}</span>
-      </div>
-      <p className="mt-0.5 text-xs text-base-content/60">{teacherName}</p>
+    <div className="min-w-[160px] space-y-0.5">
+      <SubjectLabel code={subjectCode} name={subjectName} />
+      <p className="text-xs text-base-content/60">
+        Kelas {className} · {teacherName}
+      </p>
     </div>
   )
 }

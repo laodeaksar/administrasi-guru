@@ -15,6 +15,7 @@ import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { Tabs } from '@/components/ui/tabs'
 import { createHeadmasterCompletenessColumns } from '@/features/dashboard/columns/headmaster-columns'
 import { ATTENDANCE_PERIOD_TABS } from '@/shared/constants/academic'
@@ -205,9 +206,18 @@ export function HeadmasterDashboard({
                     </Badge>
                     <span className="truncate font-medium text-base-content">{doc.title}</span>
                   </div>
-                  <p className="text-xs text-base-content/70">
-                    {doc.teacherName} · Kelas {doc.className} — {doc.subjectName} ({doc.subjectCode})
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/70">
+                    <span>
+                      {doc.teacherName} · Kelas {doc.className}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <SubjectLabel
+                      code={doc.subjectCode}
+                      name={doc.subjectName}
+                      truncate
+                      nameClassName="font-medium text-base-content/80"
+                    />
+                  </div>
                 </div>
                 <Link
                   to="/supervisi"

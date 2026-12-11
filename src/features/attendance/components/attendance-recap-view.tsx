@@ -20,6 +20,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { Tabs } from '@/components/ui/tabs'
 import { createAttendanceRecapColumns } from '@/features/attendance/columns/attendance-recap-columns'
 import { useAttendanceRecapQuery } from '@/features/attendance/queries/attendance-queries'
@@ -414,48 +415,48 @@ export function AttendanceRecapView({
               !isStudent ? (
                 <>
                   {classes.length > 0 ? (
-                    <select
+                    <Select
+                      fullWidth={false}
                       value={searchState.classId}
-                      onChange={(event) =>
+                      onChange={(nextClassId) =>
                         onSearchStateChange({
                           ...searchState,
-                          classId: event.target.value,
+                          classId: nextClassId,
                           subjectAssignmentId: 'all',
                           page: 1,
                         })
                       }
-                      aria-label="Filter kelas"
-                      className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                    >
-                      <option value="all">Semua Kelas</option>
-                      {classes.map((cls) => (
-                        <option key={cls.id} value={cls.id}>
-                          {cls.name}
-                        </option>
-                      ))}
-                    </select>
+                      ariaLabel="Filter kelas"
+                      options={[
+                        { value: 'all', label: 'Semua Kelas' },
+                        ...classes.map((cls) => ({
+                          value: cls.id,
+                          label: cls.name,
+                        })),
+                      ]}
+                    />
                   ) : null}
 
                   {filteredAssignments.length > 0 ? (
-                    <select
+                    <Select
+                      fullWidth={false}
                       value={searchState.subjectAssignmentId}
-                      onChange={(event) =>
+                      onChange={(nextAssignmentId) =>
                         onSearchStateChange({
                           ...searchState,
-                          subjectAssignmentId: event.target.value,
+                          subjectAssignmentId: nextAssignmentId,
                           page: 1,
                         })
                       }
-                      aria-label="Filter mata pelajaran"
-                      className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                    >
-                      <option value="all">Semua Mata Pelajaran</option>
-                      {filteredAssignments.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </select>
+                      ariaLabel="Filter mata pelajaran"
+                      options={[
+                        { value: 'all', label: 'Semua Mata Pelajaran' },
+                        ...filteredAssignments.map((item) => ({
+                          value: item.id,
+                          label: item.label,
+                        })),
+                      ]}
+                    />
                   ) : null}
 
                   {hasExtraFilters ? (

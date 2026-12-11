@@ -11,7 +11,7 @@ import {
   TextField,
 } from '@/components/form'
 import { Button } from '@/components/ui/button'
-import { FilterSelect } from '@/components/ui/filter-select'
+import { Select } from '@/components/ui/select'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -356,7 +356,7 @@ function AnalysisItemsModalDialog({
 
           {availableBlueprints.length > 0 ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <FilterSelect
+              <Select
                 value={selectedBlueprintId}
                 onChange={setSelectedBlueprintId}
                 options={blueprintOptions}

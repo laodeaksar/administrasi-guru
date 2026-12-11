@@ -19,11 +19,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FilterSelect } from '@/components/ui/filter-select'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LinkButton } from '@/components/ui/link-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
 import { createAnalyzedItemsColumns } from '@/features/item-analysis/columns/analyzed-items-columns'
@@ -300,7 +300,7 @@ export function ItemAnalysisView({
           {/* Pemilih Kelas/Mapel & Asesmen (tersinkron ke URL) */}
           <div className="rounded-box border border-base-300 bg-base-100 p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <FilterSelect
+              <Select
                 label="Filter Kelas & Mata Pelajaran"
                 value={searchState.subjectAssignmentId}
                 onChange={(nextAssignment) => {
@@ -320,7 +320,7 @@ export function ItemAnalysisView({
                 ]}
               />
 
-              <FilterSelect
+              <Select
                 label="Pilih Asesmen yang Dianalisis"
                 value={selectedAssessmentId}
                 onChange={(nextAssessmentId) =>
@@ -511,7 +511,7 @@ export function ItemAnalysisView({
                     {/* Filter Kategori Kesukaran & Daya Pembeda */}
                     <div className="flex flex-wrap items-end justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3.5">
                       <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2 lg:max-w-xl">
-                        <FilterSelect
+                        <Select
                           label="Kategori Kesukaran"
                           value={searchState.difficultyCategory}
                           onChange={(val) =>
@@ -527,7 +527,7 @@ export function ItemAnalysisView({
                           ]}
                         />
 
-                        <FilterSelect
+                        <Select
                           label="Kategori Daya Pembeda"
                           value={searchState.discriminationCategory}
                           onChange={(val) =>

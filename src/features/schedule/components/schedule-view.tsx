@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LinkButton } from '@/components/ui/link-button'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
 import { createTeachingScheduleColumns } from '@/features/schedule/columns/schedule-columns'
@@ -383,47 +384,47 @@ export function ScheduleView({ role, searchState, onSearchStateChange }: Schedul
             toolbarExtra={
               <div className="flex flex-wrap items-center gap-2">
                 {classes.length > 0 ? (
-                  <select
-                    aria-label="Filter kelas jadwal"
+                  <Select
+                    fullWidth={false}
+                    ariaLabel="Filter kelas jadwal"
                     value={searchState.classId}
-                    onChange={(event) => {
+                    onChange={(nextClassId) => {
                       onSearchStateChange({
                         ...searchState,
-                        classId: event.target.value,
+                        classId: nextClassId,
                         page: 1,
                       })
                     }}
-                    className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                  >
-                    <option value="all">Semua Kelas</option>
-                    {classes.map((cls) => (
-                      <option key={cls.id} value={cls.id}>
-                        Kelas {cls.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: 'all', label: 'Semua Kelas' },
+                      ...classes.map((cls) => ({
+                        value: cls.id,
+                        label: `Kelas ${cls.name}`,
+                      })),
+                    ]}
+                  />
                 ) : null}
 
                 {!isTeacher && teachers.length > 0 ? (
-                  <select
-                    aria-label="Filter guru jadwal"
+                  <Select
+                    fullWidth={false}
+                    ariaLabel="Filter guru jadwal"
                     value={searchState.teacherId}
-                    onChange={(event) => {
+                    onChange={(nextTeacherId) => {
                       onSearchStateChange({
                         ...searchState,
-                        teacherId: event.target.value,
+                        teacherId: nextTeacherId,
                         page: 1,
                       })
                     }}
-                    className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                  >
-                    <option value="all">Semua Guru</option>
-                    {teachers.map((teacher) => (
-                      <option key={teacher.id} value={teacher.id}>
-                        {teacher.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: 'all', label: 'Semua Guru' },
+                      ...teachers.map((teacher) => ({
+                        value: teacher.id,
+                        label: teacher.name,
+                      })),
+                    ]}
+                  />
                 ) : null}
               </div>
             }

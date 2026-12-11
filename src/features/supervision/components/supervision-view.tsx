@@ -19,6 +19,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { Tabs } from '@/components/ui/tabs'
 import { createSupervisionDocumentsColumns } from '@/features/supervision/columns/supervision-documents-columns'
 import { createSupervisionTeachersColumns } from '@/features/supervision/columns/supervision-teachers-columns'
@@ -327,22 +328,23 @@ export function SupervisionView({
               emptyDescription="Ubah kata kunci pencarian atau filter status kelengkapan untuk melihat daftar guru."
               toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <Select
+                    fullWidth={false}
                     value={searchState.completenessStatus}
-                    onChange={(e) =>
+                    onChange={(nextStatus) =>
                       onSearchStateChange({
                         ...searchState,
-                        completenessStatus: e.target.value as 'all' | 'complete' | 'incomplete',
+                        completenessStatus: nextStatus,
                         page: 1,
                       })
                     }
-                    aria-label="Filter status kelengkapan"
-                    className="select select-bordered select-sm min-h-9 bg-base-100"
-                  >
-                    <option value="all">Semua Kelengkapan</option>
-                    <option value="complete">Lengkap</option>
-                    <option value="incomplete">Belum Lengkap</option>
-                  </select>
+                    ariaLabel="Filter status kelengkapan"
+                    options={[
+                      { value: 'all', label: 'Semua Kelengkapan' },
+                      { value: 'complete', label: 'Lengkap' },
+                      { value: 'incomplete', label: 'Belum Lengkap' },
+                    ]}
+                  />
 
                   {searchState.completenessStatus !== 'all' || searchState.teacherId !== 'all' ? (
                     <Button
@@ -395,63 +397,65 @@ export function SupervisionView({
               }
               toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <Select
+                    fullWidth={false}
                     value={searchState.documentStatus}
-                    onChange={(e) =>
+                    onChange={(nextStatus) =>
                       onSearchStateChange({
                         ...searchState,
-                        documentStatus: e.target.value as SupervisionSearchParams['documentStatus'],
+                        documentStatus: nextStatus,
                         page: 1,
                       })
                     }
-                    aria-label="Filter status perangkat ajar"
-                    className="select select-bordered select-sm min-h-9 bg-base-100"
-                  >
-                    <option value="menunggu_review">Menunggu Review</option>
-                    <option value="all">Semua Status</option>
-                    <option value="disetujui">Disetujui</option>
-                    <option value="draft">Draft</option>
-                  </select>
+                    ariaLabel="Filter status perangkat ajar"
+                    options={[
+                      { value: 'menunggu_review', label: 'Menunggu Review' },
+                      { value: 'all', label: 'Semua Status' },
+                      { value: 'disetujui', label: 'Disetujui' },
+                      { value: 'draft', label: 'Draft' },
+                    ]}
+                  />
 
-                  <select
+                  <Select
+                    fullWidth={false}
                     value={searchState.documentType}
-                    onChange={(e) =>
+                    onChange={(nextType) =>
                       onSearchStateChange({
                         ...searchState,
-                        documentType: e.target.value as SupervisionSearchParams['documentType'],
+                        documentType: nextType,
                         page: 1,
                       })
                     }
-                    aria-label="Filter jenis perangkat ajar"
-                    className="select select-bordered select-sm min-h-9 bg-base-100"
-                  >
-                    <option value="all">Semua Jenis</option>
-                    {ACTIVE_TEACHING_DOCUMENT_TYPES.map((typeKey) => (
-                      <option key={typeKey} value={typeKey}>
-                        {TEACHING_DOCUMENT_TYPE_LABELS[typeKey]}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Filter jenis perangkat ajar"
+                    options={[
+                      { value: 'all', label: 'Semua Jenis' },
+                      ...ACTIVE_TEACHING_DOCUMENT_TYPES.map((typeKey) => ({
+                        value: typeKey,
+                        label: TEACHING_DOCUMENT_TYPE_LABELS[typeKey],
+                      })),
+                    ]}
+                  />
 
-                  <select
+                  <Select
+                    fullWidth={false}
                     value={searchState.teacherId}
-                    onChange={(e) =>
+                    onChange={(nextTeacherId) =>
                       onSearchStateChange({
                         ...searchState,
-                        teacherId: e.target.value,
+                        teacherId: nextTeacherId,
                         page: 1,
                       })
                     }
-                    aria-label="Filter guru"
-                    className="select select-bordered select-sm min-h-9 max-w-[200px] bg-base-100"
-                  >
-                    <option value="all">Semua Guru</option>
-                    {data.teacherOptions.map((teacher) => (
-                      <option key={teacher.id} value={teacher.id}>
-                        {teacher.name}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Filter guru"
+                    selectClassName="max-w-[200px]"
+                    options={[
+                      { value: 'all', label: 'Semua Guru' },
+                      ...data.teacherOptions.map((teacher) => ({
+                        value: teacher.id,
+                        label: teacher.name,
+                      })),
+                    ]}
+                  />
 
                   {searchState.documentStatus !== 'menunggu_review' ||
                   searchState.documentType !== 'all' ||

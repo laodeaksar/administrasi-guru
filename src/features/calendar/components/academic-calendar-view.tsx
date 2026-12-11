@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { LinkButton } from '@/components/ui/link-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { getCalendarBadgeVariant } from '@/features/calendar/columns/admin-calendar-columns'
 import { useCalendarOverviewQuery } from '@/features/calendar/queries/calendar-queries'
 import { getErrorMessage } from '@/lib/api-error'
@@ -300,42 +301,35 @@ export function AcademicCalendarView({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-4">
             <div className="flex flex-wrap items-center gap-2.5">
               {academicYears.length > 0 ? (
-                <select
-                  aria-label="Pilih tahun ajaran kalender"
+                <Select
+                  fullWidth={false}
+                  ariaLabel="Pilih tahun ajaran kalender"
                   value={selectedAcademicYear.id}
-                  onChange={(event) =>
+                  onChange={(nextAcademicYearId) =>
                     onSearchStateChange({
                       ...searchState,
-                      academicYearId: event.target.value,
+                      academicYearId: nextAcademicYearId,
                     })
                   }
-                  className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                >
-                  {academicYears.map((year) => (
-                    <option key={year.id} value={year.id}>
-                      {year.isActive ? `${year.label} (Aktif)` : year.label}
-                    </option>
-                  ))}
-                </select>
+                  options={academicYears.map((year) => ({
+                    value: year.id,
+                    label: year.isActive ? `${year.label} (Aktif)` : year.label,
+                  }))}
+                />
               ) : null}
 
-              <select
-                aria-label="Filter jenis agenda kalender"
+              <Select
+                fullWidth={false}
+                ariaLabel="Filter jenis agenda kalender"
                 value={searchState.type}
-                onChange={(event) =>
+                onChange={(nextType) =>
                   onSearchStateChange({
                     ...searchState,
-                    type: event.target.value as CalendarViewSearchParams['type'],
+                    type: nextType as CalendarViewSearchParams['type'],
                   })
                 }
-                className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-              >
-                {CALENDAR_EVENT_FILTER_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                options={CALENDAR_EVENT_FILTER_OPTIONS}
+              />
             </div>
 
             {/* Legenda warna kalender */}

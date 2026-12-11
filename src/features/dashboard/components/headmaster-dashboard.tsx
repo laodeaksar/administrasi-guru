@@ -15,6 +15,7 @@ import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { Select } from '@/components/ui/select'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { Tabs } from '@/components/ui/tabs'
 import { createHeadmasterCompletenessColumns } from '@/features/dashboard/columns/headmaster-columns'
@@ -298,22 +299,23 @@ export function HeadmasterDashboard({
           emptyDescription="Ubah kata kunci pencarian atau filter status untuk melihat daftar guru."
           toolbarExtra={
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <Select
+                fullWidth={false}
                 value={searchState.status}
-                onChange={(e) =>
+                onChange={(nextStatus) =>
                   onSearchStateChange({
                     ...searchState,
-                    status: e.target.value as 'all' | 'complete' | 'incomplete',
+                    status: nextStatus,
                     page: 1,
                   })
                 }
-                aria-label="Filter status kelengkapan guru"
-                className="select select-bordered select-sm min-h-9 bg-base-100"
-              >
-                <option value="all">Semua Status</option>
-                <option value="complete">Lengkap</option>
-                <option value="incomplete">Belum Lengkap</option>
-              </select>
+                ariaLabel="Filter status kelengkapan guru"
+                options={[
+                  { value: 'all', label: 'Semua Status' },
+                  { value: 'complete', label: 'Lengkap' },
+                  { value: 'incomplete', label: 'Belum Lengkap' },
+                ]}
+              />
 
               {searchState.status !== 'all' ? (
                 <Button

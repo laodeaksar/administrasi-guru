@@ -12,7 +12,7 @@ import {
 } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { FilterSelect } from '@/components/ui/filter-select'
+import { Select } from '@/components/ui/select'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -358,7 +358,7 @@ function QuestionFormModalDialog({
                 </div>
 
                 {cpObjectives.length > 0 ? (
-                  <FilterSelect
+                  <Select
                     value=""
                     disabled={isPending}
                     label="Pilih cepat dari dokumen CP/ATP Anda (opsional)"

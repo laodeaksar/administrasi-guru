@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FilterSelect } from '@/components/ui/filter-select'
+import { Select } from '@/components/ui/select'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -317,7 +317,7 @@ export function QuestionBankView({
           {/* Bar Filter Tersinkron ke URL */}
           <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              <FilterSelect
+              <Select
                 label="Mata Pelajaran"
                 value={searchState.subjectId}
                 onChange={(val) => updateSearch({ subjectId: val, page: 1 })}
@@ -332,7 +332,7 @@ export function QuestionBankView({
 
               {isQuestionsTab ? (
                 <>
-                  <FilterSelect
+                  <Select
                     label="Tingkat Kesulitan"
                     value={searchState.difficulty}
                     onChange={(val) =>
@@ -347,7 +347,7 @@ export function QuestionBankView({
                     ]}
                   />
 
-                  <FilterSelect
+                  <Select
                     label="Bentuk Soal"
                     value={searchState.questionType}
                     onChange={(val) =>
@@ -373,7 +373,7 @@ export function QuestionBankView({
               ) : null}
 
               {isHeadmaster ? (
-                <FilterSelect
+                <Select
                   label="Guru Pengampu"
                   value={searchState.teacherId}
                   onChange={(val) => updateSearch({ teacherId: val, page: 1 })}

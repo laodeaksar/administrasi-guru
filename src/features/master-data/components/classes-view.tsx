@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LinkButton } from '@/components/ui/link-button'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import { createClassColumns } from '@/features/master-data/columns/classes-columns'
 import {
@@ -166,30 +167,31 @@ export function ClassesView({ role, searchState, onSearchStateChange }: ClassesV
           toolbarExtra={
             <label className="inline-flex items-center gap-2 text-sm">
               <span className="text-xs font-medium text-base-content/70">Tahun Ajaran:</span>
-              <select
-                aria-label="Filter tahun ajaran kelas"
+              <Select
+                fullWidth={false}
+                ariaLabel="Filter tahun ajaran kelas"
                 value={searchState.academicYearId}
-                onChange={(event) => {
+                onChange={(nextAcademicYearId) => {
                   onSearchStateChange({
                     ...searchState,
-                    academicYearId: event.target.value,
+                    academicYearId: nextAcademicYearId,
                     page: 1,
                   })
                 }}
-                className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-              >
-                <option value="active">
-                  {activeAcademicYear
-                    ? `Tahun Aktif (${activeAcademicYear.label})`
-                    : 'Tahun Ajaran Aktif'}
-                </option>
-                <option value="all">Semua Tahun Ajaran</option>
-                {academicYears.map((year) => (
-                  <option key={year.id} value={year.id}>
-                    {year.label}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  {
+                    value: 'active',
+                    label: activeAcademicYear
+                      ? `Tahun Aktif (${activeAcademicYear.label})`
+                      : 'Tahun Ajaran Aktif',
+                  },
+                  { value: 'all', label: 'Semua Tahun Ajaran' },
+                  ...academicYears.map((year) => ({
+                    value: year.id,
+                    label: year.label,
+                  })),
+                ]}
+              />
             </label>
           }
         />

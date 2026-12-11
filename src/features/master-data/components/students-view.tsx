@@ -4,6 +4,7 @@ import { GeneratedPasswordModal } from '@/components/feedback/generated-password
 import { DataTable } from '@/components/ui/data-table'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import { createStudentColumns } from '@/features/master-data/columns/students-columns'
 import {
@@ -208,64 +209,54 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
         }
         toolbarExtra={
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter kelas siswa"
+            <Select
+              fullWidth={false}
+              ariaLabel="Filter kelas siswa"
               value={searchState.classId}
-              onChange={(event) => {
+              onChange={(nextClassId) => {
                 onSearchStateChange({
                   ...searchState,
-                  classId: event.target.value,
+                  classId: nextClassId,
                   page: 1,
                 })
               }}
-              className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-            >
-              <option value="all">Semua Kelas</option>
-              <option value="unassigned">Belum Ditempatkan</option>
-              {activeClasses.map((cls) => (
-                <option key={cls.id} value={cls.id}>
-                  Kelas {cls.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'all', label: 'Semua Kelas' },
+                { value: 'unassigned', label: 'Belum Ditempatkan' },
+                ...activeClasses.map((cls) => ({
+                  value: cls.id,
+                  label: `Kelas ${cls.name}`,
+                })),
+              ]}
+            />
 
-            <select
-              aria-label="Filter status aktif siswa"
+            <Select
+              fullWidth={false}
+              ariaLabel="Filter status aktif siswa"
               value={searchState.status}
-              onChange={(event) => {
+              onChange={(nextStatus) => {
                 onSearchStateChange({
                   ...searchState,
-                  status: event.target.value as StudentSearchParams['status'],
+                  status: nextStatus as StudentSearchParams['status'],
                   page: 1,
                 })
               }}
-              className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-            >
-              {STUDENT_STATUS_FILTER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              options={STUDENT_STATUS_FILTER_OPTIONS}
+            />
 
-            <select
-              aria-label="Filter status akun siswa"
+            <Select
+              fullWidth={false}
+              ariaLabel="Filter status akun siswa"
               value={searchState.accountStatus}
-              onChange={(event) => {
+              onChange={(nextAccountStatus) => {
                 onSearchStateChange({
                   ...searchState,
-                  accountStatus: event.target.value as StudentSearchParams['accountStatus'],
+                  accountStatus: nextAccountStatus as StudentSearchParams['accountStatus'],
                   page: 1,
                 })
               }}
-              className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-            >
-              {STUDENT_ACCOUNT_FILTER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              options={STUDENT_ACCOUNT_FILTER_OPTIONS}
+            />
           </div>
         }
       />

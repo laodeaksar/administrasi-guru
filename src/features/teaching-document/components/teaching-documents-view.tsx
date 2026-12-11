@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FilterSelect } from '@/components/ui/filter-select'
+import { Select } from '@/components/ui/select'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -503,7 +503,7 @@ export function TeachingDocumentsView({
             }
             toolbarExtra={
               <>
-                <FilterSelect
+                <Select
                   value={searchState.type}
                   options={typeFilterOptions}
                   ariaLabel="Filter jenis perangkat ajar"
@@ -517,7 +517,7 @@ export function TeachingDocumentsView({
                   }
                 />
 
-                <FilterSelect
+                <Select
                   value={searchState.status}
                   options={statusFilterOptions}
                   ariaLabel="Filter status review"
@@ -532,7 +532,7 @@ export function TeachingDocumentsView({
                 />
 
                 {isTeacher && assignments.length > 0 ? (
-                  <FilterSelect
+                  <Select
                     value={searchState.subjectAssignmentId}
                     options={assignmentFilterOptions}
                     ariaLabel="Filter kelas dan mata pelajaran"
@@ -548,7 +548,7 @@ export function TeachingDocumentsView({
                 ) : null}
 
                 {isHeadmaster && teachers.length > 0 ? (
-                  <FilterSelect
+                  <Select
                     value={searchState.teacherId}
                     options={teacherFilterOptions}
                     ariaLabel="Filter guru penyusun"

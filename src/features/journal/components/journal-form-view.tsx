@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useJournalOptionsQuery,
@@ -206,53 +207,40 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
 
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
               {schedules.length > 0 ? (
-                <div>
-                  <label
-                    htmlFor="journal-schedule-picker"
-                    className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-base-content"
-                  >
-                    <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    <span>Pilih Cepat dari Jadwal</span>
-                  </label>
-                  <select
-                    id="journal-schedule-picker"
-                    value=""
-                    onChange={(event) => handleSelectScheduleSlot(event.target.value)}
-                    className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
-                  >
-                    <option value="">— Pilih dari jadwal mengajar —</option>
-                    {schedules.map((slot) => (
-                      <option key={slot.scheduleId} value={slot.scheduleId}>
-                        {slot.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  id="journal-schedule-picker"
+                  size="md"
+                  label={
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      <span>Pilih Cepat dari Jadwal</span>
+                    </span>
+                  }
+                  value=""
+                  onChange={handleSelectScheduleSlot}
+                  placeholder="— Pilih dari jadwal mengajar —"
+                  options={schedules.map((slot) => ({
+                    value: slot.scheduleId,
+                    label: slot.label,
+                  }))}
+                />
               ) : null}
 
               <div className={schedules.length > 0 ? '' : 'md:col-span-2'}>
-                <label
-                  htmlFor="journal-assignment-select"
-                  className="mb-1.5 block text-sm font-medium text-base-content"
-                >
-                  <span>Penugasan Mengajar</span>
-                  <span className="ml-1 text-error" aria-hidden="true">
-                    *
-                  </span>
-                </label>
-                <select
+                <Select
                   id="journal-assignment-select"
+                  size="md"
+                  label="Penugasan Mengajar"
+                  required
+                  placeholder="Pilih kelas & mata pelajaran..."
+                  placeholderDisabled={false}
                   value={selectedAssignmentId}
-                  onChange={(event) => handleSelectAssignment(event.target.value)}
-                  className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
-                >
-                  <option value="">Pilih kelas &amp; mata pelajaran...</option>
-                  {assignments.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={handleSelectAssignment}
+                  options={assignments.map((item) => ({
+                    value: item.id,
+                    label: item.label,
+                  }))}
+                />
               </div>
 
               <div>
@@ -596,34 +584,26 @@ function JournalEntryFormContent({
                   </form.Field>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="journal-modul-ajar-select"
-                    className="mb-1.5 block text-sm font-medium text-base-content"
-                  >
-                    Modul Ajar Terkait (Opsional)
-                  </label>
-                  <select
-                    id="journal-modul-ajar-select"
-                    value={selectedTeachingDocumentId}
-                    onChange={(event) => setSelectedTeachingDocumentId(event.target.value)}
-                    disabled={saveMutation.isPending}
-                    className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
-                  >
-                    <option value="">— Tidak ditautkan ke Modul Ajar —</option>
-                    {preparation.availableModules.map((mod) => (
-                      <option key={mod.id} value={mod.id}>
-                        {mod.title} ({TEACHING_DOCUMENT_STATUS_LABELS[mod.status]}
-                        {mod.phase ? ` · ${mod.phase}` : ''})
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1 text-xs text-base-content/65">
-                    {preparation.availableModules.length > 0
+                <Select
+                  id="journal-modul-ajar-select"
+                  size="md"
+                  label="Modul Ajar Terkait (Opsional)"
+                  value={selectedTeachingDocumentId}
+                  onChange={setSelectedTeachingDocumentId}
+                  disabled={saveMutation.isPending}
+                  placeholder="— Tidak ditautkan ke Modul Ajar —"
+                  helperText={
+                    preparation.availableModules.length > 0
                       ? 'Boleh dikosongkan. Hanya menampilkan Modul Ajar milik kelas dan mapel ini.'
-                      : 'Belum ada Modul Ajar untuk penugasan ini. Isian ini boleh dibiarkan kosong.'}
-                  </p>
-                </div>
+                      : 'Belum ada Modul Ajar untuk penugasan ini. Isian ini boleh dibiarkan kosong.'
+                  }
+                  options={preparation.availableModules.map((mod) => ({
+                    value: mod.id,
+                    label: `${mod.title} (${TEACHING_DOCUMENT_STATUS_LABELS[mod.status]}${
+                      mod.phase ? ` · ${mod.phase}` : ''
+                    })`,
+                  }))}
+                />
               </div>
 
               <form.Field name="topic">

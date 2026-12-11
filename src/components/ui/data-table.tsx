@@ -35,6 +35,7 @@ import { Button } from './button'
 import { EmptyState } from './empty-state'
 import { LoadingState } from './loading-state'
 import { SearchInput } from './search-input'
+import { Select } from './select'
 
 // Fitur standar TanStack Table v9 yang dipakai oleh DataTable di seluruh aplikasi
 export const dataTableFeatures = tableFeatures({
@@ -345,25 +346,25 @@ export function DataTable<TData extends RowData>({
 
               <label className="inline-flex items-center gap-1.5">
                 <span>Baris:</span>
-                <select
-                  value={searchState.pageSize}
-                  onChange={(event) => {
-                    const nextSize = Number(event.target.value)
+                <Select
+                  size="xs"
+                  fullWidth={false}
+                  value={String(searchState.pageSize)}
+                  onChange={(nextValue) => {
+                    const nextSize = Number(nextValue)
                     onSearchStateChange({
                       ...searchState,
                       pageSize: nextSize,
                       page: 1,
                     })
                   }}
-                  aria-label="Jumlah baris per halaman"
-                  className="select select-xs border-base-300 bg-base-100 tabular-nums text-base-content"
-                >
-                  {TABLE_PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
+                  ariaLabel="Jumlah baris per halaman"
+                  selectClassName="tabular-nums"
+                  options={TABLE_PAGE_SIZE_OPTIONS.map((size) => ({
+                    value: String(size),
+                    label: String(size),
+                  }))}
+                />
               </label>
             </div>
 

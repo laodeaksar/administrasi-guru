@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
+import { Select } from '@/components/ui/select'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import type { DashboardSearchParams } from '@/shared/schemas/dashboard'
 import type {
@@ -85,21 +86,18 @@ export function HeadmasterMaterialProgressCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
+            fullWidth={false}
             value={progressFilter}
-            onChange={(event) =>
-              onProgressFilterChange(
-                event.target.value as DashboardSearchParams['progressFilter'],
-              )
-            }
-            aria-label="Filter status progres materi guru"
-            className="select select-bordered select-sm min-h-9 bg-base-100"
-          >
-            <option value="all">Semua Guru</option>
-            <option value="lagging">Tertinggal (&lt;{summary.thresholdPercentage}%)</option>
-            <option value="on_track">Sesuai Target (&ge;{summary.thresholdPercentage}%)</option>
-            <option value="unconfigured">Target Belum Lengkap</option>
-          </select>
+            onChange={(nextFilter) => onProgressFilterChange(nextFilter)}
+            ariaLabel="Filter status progres materi guru"
+            options={[
+              { value: 'all', label: 'Semua Guru' },
+              { value: 'lagging', label: `Tertinggal (<${summary.thresholdPercentage}%)` },
+              { value: 'on_track', label: `Sesuai Target (≥${summary.thresholdPercentage}%)` },
+              { value: 'unconfigured', label: 'Target Belum Lengkap' },
+            ]}
+          />
 
           {progressFilter !== 'all' ? (
             <Button

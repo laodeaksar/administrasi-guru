@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import { createMaterialColumns } from '@/features/material/columns/material-columns'
 import {
@@ -165,8 +166,8 @@ export function MaterialsView({
 
       {/* Info ringkas mode penyimpanan untuk Guru */}
       {isTeacher && optionsQuery.isSuccess ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-xs text-base-content/80">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-xs text-base-content/80 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Badge variant="info" size="sm" icon={Link2}>
               Tautan Online: Aktif
             </Badge>
@@ -175,17 +176,20 @@ export function MaterialsView({
               size="sm"
               icon={HardDrive}
             >
-              Unggah File:{' '}
               {storageInfo.disabledByAdmin
-                ? 'Dinonaktifkan Admin (file lama tetap dapat diunduh)'
-                : MATERIAL_STORAGE_PROVIDER_LABELS[storageInfo.activeProvider]}
+                ? 'Unggah File: Nonaktif'
+                : storageInfo.fileUploadEnabled
+                  ? 'Unggah File: Aktif'
+                  : 'Unggah File: Belum Aktif'}
             </Badge>
           </div>
-          {storageInfo.fileUploadEnabled ? (
-            <span className="text-base-content/65">
-              Format file: {storageInfo.allowedFormatsLabel} · Maks {storageInfo.maxFileSizeLabel}
-            </span>
-          ) : null}
+          <p className="min-w-0 leading-relaxed text-base-content/65">
+            {storageInfo.disabledByAdmin
+              ? 'Dinonaktifkan Admin (file lama tetap dapat diunduh).'
+              : storageInfo.fileUploadEnabled
+                ? `${MATERIAL_STORAGE_PROVIDER_LABELS[storageInfo.activeProvider]} · Format: ${storageInfo.allowedFormatsLabel} · Maks ${storageInfo.maxFileSizeLabel}`
+                : 'Hanya Tautan Online (penyimpanan file belum diaktifkan).'}
+          </p>
         </div>
       ) : null}
 
@@ -268,64 +272,63 @@ export function MaterialsView({
           toolbarExtra={
             <>
               {/* Filter jenis materi */}
-              <select
+              <Select
+                fullWidth={false}
                 value={searchState.type}
-                onChange={(event) =>
+                onChange={(nextType) =>
                   onSearchStateChange({
                     ...searchState,
-                    type: event.target.value as TeachingMaterialSearchParams['type'],
+                    type: nextType as TeachingMaterialSearchParams['type'],
                     page: 1,
                   })
                 }
-                aria-label="Filter jenis materi"
-                className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-              >
-                <option value="all">Semua Jenis</option>
-                {MATERIAL_TYPE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Filter jenis materi"
+                options={[
+                  { value: 'all', label: 'Semua Jenis' },
+                  ...MATERIAL_TYPE_OPTIONS,
+                ]}
+              />
 
               {/* Filter mata pelajaran */}
-              <select
+              <Select
+                fullWidth={false}
                 value={searchState.subjectId}
-                onChange={(event) =>
+                onChange={(nextSubjectId) =>
                   onSearchStateChange({
                     ...searchState,
-                    subjectId: event.target.value,
+                    subjectId: nextSubjectId,
                     page: 1,
                   })
                 }
-                aria-label="Filter mata pelajaran"
-                className="select select-sm min-h-10 max-w-56 border-base-300 bg-base-100 text-base-content"
-              >
-                <option value="all">Semua Mata Pelajaran</option>
-                {subjects.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.label}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Filter mata pelajaran"
+                selectClassName="max-w-56"
+                options={[
+                  { value: 'all', label: 'Semua Mata Pelajaran' },
+                  ...subjects.map((subject) => ({
+                    value: subject.id,
+                    label: subject.label,
+                  })),
+                ]}
+              />
 
               {/* Filter kepemilikan khusus Guru */}
               {isTeacher ? (
-                <select
+                <Select
+                  fullWidth={false}
                   value={searchState.ownerFilter}
-                  onChange={(event) =>
+                  onChange={(nextOwnerFilter) =>
                     onSearchStateChange({
                       ...searchState,
-                      ownerFilter: event.target.value as TeachingMaterialSearchParams['ownerFilter'],
+                      ownerFilter: nextOwnerFilter,
                       page: 1,
                     })
                   }
-                  aria-label="Filter kepemilikan materi"
-                  className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                >
-                  <option value="all">Semua Guru</option>
-                  <option value="mine">Materi Saya</option>
-                </select>
+                  ariaLabel="Filter kepemilikan materi"
+                  options={[
+                    { value: 'all', label: 'Semua Guru' },
+                    { value: 'mine', label: 'Materi Saya' },
+                  ]}
+                />
               ) : null}
 
               {hasExtraFilters ? (

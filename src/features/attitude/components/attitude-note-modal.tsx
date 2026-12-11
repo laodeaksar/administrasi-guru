@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from 'react'
 import { DateField, SelectField, SubmitButton, TextareaField } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateAttitudeNoteMutation,
@@ -211,27 +212,20 @@ function AttitudeNoteModalBody({
       ) : null}
 
       {distinctClasses.length > 1 ? (
-        <div className="space-y-1.5">
-          <label
-            htmlFor={`${formId}-class-filter`}
-            className="block text-sm font-medium text-base-content"
-          >
-            Saring Kelas (Opsional)
-          </label>
-          <select
-            id={`${formId}-class-filter`}
-            value={selectedClassId}
-            onChange={(event) => setSelectedClassId(event.target.value)}
-            className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content"
-          >
-            <option value="all">Semua Kelas yang Diampu</option>
-            {distinctClasses.map((cls) => (
-              <option key={cls.id} value={cls.id}>
-                Kelas {cls.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          id={`${formId}-class-filter`}
+          size="md"
+          label="Saring Kelas (Opsional)"
+          value={selectedClassId}
+          onChange={setSelectedClassId}
+          options={[
+            { value: 'all', label: 'Semua Kelas yang Diampu' },
+            ...distinctClasses.map((cls) => ({
+              value: cls.id,
+              label: `Kelas ${cls.name}`,
+            })),
+          ]}
+        />
       ) : null}
 
       <form.Subscribe selector={(state) => state.submissionAttempts > 0}>

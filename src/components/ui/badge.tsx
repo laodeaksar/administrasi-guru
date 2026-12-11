@@ -17,6 +17,8 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant
   size?: BadgeSize
   icon?: LucideIcon
+  // Jika true, teks panjang dapat membungkus ke beberapa baris alih-alih dipotong elipsis
+  wrap?: boolean
   children: ReactNode
 }
 
@@ -45,22 +47,27 @@ const ICON_SIZE_CLASSES: Record<BadgeSize, string> = {
   lg: 'h-4 w-4',
 }
 
-// Komponen Badge siap pakai bergaya lembut (badge-soft) DaisyUI dengan ukuran bawaan kecil (badge-sm)
+// Komponen Badge siap pakai bergaya lembut (badge-soft) DaisyUI dengan pengaman lebar maksimum agar aman di layar HP
 export function Badge({
   variant = 'neutral',
   size = 'sm',
   icon: Icon,
+  wrap = false,
   children,
   className = '',
   ...rest
 }: BadgeProps) {
+  const layoutClass = wrap
+    ? 'h-auto max-w-full py-1 text-left whitespace-normal'
+    : 'max-w-full overflow-hidden whitespace-nowrap'
+
   return (
     <span
-      className={`badge badge-soft gap-1 font-medium whitespace-nowrap ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+      className={`badge badge-soft gap-1 font-medium ${layoutClass} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
       {...rest}
     >
       {Icon ? <Icon className={`${ICON_SIZE_CLASSES[size]} shrink-0`} aria-hidden="true" /> : null}
-      <span>{children}</span>
+      <span className={wrap ? 'min-w-0 break-words' : 'min-w-0 truncate'}>{children}</span>
     </span>
   )
 }

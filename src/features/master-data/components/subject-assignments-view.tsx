@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LinkButton } from '@/components/ui/link-button'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import { createSubjectAssignmentColumns } from '@/features/master-data/columns/subject-assignments-columns'
 import {
@@ -172,65 +173,65 @@ export function SubjectAssignmentsView({
           }
           toolbarExtra={
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter kelas penugasan"
+              <Select
+                fullWidth={false}
+                ariaLabel="Filter kelas penugasan"
                 value={searchState.classId}
-                onChange={(event) => {
+                onChange={(nextClassId) => {
                   onSearchStateChange({
                     ...searchState,
-                    classId: event.target.value,
+                    classId: nextClassId,
                     page: 1,
                   })
                 }}
-                className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-              >
-                <option value="all">Semua Kelas</option>
-                {activeClasses.map((cls) => (
-                  <option key={cls.id} value={cls.id}>
-                    Kelas {cls.name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: 'all', label: 'Semua Kelas' },
+                  ...activeClasses.map((cls) => ({
+                    value: cls.id,
+                    label: `Kelas ${cls.name}`,
+                  })),
+                ]}
+              />
 
-              <select
-                aria-label="Filter guru penugasan"
+              <Select
+                fullWidth={false}
+                ariaLabel="Filter guru penugasan"
                 value={searchState.teacherId}
-                onChange={(event) => {
+                onChange={(nextTeacherId) => {
                   onSearchStateChange({
                     ...searchState,
-                    teacherId: event.target.value,
+                    teacherId: nextTeacherId,
                     page: 1,
                   })
                 }}
-                className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-              >
-                <option value="all">Semua Guru</option>
-                {teachers.map((teacher) => (
-                  <option key={teacher.id} value={teacher.id}>
-                    {teacher.name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: 'all', label: 'Semua Guru' },
+                  ...teachers.map((teacher) => ({
+                    value: teacher.id,
+                    label: teacher.name,
+                  })),
+                ]}
+              />
 
-              <select
-                aria-label="Filter mata pelajaran penugasan"
+              <Select
+                fullWidth={false}
+                ariaLabel="Filter mata pelajaran penugasan"
                 value={searchState.subjectId}
-                onChange={(event) => {
+                onChange={(nextSubjectId) => {
                   onSearchStateChange({
                     ...searchState,
-                    subjectId: event.target.value,
+                    subjectId: nextSubjectId,
                     page: 1,
                   })
                 }}
-                className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-              >
-                <option value="all">Semua Mapel</option>
-                {subjects.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.code} — {subject.name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: 'all', label: 'Semua Mapel' },
+                  ...subjects.map((subject) => ({
+                    value: subject.id,
+                    label: `${subject.code} — ${subject.name}`,
+                  })),
+                ]}
+              />
             </div>
           }
         />

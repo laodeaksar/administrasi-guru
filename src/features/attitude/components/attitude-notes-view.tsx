@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import { createAttitudeColumns } from '@/features/attitude/columns/attitude-columns'
 import {
@@ -254,25 +255,22 @@ export function AttitudeNotesView({
           toolbarExtra={
             <>
               {/* Filter kategori sikap */}
-              <select
+              <Select
+                fullWidth={false}
                 value={searchState.category}
-                onChange={(event) =>
+                onChange={(nextCategory) =>
                   onSearchStateChange({
                     ...searchState,
-                    category: event.target.value as AttitudeNoteSearchParams['category'],
+                    category: nextCategory as AttitudeNoteSearchParams['category'],
                     page: 1,
                   })
                 }
-                aria-label="Filter kategori catatan sikap"
-                className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-              >
-                <option value="all">Semua Kategori</option>
-                {ATTITUDE_CATEGORY_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Filter kategori catatan sikap"
+                options={[
+                  { value: 'all', label: 'Semua Kategori' },
+                  ...ATTITUDE_CATEGORY_OPTIONS,
+                ]}
+              />
 
               {/* Filter rentang tanggal */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -309,26 +307,25 @@ export function AttitudeNotesView({
 
               {/* Filter kelas bila terdapat lebih dari satu kelas dalam cakupan pengguna */}
               {classes.length > 1 ? (
-                <select
+                <Select
+                  fullWidth={false}
                   value={searchState.classId}
-                  onChange={(event) =>
+                  onChange={(nextClassId) =>
                     onSearchStateChange({
                       ...searchState,
-                      classId: event.target.value,
+                      classId: nextClassId,
                       page: 1,
                     })
                   }
-                  aria-label="Filter kelas"
-                  className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                >
-                  <option value="all">Semua Kelas</option>
-                  {classes.map((cls) => (
-                    <option key={cls.id} value={cls.id}>
-                      Kelas {cls.name}
-                      {cls.isHomeroomClass ? ' (Perwalian)' : ''}
-                    </option>
-                  ))}
-                </select>
+                  ariaLabel="Filter kelas"
+                  options={[
+                    { value: 'all', label: 'Semua Kelas' },
+                    ...classes.map((cls) => ({
+                      value: cls.id,
+                      label: `Kelas ${cls.name}${cls.isHomeroomClass ? ' (Perwalian)' : ''}`,
+                    })),
+                  ]}
+                />
               ) : null}
 
               {hasExtraFilters ? (

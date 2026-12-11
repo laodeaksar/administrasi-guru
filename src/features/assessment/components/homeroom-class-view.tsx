@@ -21,6 +21,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { Tabs } from '@/components/ui/tabs'
 import {
   createHomeroomAttendanceColumns,
@@ -184,31 +185,23 @@ export function HomeroomClassView({
 
             {homeroomClasses.length > 1 ? (
               <div className="w-full sm:w-56">
-                <label
-                  htmlFor="homeroom-class-select"
-                  className="mb-1 block text-xs font-medium text-base-content/70"
-                >
-                  Pilih Kelas Perwalian
-                </label>
-                <select
+                <Select
                   id="homeroom-class-select"
+                  label="Pilih Kelas Perwalian"
                   value={selectedClass.id}
-                  onChange={(event) =>
+                  onChange={(nextClassId) =>
                     onSearchStateChange({
                       ...searchState,
-                      classId: event.target.value,
+                      classId: nextClassId,
                       subjectAssignmentId: 'all',
                       page: 1,
                     })
                   }
-                  className="select select-sm min-h-10 w-full border-base-300 bg-base-100 text-base-content"
-                >
-                  {homeroomClasses.map((cls) => (
-                    <option key={cls.id} value={cls.id}>
-                      Kelas {cls.name} ({cls.studentCount} siswa)
-                    </option>
-                  ))}
-                </select>
+                  options={homeroomClasses.map((cls) => ({
+                    value: cls.id,
+                    label: `Kelas ${cls.name} (${cls.studentCount} siswa)`,
+                  }))}
+                />
               </div>
             ) : null}
           </div>
@@ -326,25 +319,25 @@ export function HomeroomClassView({
                 toolbarExtra={
                   assignments.length > 0 ? (
                     <>
-                      <select
+                      <Select
+                        fullWidth={false}
                         value={searchState.subjectAssignmentId}
-                        onChange={(event) =>
+                        onChange={(nextAssignmentId) =>
                           onSearchStateChange({
                             ...searchState,
-                            subjectAssignmentId: event.target.value,
+                            subjectAssignmentId: nextAssignmentId,
                             page: 1,
                           })
                         }
-                        aria-label="Filter mata pelajaran"
-                        className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                      >
-                        <option value="all">Semua Mata Pelajaran</option>
-                        {assignments.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.subjectName} ({item.teacherName})
-                          </option>
-                        ))}
-                      </select>
+                        ariaLabel="Filter mata pelajaran"
+                        options={[
+                          { value: 'all', label: 'Semua Mata Pelajaran' },
+                          ...assignments.map((item) => ({
+                            value: item.id,
+                            label: `${item.subjectName} (${item.teacherName})`,
+                          })),
+                        ]}
+                      />
                       {hasSubjectFilter ? (
                         <Button
                           variant="ghost"
@@ -460,25 +453,25 @@ export function HomeroomClassView({
                 toolbarExtra={
                   assignments.length > 0 ? (
                     <>
-                      <select
+                      <Select
+                        fullWidth={false}
                         value={searchState.subjectAssignmentId}
-                        onChange={(event) =>
+                        onChange={(nextAssignmentId) =>
                           onSearchStateChange({
                             ...searchState,
-                            subjectAssignmentId: event.target.value,
+                            subjectAssignmentId: nextAssignmentId,
                             page: 1,
                           })
                         }
-                        aria-label="Filter mata pelajaran"
-                        className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-                      >
-                        <option value="all">Semua Mata Pelajaran</option>
-                        {assignments.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.subjectName} ({item.teacherName})
-                          </option>
-                        ))}
-                      </select>
+                        ariaLabel="Filter mata pelajaran"
+                        options={[
+                          { value: 'all', label: 'Semua Mata Pelajaran' },
+                          ...assignments.map((item) => ({
+                            value: item.id,
+                            label: `${item.subjectName} (${item.teacherName})`,
+                          })),
+                        ]}
+                      />
                       {hasSubjectFilter ? (
                         <Button
                           variant="ghost"

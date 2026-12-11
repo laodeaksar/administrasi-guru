@@ -23,7 +23,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FilterSelect } from '@/components/ui/filter-select'
+import { Select } from '@/components/ui/select'
 import { LoadingState } from '@/components/ui/loading-state'
 import { Modal } from '@/components/ui/modal'
 import { SearchInput } from '@/components/ui/search-input'
@@ -671,7 +671,7 @@ function BlueprintFormContent({
                 size="sm"
               />
 
-              <FilterSelect
+              <Select
                 value={pickerDifficulty}
                 onChange={(val) => setPickerDifficulty(val as 'all' | QuestionDifficulty)}
                 ariaLabel="Filter tingkat kesulitan soal"
@@ -682,7 +682,7 @@ function BlueprintFormContent({
                 ]}
               />
 
-              <FilterSelect
+              <Select
                 value={pickerType}
                 onChange={(val) => setPickerType(val as 'all' | QuestionType)}
                 ariaLabel="Filter bentuk soal"

@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { DataTable } from '@/components/ui/data-table'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import { createUserManagementColumns } from '@/features/user-management/columns/user-management-columns'
 import {
@@ -132,25 +133,19 @@ export function UserManagementView({
         toolbarExtra={
           <label className="inline-flex items-center gap-2 text-sm">
             <span className="text-xs font-medium text-base-content/70">Filter Peran:</span>
-            <select
-              aria-label="Filter peran pengguna"
+            <Select
+              fullWidth={false}
+              ariaLabel="Filter peran pengguna"
               value={searchState.role}
-              onChange={(event) => {
-                const nextRole = event.target.value as UserManagementSearchParams['role']
+              onChange={(nextRole) => {
                 onSearchStateChange({
                   ...searchState,
-                  role: nextRole,
+                  role: nextRole as UserManagementSearchParams['role'],
                   page: 1,
                 })
               }}
-              className="select select-sm min-h-10 border-base-300 bg-base-100 text-base-content"
-            >
-              {USER_ROLE_FILTER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              options={USER_ROLE_FILTER_OPTIONS}
+            />
           </label>
         }
       />

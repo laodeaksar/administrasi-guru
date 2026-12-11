@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useAssessmentCategoriesQuery,
@@ -135,29 +136,24 @@ export function AssessmentCategoriesView({
           <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="w-full sm:max-w-md">
-                <label
-                  htmlFor="category-assignment-select"
-                  className="mb-1.5 block text-sm font-medium text-base-content"
-                >
-                  Pilih Kelas &amp; Mata Pelajaran
-                </label>
-                <select
+                <Select
                   id="category-assignment-select"
+                  size="md"
+                  label="Pilih Kelas & Mata Pelajaran"
                   value={selectedAssignment.id}
-                  onChange={(event) =>
+                  onChange={(nextAssignmentId) =>
                     onSearchStateChange({
                       ...searchState,
-                      assignmentId: event.target.value,
+                      assignmentId: nextAssignmentId,
                     })
                   }
-                  className="select min-h-11 w-full border-base-300 bg-base-100 text-base-content sm:min-h-10"
-                >
-                  {assignments.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label} — {item.isWeightComplete ? 'Lengkap 100%' : `Bobot ${item.totalWeight}%`}
-                    </option>
-                  ))}
-                </select>
+                  options={assignments.map((item) => ({
+                    value: item.id,
+                    label: `${item.label} — ${
+                      item.isWeightComplete ? 'Lengkap 100%' : `Bobot ${item.totalWeight}%`
+                    }`,
+                  }))}
+                />
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-base-content/70">
@@ -459,28 +455,18 @@ function CategoryEditorForm({
                   </div>
 
                   <div className="md:col-span-4">
-                    <label
-                      htmlFor={`cat-type-${row.clientKey}`}
-                      className="mb-1 block text-xs font-medium text-base-content/80"
-                    >
-                      Jenis Penilaian <span className="text-error">*</span>
-                    </label>
-                    <select
+                    <Select
                       id={`cat-type-${row.clientKey}`}
+                      label="Jenis Penilaian"
+                      required
                       value={row.type}
-                      onChange={(event) =>
+                      onChange={(nextType) =>
                         handleUpdateRow(row.clientKey, {
-                          type: event.target.value as AssessmentType,
+                          type: nextType,
                         })
                       }
-                      className="select min-h-10 w-full border-base-300 bg-base-100 text-sm text-base-content"
-                    >
-                      {ASSESSMENT_TYPE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                      options={ASSESSMENT_TYPE_OPTIONS}
+                    />
                   </div>
 
                   <div className="md:col-span-2">

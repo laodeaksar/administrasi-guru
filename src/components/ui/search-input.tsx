@@ -19,9 +19,15 @@ export interface SearchInputProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<SearchInputProps['size']>, string> = {
-  xs: 'input-xs min-h-9',
-  sm: 'input-sm min-h-10',
-  md: 'min-h-11 sm:min-h-10',
+  xs: 'input-xs min-h-8 text-xs',
+  sm: 'input-sm min-h-10 text-sm',
+  md: 'min-h-11 text-sm sm:min-h-10',
+}
+
+const LABEL_CLASSES: Record<NonNullable<SearchInputProps['size']>, string> = {
+  xs: 'mb-1 block text-[11px] font-medium text-base-content/75',
+  sm: 'mb-1 block text-xs font-medium text-base-content/80',
+  md: 'mb-1.5 block text-sm font-medium text-base-content',
 }
 
 // Kolom pencarian reusable berukuran kecil (input-sm DaisyUI) dengan ikon kaca pembesar di kiri
@@ -60,7 +66,7 @@ export function SearchInput({
 
   const inputControl = (
     <label
-      className={`input ${SIZE_CLASSES[size]} flex w-full items-center gap-2 border-base-300 bg-base-100 text-base-content focus-within:border-primary ${
+      className={`input ${SIZE_CLASSES[size]} flex w-full items-center gap-2 bg-base-100 text-base-content ${
         disabled ? 'cursor-not-allowed opacity-60' : ''
       } ${label ? '' : className}`}
     >
@@ -77,7 +83,7 @@ export function SearchInput({
         placeholder={placeholder}
         aria-label={ariaLabel ?? label ?? placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full min-w-0 grow bg-transparent text-sm text-base-content placeholder:text-base-content/50 focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+        className="w-full min-w-0 grow bg-transparent text-base-content placeholder:text-base-content/50 focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
       />
       {hasValue && !disabled ? (
         <Button
@@ -95,9 +101,9 @@ export function SearchInput({
   )
 
   return (
-    <div className={label ? `w-full space-y-1 ${className}` : 'w-full'}>
+    <div className={label ? `w-full ${className}` : 'w-full'}>
       {label ? (
-        <label htmlFor={inputId} className="block text-xs font-medium text-base-content/75">
+        <label htmlFor={inputId} className={LABEL_CLASSES[size]}>
           {label}
         </label>
       ) : null}

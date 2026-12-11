@@ -69,7 +69,7 @@ export function TextareaField({
             : size === 'xs'
               ? 'mb-1 block text-[11px] font-medium text-base-content/75'
               : size === 'sm'
-                ? 'mb-1 block text-xs font-medium text-base-content'
+                ? 'mb-1 block text-xs font-medium text-base-content/80'
                 : 'mb-1.5 block text-sm font-medium text-base-content'
         }
       >

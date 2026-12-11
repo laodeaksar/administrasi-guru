@@ -178,9 +178,9 @@ export function JournalDetailModal({
               />
             ) : (
               <div className="overflow-hidden rounded-field border border-base-300">
-                <div className="max-h-72 overflow-y-auto">
+                <div className="overflow-x-auto">
                   <table className="table table-sm w-full">
-                    <thead className="sticky top-0 bg-base-200 text-xs text-base-content/75">
+                    <thead className="bg-base-200 text-xs text-base-content/75">
                       <tr>
                         <th>Siswa</th>
                         <th className="w-24 text-center">Status</th>

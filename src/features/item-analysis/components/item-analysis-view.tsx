@@ -17,7 +17,7 @@ import {
 import { useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { columnHelperFor, DataTable } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterSelect } from '@/components/ui/filter-select'
 import { HeaderButton } from '@/components/ui/header-button'
@@ -26,6 +26,9 @@ import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
+import { createAnalyzedItemsColumns } from '@/features/item-analysis/columns/analyzed-items-columns'
+import { createEnrichmentStudentsColumns } from '@/features/item-analysis/columns/enrichment-students-columns'
+import { createRemedialStudentsColumns } from '@/features/item-analysis/columns/remedial-students-columns'
 import { AnalysisItemsModal } from '@/features/item-analysis/components/analysis-items-modal'
 import { ItemScoresModal } from '@/features/item-analysis/components/item-scores-modal'
 import {
@@ -33,18 +36,15 @@ import {
   useItemAnalysisOptionsQuery,
   useResetAnalysisItemsMutation,
 } from '@/features/item-analysis/queries/item-analysis-queries'
+import { formatScoreValue } from '@/features/item-analysis/utils/item-analysis-format'
 import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   ANALYSIS_DIFFICULTY_FILTER_OPTIONS,
-  ANALYSIS_DIFFICULTY_LABELS,
   ANALYSIS_DIFFICULTY_RANGES,
   ANALYSIS_DISCRIMINATION_FILTER_OPTIONS,
-  ANALYSIS_DISCRIMINATION_LABELS,
   ANALYSIS_DISCRIMINATION_RANGES,
   ITEM_ANALYSIS_TABS,
-  type AnalysisDifficultyCategory,
-  type AnalysisDiscriminationCategory,
   type ItemAnalysisTab,
 } from '@/shared/constants/item-analysis'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
@@ -60,39 +60,6 @@ export interface ItemAnalysisViewProps {
   role: UserRole
   searchState: ItemAnalysisSearchParams
   onSearchStateChange: (next: ItemAnalysisSearchParams) => void
-}
-
-const analyzedItemHelper = columnHelperFor<AnalyzedItemRowDto>()
-const remedialHelper = columnHelperFor<RemedialStudentRowDto>()
-const enrichmentHelper = columnHelperFor<EnrichmentStudentRowDto>()
-
-function getDifficultyBadgeVariant(
-  cat: AnalysisDifficultyCategory,
-): 'error' | 'warning' | 'success' | 'neutral' {
-  if (cat === 'sukar') return 'error'
-  if (cat === 'sedang') return 'warning'
-  if (cat === 'mudah') return 'success'
-  return 'neutral'
-}
-
-function getDiscriminationBadgeVariant(
-  cat: AnalysisDiscriminationCategory,
-): 'error' | 'warning' | 'info' | 'success' | 'primary' | 'neutral' {
-  if (cat === 'sangat_jelek' || cat === 'jelek') return 'error'
-  if (cat === 'cukup') return 'warning'
-  if (cat === 'baik') return 'success'
-  if (cat === 'sangat_baik') return 'primary'
-  return 'neutral'
-}
-
-function formatIndexValue(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return '—'
-  return value.toFixed(2).replace('.', ',')
-}
-
-function formatScoreValue(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return '—'
-  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace('.', ',')
 }
 
 // Tampilan utama fitur Analisis Butir Soal, Remedial, & Pengayaan (/analisis-soal)
@@ -204,232 +171,18 @@ export function ItemAnalysisView({
   const hasCategoryFilter =
     searchState.difficultyCategory !== 'all' || searchState.discriminationCategory !== 'all'
 
-  const analyzedColumns = useMemo(
-    () =>
-      analyzedItemHelper.columns([
-        analyzedItemHelper.accessor('questionNumber', {
-          id: 'questionNumber',
-          header: 'No.',
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => (
-            <span className="font-semibold tabular-nums text-base-content">{getValue()}</span>
-          ),
-        }),
-        analyzedItemHelper.accessor('label', {
-          id: 'label',
-          header: 'Butir Soal / Indikator',
-          enableSorting: false,
-          meta: { wrap: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="min-w-[180px] max-w-sm space-y-0.5">
-                <p className="line-clamp-2 font-medium text-base-content">{item.label}</p>
-                {item.learningObjective ? (
-                  <p className="line-clamp-1 text-xs text-base-content/65">
-                    TP: {item.learningObjective}
-                  </p>
-                ) : null}
-              </div>
-            )
-          },
-        }),
-        analyzedItemHelper.accessor('maxScore', {
-          id: 'maxScore',
-          header: 'Skor Maks',
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => <span className="tabular-nums">{formatScoreValue(getValue())}</span>,
-        }),
-        analyzedItemHelper.accessor('averageScore', {
-          id: 'averageScore',
-          header: 'Rata-rata',
-          meta: { align: 'center', numeric: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="flex flex-col items-center tabular-nums">
-                <span className="font-medium">{formatScoreValue(item.averageScore)}</span>
-                <span className="text-[11px] text-base-content/60">{item.respondentCount} siswa</span>
-              </div>
-            )
-          },
-        }),
-        analyzedItemHelper.accessor('difficultyIndex', {
-          id: 'difficultyIndex',
-          header: 'Tingkat Kesukaran (P)',
-          meta: { align: 'center', numeric: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="flex flex-col items-center gap-1">
-                <span className="font-semibold tabular-nums">
-                  {formatIndexValue(item.difficultyIndex)}
-                </span>
-                <Badge variant={getDifficultyBadgeVariant(item.difficultyCategory)} size="xs">
-                  {ANALYSIS_DIFFICULTY_LABELS[item.difficultyCategory]}
-                </Badge>
-              </div>
-            )
-          },
-        }),
-        analyzedItemHelper.accessor('discriminationIndex', {
-          id: 'discriminationIndex',
-          header: 'Daya Pembeda (D)',
-          meta: { align: 'center', numeric: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="flex flex-col items-center gap-1">
-                <span className="font-semibold tabular-nums">
-                  {formatIndexValue(item.discriminationIndex)}
-                </span>
-                <Badge
-                  variant={getDiscriminationBadgeVariant(item.discriminationCategory)}
-                  size="xs"
-                >
-                  {ANALYSIS_DISCRIMINATION_LABELS[item.discriminationCategory]}
-                </Badge>
-              </div>
-            )
-          },
-        }),
-      ]),
-    [],
-  )
+  const analyzedColumns = useMemo(() => createAnalyzedItemsColumns(), [])
 
   const remedialColumns = useMemo(
     () =>
-      remedialHelper.columns([
-        remedialHelper.accessor('studentName', {
-          id: 'studentName',
-          header: 'Siswa',
-          cell: ({ row }) => (
-            <div>
-              <p className="font-medium text-base-content">{row.original.studentName}</p>
-              <p className="text-xs text-base-content/60 tabular-nums">NISN {row.original.nisn}</p>
-            </div>
-          ),
-        }),
-        remedialHelper.accessor('initialScore', {
-          id: 'initialScore',
-          header: 'Nilai Awal',
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => (
-            <span className="font-medium tabular-nums">{formatScoreValue(getValue())}</span>
-          ),
-        }),
-        remedialHelper.accessor('remedialScore', {
-          id: 'remedialScore',
-          header: 'Nilai Remedial',
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => (
-            <span className="tabular-nums">{formatScoreValue(getValue())}</span>
-          ),
-        }),
-        remedialHelper.accessor('finalScore', {
-          id: 'finalScore',
-          header: 'Nilai Akhir',
-          meta: { align: 'center', numeric: true },
-          cell: ({ row }) => (
-            <span
-              className={`font-semibold tabular-nums ${
-                row.original.status === 'tuntas_setelah_remedial' ? 'text-success' : 'text-error'
-              }`}
-            >
-              {formatScoreValue(row.original.finalScore)}
-            </span>
-          ),
-        }),
-        remedialHelper.accessor('status', {
-          id: 'status',
-          header: 'Status',
-          meta: { align: 'center' },
-          cell: ({ row }) => {
-            const st = row.original.status
-            if (st === 'tuntas_setelah_remedial') {
-              return (
-                <Badge variant="success" size="xs">
-                  Tuntas Setelah Remedial
-                </Badge>
-              )
-            }
-            if (st === 'masih_belum_tuntas') {
-              return (
-                <Badge variant="warning" size="xs">
-                  Masih di Bawah Batas
-                </Badge>
-              )
-            }
-            return (
-              <Badge variant="error" size="xs">
-                Perlu Remedial (-{formatScoreValue(row.original.gapToPassing)})
-              </Badge>
-            )
-          },
-        }),
-        remedialHelper.display({
-          id: 'actions',
-          header: 'Tindak Lanjut',
-          meta: { align: 'right' },
-          cell: () =>
-            selectedAssessmentId ? (
-              <LinkButton
-                to="/nilai/$assessmentId"
-                params={{ assessmentId: selectedAssessmentId }}
-                variant={canManage ? 'outline' : 'ghost'}
-                size="xs"
-                icon={ClipboardEdit}
-              >
-                {canManage ? 'Input Nilai Remedial' : 'Lihat Nilai'}
-              </LinkButton>
-            ) : null,
-        }),
-      ]),
+      createRemedialStudentsColumns({
+        assessmentId: selectedAssessmentId,
+        canManage,
+      }),
     [canManage, selectedAssessmentId],
   )
 
-  const enrichmentColumns = useMemo(
-    () =>
-      enrichmentHelper.columns([
-        enrichmentHelper.accessor('studentName', {
-          id: 'studentName',
-          header: 'Siswa',
-          cell: ({ row }) => (
-            <div>
-              <p className="font-medium text-base-content">{row.original.studentName}</p>
-              <p className="text-xs text-base-content/60 tabular-nums">NISN {row.original.nisn}</p>
-            </div>
-          ),
-        }),
-        enrichmentHelper.accessor('initialScore', {
-          id: 'initialScore',
-          header: 'Nilai Awal',
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => <span className="tabular-nums">{formatScoreValue(getValue())}</span>,
-        }),
-        enrichmentHelper.accessor('finalScore', {
-          id: 'finalScore',
-          header: 'Nilai Akhir',
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => (
-            <span className="font-semibold text-success tabular-nums">
-              {formatScoreValue(getValue())}
-            </span>
-          ),
-        }),
-        enrichmentHelper.accessor('marginAboveThreshold', {
-          id: 'marginAboveThreshold',
-          header: 'Selisih di Atas Ambang',
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => (
-            <Badge variant="info" size="xs" className="tabular-nums">
-              +{formatScoreValue(getValue())}
-            </Badge>
-          ),
-        }),
-      ]),
-    [],
-  )
+  const enrichmentColumns = useMemo(() => createEnrichmentStudentsColumns(), [])
 
   const headerActions = canManage ? (
     selectedAssessmentId && analysis ? (

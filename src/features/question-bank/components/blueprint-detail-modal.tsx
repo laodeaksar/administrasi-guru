@@ -44,6 +44,11 @@ export function BlueprintDetailModal({
           : 'Memuat ringkasan dan daftar soal dalam kisi-kisi...'
       }
       size="xl"
+      footer={
+        <Button variant="outline" onClick={onClose}>
+          Tutup
+        </Button>
+      }
     >
       {detailQuery.isLoading ? (
         <LoadingState variant="card" rows={3} label="Memuat detail kisi-kisi..." />
@@ -80,7 +85,7 @@ export function BlueprintDetailModal({
             ) : null}
           </div>
 
-          <div className="max-h-[58vh] space-y-5 overflow-y-auto pr-1">
+          <div className="space-y-5">
             {/* Ringkasan Sebaran Tingkat Kesulitan & Bentuk Soal */}
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="rounded-field border border-base-300 bg-base-100 p-3.5">
@@ -225,12 +230,6 @@ export function BlueprintDetailModal({
                 <strong>Catatan:</strong> {blueprint.notes}
               </div>
             ) : null}
-          </div>
-
-          <div className="flex justify-end border-t border-base-300 pt-3">
-            <Button variant="outline" onClick={onClose}>
-              Tutup
-            </Button>
           </div>
         </div>
       ) : null}

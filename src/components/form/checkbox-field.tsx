@@ -54,10 +54,13 @@ export function CheckboxField({
       : 'Pilihan ini wajib dicentang'
   const hintMessage = errorMessage ?? validatorHint ?? defaultHint
   const isChecked = Boolean(field.state.value)
+  const hasDescription = Boolean(description)
+  // Opsi 1 baris (tanpa keterangan) disejajarkan tepat di tengah; opsi multi-baris tetap rata atas
+  const alignClass = hasDescription ? 'items-start' : 'items-center'
 
   const labelClassName =
     variant === 'card'
-      ? `validator flex items-start gap-3 rounded-field border p-3 transition-colors ${
+      ? `validator flex ${alignClass} gap-3 rounded-field border p-3 transition-colors ${
           disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
         } ${
           errorMessage
@@ -66,7 +69,7 @@ export function CheckboxField({
               ? 'border-primary bg-primary/10'
               : 'border-base-300 bg-base-100 hover:bg-base-200/40'
         }`
-      : `validator flex items-start gap-2.5 ${
+      : `validator flex ${alignClass} gap-2.5 ${
           disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
         }`
 
@@ -88,10 +91,22 @@ export function CheckboxField({
             onCheckedChange?.(nextChecked)
           }}
           onBlur={field.handleBlur}
-          className="checkbox checkbox-primary checkbox-sm validator mt-0.5 shrink-0"
+          className={`checkbox checkbox-primary checkbox-sm validator shrink-0 ${hasDescription ? 'mt-0.5' : ''}`}
         />
-        <span className="space-y-0.5 text-sm">
-          <span className="block font-medium text-base-content">
+        {hasDescription ? (
+          <span className="space-y-0.5 text-sm leading-snug">
+            <span className="block font-medium text-base-content">
+              <span>{label}</span>
+              {required ? (
+                <span className="ml-1 text-error" aria-hidden="true">
+                  *
+                </span>
+              ) : null}
+            </span>
+            <span className="block text-xs text-base-content/70">{description}</span>
+          </span>
+        ) : (
+          <span className="text-sm leading-snug font-medium text-base-content">
             <span>{label}</span>
             {required ? (
               <span className="ml-1 text-error" aria-hidden="true">
@@ -99,10 +114,7 @@ export function CheckboxField({
               </span>
             ) : null}
           </span>
-          {description ? (
-            <span className="block text-xs text-base-content/70">{description}</span>
-          ) : null}
-        </span>
+        )}
       </label>
 
       <p

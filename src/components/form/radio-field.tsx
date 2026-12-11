@@ -96,10 +96,13 @@ export function RadioField<
         {options.map((option) => {
           const checked = field.state.value === option.value
           const isOptionDisabled = disabled || Boolean(option.disabled)
+          const hasDescription = Boolean(option.description)
+          // Opsi 1 baris (tanpa keterangan) disejajarkan tepat di tengah; opsi multi-baris tetap rata atas
+          const alignClass = hasDescription ? 'items-start' : 'items-center'
 
           const optionClassName =
             variant === 'card'
-              ? `flex items-start gap-3 rounded-field border p-3.5 transition-colors ${
+              ? `flex ${alignClass} gap-3 rounded-field border p-3.5 transition-colors ${
                   isOptionDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                 } ${
                   checked
@@ -108,7 +111,7 @@ export function RadioField<
                       ? 'border-error/60 bg-base-100 hover:bg-base-200/40'
                       : 'border-base-300 bg-base-100 hover:bg-base-200/40'
                 }`
-              : `flex items-start gap-2.5 ${
+              : `flex ${alignClass} gap-2.5 ${
                   isOptionDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                 }`
 
@@ -127,14 +130,16 @@ export function RadioField<
                   onValueChange?.(option.value)
                 }}
                 onBlur={field.handleBlur}
-                className="radio radio-primary radio-sm validator mt-0.5 shrink-0"
+                className={`radio radio-primary radio-sm validator shrink-0 ${hasDescription ? 'mt-0.5' : ''}`}
               />
-              <span className="space-y-0.5 text-sm leading-snug text-base-content">
-                <span className="block">{option.label}</span>
-                {option.description ? (
+              {hasDescription ? (
+                <span className="space-y-0.5 text-sm leading-snug text-base-content">
+                  <span className="block">{option.label}</span>
                   <span className="block text-xs text-base-content/70">{option.description}</span>
-                ) : null}
-              </span>
+                </span>
+              ) : (
+                <span className="text-sm leading-snug text-base-content">{option.label}</span>
+              )}
             </label>
           )
         })}

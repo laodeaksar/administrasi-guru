@@ -33,6 +33,11 @@ export function QuestionDetailModal({ item, onClose }: QuestionDetailModalProps)
           : undefined
       }
       size="lg"
+      footer={
+        <Button variant="outline" onClick={onClose}>
+          Tutup
+        </Button>
+      }
     >
       {item ? (
         <div className="space-y-4">
@@ -138,11 +143,6 @@ export function QuestionDetailModal({ item, onClose }: QuestionDetailModalProps)
             </div>
           ) : null}
 
-          <div className="flex justify-end border-t border-base-300 pt-3">
-            <Button variant="outline" onClick={onClose}>
-              Tutup
-            </Button>
-          </div>
         </div>
       ) : null}
     </Modal>

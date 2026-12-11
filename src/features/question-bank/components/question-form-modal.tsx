@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, BookOpen, Link2, Plus, Save, Trash2, Unlink } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import {
   extractFieldError,
   FieldError,
@@ -60,33 +60,28 @@ export function QuestionFormModal({
   defaultAssignmentId,
   onClose,
 }: QuestionFormModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <QuestionFormModalDialog
+      key={editingItem ? `edit-${editingItem.id}` : `new-${defaultAssignmentId ?? ''}`}
+      editingItem={editingItem}
+      assignments={assignments}
+      defaultAssignmentId={defaultAssignmentId}
       onClose={onClose}
-      title={editingItem ? 'Ubah Butir Soal' : 'Tambah Butir Soal'}
-      description="Simpan butir soal Pilihan Ganda atau Uraian beserta kunci/pedoman jawaban. Tujuan Pembelajaran dapat dipilih langsung dari dokumen CP/ATP atau diketik manual."
-      size="lg"
-    >
-      {open ? (
-        <QuestionFormModalBody
-          key={editingItem ? `edit-${editingItem.id}` : `new-${defaultAssignmentId ?? ''}`}
-          editingItem={editingItem}
-          assignments={assignments}
-          defaultAssignmentId={defaultAssignmentId}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
-function QuestionFormModalBody({
+function QuestionFormModalDialog({
   editingItem,
   assignments,
   defaultAssignmentId,
   onClose,
 }: Omit<QuestionFormModalProps, 'open'>) {
+  const formId = useId()
   const toast = useToast()
   const createMutation = useCreateQuestionItemMutation()
   const updateMutation = useUpdateQuestionItemMutation()
@@ -231,15 +226,42 @@ function QuestionFormModalBody({
   }
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title={editingItem ? 'Ubah Butir Soal' : 'Tambah Butir Soal'}
+      description="Simpan butir soal Pilihan Ganda atau Uraian beserta kunci/pedoman jawaban. Tujuan Pembelajaran dapat dipilih langsung dari dokumen CP/ATP atau diketik manual."
+      size="lg"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+              >
+                {editingItem ? 'Simpan Perubahan' : 'Simpan Butir Soal'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
       {serverError ? (
         <div
           role="alert"
@@ -275,7 +297,7 @@ function QuestionFormModalBody({
           }
 
           return (
-            <div className="max-h-[62vh] space-y-4 overflow-y-auto pr-1">
+            <div className="space-y-4">
               {/* Penugasan Mengajar */}
               <form.Field name="subjectAssignmentId">
                 {(field) => (
@@ -588,22 +610,7 @@ function QuestionFormModalBody({
         }}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-            >
-              {editingItem ? 'Simpan Perubahan' : 'Simpan Butir Soal'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

@@ -7,47 +7,34 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
-  Eye,
   FileCheck2,
-  FilePenLine,
-  FileX2,
   Info,
   RefreshCw,
   RotateCcw,
   Users,
 } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
-import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
-import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { Tabs } from '@/components/ui/tabs'
+import { createSupervisionDocumentsColumns } from '@/features/supervision/columns/supervision-documents-columns'
+import { createSupervisionTeachersColumns } from '@/features/supervision/columns/supervision-teachers-columns'
 import { useSupervisionOverviewQuery } from '@/features/supervision/queries/supervision-queries'
 import { getErrorMessage } from '@/lib/api-error'
 import { ATTENDANCE_PERIOD_TABS } from '@/shared/constants/academic'
-import {
-  SUPERVISION_DOCUMENT_AGGREGATE_LABELS,
-  type SupervisionDocumentAggregateStatus,
-  SUPERVISION_TABS,
-} from '@/shared/constants/supervision'
+import { SUPERVISION_TABS } from '@/shared/constants/supervision'
 import {
   ACTIVE_TEACHING_DOCUMENT_TYPES,
-  TEACHING_DOCUMENT_STATUS_LABELS,
   TEACHING_DOCUMENT_TYPE_LABELS,
-  type TeachingDocumentStatus,
 } from '@/shared/constants/teaching-document'
 import { getCurrentYearMonth } from '@/shared/schemas/attendance'
 import {
   type SupervisionSearchParams,
   supervisionSearchSchema,
 } from '@/shared/schemas/supervision'
-import type {
-  SupervisionDocumentQueueItemDto,
-  SupervisionTeacherRowDto,
-} from '@/shared/types/supervision'
 import { SupervisionReviewModal } from './supervision-review-modal'
 
 export interface SupervisionViewProps {
@@ -56,38 +43,12 @@ export interface SupervisionViewProps {
   headerActions?: ReactNode
 }
 
-const AGGREGATE_DOC_BADGE: Record<SupervisionDocumentAggregateStatus, BadgeVariant> = {
-  belum_ada: 'error',
-  draft: 'neutral',
-  menunggu_review: 'warning',
-  disetujui: 'success',
-}
-
-const DOC_STATUS_BADGE: Record<TeachingDocumentStatus, BadgeVariant> = {
-  draft: 'neutral',
-  menunggu_review: 'warning',
-  disetujui: 'success',
-}
-
 function formatMonthId(yearMonth: string): string {
   const [y, m] = yearMonth.split('-')
   if (!y || !m) return yearMonth
   const d = new Date(Number(y), Number(m) - 1, 1)
   if (Number.isNaN(d.getTime())) return yearMonth
   return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d)
-}
-
-function formatShortDateTime(iso: string | null): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
 }
 
 // Halaman utama Supervisi Digital (/supervisi) untuk Kepala Sekolah (kelola review) & Admin (baca-saja)
@@ -135,278 +96,28 @@ export function SupervisionView({
     [data?.summary.totalTeachers, data?.summary.waitingReviewDocumentsCount],
   )
 
-  const teacherColumns = useMemo<DataTableColumnDef<SupervisionTeacherRowDto>[]>(
-    () => [
-      {
-        accessorKey: 'teacherName',
-        header: 'Guru',
-        enableSorting: true,
-        cell: ({ row }) => {
-          const t = row.original
-          return (
-            <div className="min-w-[160px]">
-              <p className="font-medium text-base-content">{t.teacherName}</p>
-              <p className="text-xs text-base-content/65">
-                {t.teacherNip ? `NIP ${t.teacherNip}` : t.teacherEmail}
-              </p>
-            </div>
-          )
+  const teacherColumns = useMemo(
+    () =>
+      createSupervisionTeachersColumns({
+        onViewTeacherDocuments: (teacher) => {
+          onSearchStateChange({
+            ...searchState,
+            tab: SUPERVISION_TABS.REVIEW_QUEUE,
+            teacherId: teacher.teacherId,
+            documentStatus: teacher.waitingReviewDocuments > 0 ? 'menunggu_review' : 'all',
+            page: 1,
+          })
         },
-      },
-      {
-        accessorKey: 'assignmentCount',
-        header: 'Mapel',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <span className="font-medium tabular-nums text-base-content">
-            {row.original.assignmentCount} kelas
-          </span>
-        ),
-      },
-      {
-        id: 'documents',
-        header: 'Perangkat Ajar',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const t = row.original
-          return (
-            <div className="space-y-1">
-              <Badge
-                variant={AGGREGATE_DOC_BADGE[t.documentStatus]}
-                size="xs"
-                icon={
-                  t.documentStatus === 'disetujui'
-                    ? CheckCircle2
-                    : t.documentStatus === 'menunggu_review'
-                      ? Clock
-                      : t.documentStatus === 'draft'
-                        ? FilePenLine
-                        : FileX2
-                }
-              >
-                {SUPERVISION_DOCUMENT_AGGREGATE_LABELS[t.documentStatus]}
-              </Badge>
-              {t.totalDocuments > 0 ? (
-                <p className="text-[11px] text-base-content/70 tabular-nums">
-                  Setuju {t.approvedDocuments} · Review {t.waitingReviewDocuments} · Draft{' '}
-                  {t.draftDocuments}
-                </p>
-              ) : (
-                <p className="text-[11px] text-base-content/60">Belum menyusun perangkat</p>
-              )}
-            </div>
-          )
-        },
-      },
-      {
-        accessorKey: 'journalCount',
-        header: 'Jurnal',
-        enableSorting: true,
-        cell: ({ row }) => {
-          const t = row.original
-          return (
-            <div className="space-y-0.5">
-              <Badge variant={t.hasJournal ? 'success' : 'warning'} size="xs">
-                {t.hasJournal ? 'Sudah' : 'Belum'}
-              </Badge>
-              <p className="text-[11px] text-base-content/70 tabular-nums">
-                {t.journalCount} entri
-              </p>
-            </div>
-          )
-        },
-      },
-      {
-        accessorKey: 'attendanceEntryCount',
-        header: 'Presensi',
-        enableSorting: true,
-        cell: ({ row }) => {
-          const t = row.original
-          return (
-            <div className="space-y-0.5">
-              <Badge variant={t.hasAttendance ? 'success' : 'warning'} size="xs">
-                {t.hasAttendance ? 'Sudah' : 'Belum'}
-              </Badge>
-              <p className="text-[11px] text-base-content/70 tabular-nums">
-                {t.attendanceEntryCount} catatan
-              </p>
-            </div>
-          )
-        },
-      },
-      {
-        accessorKey: 'assessmentCount',
-        header: 'Nilai',
-        enableSorting: true,
-        cell: ({ row }) => {
-          const t = row.original
-          return (
-            <div className="space-y-0.5">
-              <Badge variant={t.hasGrades ? 'success' : 'warning'} size="xs">
-                {t.hasGrades ? 'Sudah' : 'Belum'}
-              </Badge>
-              <p className="text-[11px] text-base-content/70 tabular-nums">
-                {t.assessmentCount} asesmen
-              </p>
-            </div>
-          )
-        },
-      },
-      {
-        id: 'completeness',
-        header: 'Status',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const t = row.original
-          return (
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant={t.isComplete ? 'success' : 'warning'}
-                size="sm"
-                icon={t.isComplete ? CheckCircle2 : AlertTriangle}
-              >
-                {t.isComplete ? 'Lengkap' : 'Belum Lengkap'}
-              </Badge>
-              {t.totalDocuments > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() =>
-                    onSearchStateChange({
-                      ...searchState,
-                      tab: SUPERVISION_TABS.REVIEW_QUEUE,
-                      teacherId: t.teacherId,
-                      documentStatus: t.waitingReviewDocuments > 0 ? 'menunggu_review' : 'all',
-                      page: 1,
-                    })
-                  }
-                >
-                  Lihat Dokumen
-                </Button>
-              ) : null}
-            </div>
-          )
-        },
-      },
-    ],
+      }),
     [onSearchStateChange, searchState],
   )
 
-  const documentColumns = useMemo<DataTableColumnDef<SupervisionDocumentQueueItemDto>[]>(
-    () => [
-      {
-        accessorKey: 'title',
-        header: 'Perangkat Ajar',
-        enableSorting: false,
-        meta: { wrap: true },
-        cell: ({ row }) => {
-          const doc = row.original
-          return (
-            <div className="min-w-[200px] space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="info" size="xs">
-                  {TEACHING_DOCUMENT_TYPE_LABELS[doc.type]}
-                </Badge>
-                <span className="font-medium text-base-content">{doc.title}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/70">
-                <span>Kelas {doc.className}</span>
-                <span aria-hidden="true">·</span>
-                <SubjectLabel
-                  code={doc.subjectCode}
-                  name={doc.subjectName}
-                  nameClassName="font-medium text-base-content/80"
-                />
-              </div>
-            </div>
-          )
-        },
-      },
-      {
-        accessorKey: 'teacherName',
-        header: 'Guru',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <div>
-            <p className="font-medium text-base-content">{row.original.teacherName}</p>
-            {row.original.teacherNip ? (
-              <p className="text-xs text-base-content/65">NIP {row.original.teacherNip}</p>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        id: 'status',
-        header: 'Status',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const doc = row.original
-          return (
-            <div className="space-y-1">
-              <Badge
-                variant={DOC_STATUS_BADGE[doc.status]}
-                size="sm"
-                icon={
-                  doc.status === 'disetujui'
-                    ? CheckCircle2
-                    : doc.status === 'menunggu_review'
-                      ? Clock
-                      : FilePenLine
-                }
-              >
-                {TEACHING_DOCUMENT_STATUS_LABELS[doc.status]}
-              </Badge>
-              {doc.reviewHistoryCount > 0 ? (
-                <p className="text-[11px] text-base-content/65">
-                  {doc.reviewHistoryCount} riwayat catatan
-                </p>
-              ) : null}
-            </div>
-          )
-        },
-      },
-      {
-        accessorKey: 'submittedAt',
-        header: 'Diajukan / Diperbarui',
-        enableSorting: true,
-        cell: ({ row }) => (
-          <span className="text-xs text-base-content/75">
-            {formatShortDateTime(row.original.submittedAt ?? row.original.updatedAt)}
-          </span>
-        ),
-      },
-      {
-        id: 'notes',
-        header: 'Catatan Terakhir',
-        enableSorting: false,
-        cell: ({ row }) => (
-          <p className="max-w-[240px] truncate text-xs text-base-content/75">
-            {row.original.reviewNotes || '—'}
-          </p>
-        ),
-      },
-      {
-        id: 'actions',
-        header: 'Aksi',
-        enableSorting: false,
-        cell: ({ row }) => {
-          const doc = row.original
-          if (!data?.canReview) {
-            return <span className="text-xs text-base-content/55">Baca-saja</span>
-          }
-          return (
-            <Button
-              variant={doc.status === 'menunggu_review' ? 'primary' : 'outline'}
-              size="xs"
-              icon={Eye}
-              onClick={() => setReviewDocId(doc.id)}
-            >
-              {doc.status === 'menunggu_review' ? 'Tinjau' : 'Detail'}
-            </Button>
-          )
-        },
-      },
-    ],
+  const documentColumns = useMemo(
+    () =>
+      createSupervisionDocumentsColumns({
+        canReview: Boolean(data?.canReview),
+        onReview: (documentId) => setReviewDocId(documentId),
+      }),
     [data?.canReview],
   )
 

@@ -9,7 +9,7 @@ import {
   Square,
   Trash2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import {
   extractFieldError,
   FieldError,
@@ -264,17 +264,47 @@ export function BlueprintFormModal({
 }: BlueprintFormModalProps) {
   const detailQuery = useQuestionBlueprintDetailQuery(open ? editingBlueprintId : null)
 
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={editingBlueprintId ? 'Ubah Kisi-Kisi Penilaian' : 'Susun Kisi-Kisi Baru'}
-      description="Pilih butir soal dari Bank Soal Anda pada kelas dan mata pelajaran yang sama, atur nomor urut serta bobot skor, dan pantau sebaran Tujuan Pembelajaran secara otomatis."
-      size="xl"
-    >
-      {!open ? null : editingBlueprintId && detailQuery.isLoading ? (
+  if (!open) {
+    return null
+  }
+
+  const title = editingBlueprintId ? 'Ubah Kisi-Kisi Penilaian' : 'Susun Kisi-Kisi Baru'
+  const description =
+    'Pilih butir soal dari Bank Soal Anda pada kelas dan mata pelajaran yang sama, atur nomor urut serta bobot skor, dan pantau sebaran Tujuan Pembelajaran secara otomatis.'
+
+  if (editingBlueprintId && detailQuery.isLoading) {
+    return (
+      <Modal
+        open
+        onClose={onClose}
+        title={title}
+        description={description}
+        size="xl"
+        footer={
+          <Button variant="outline" onClick={onClose}>
+            Tutup
+          </Button>
+        }
+      >
         <LoadingState variant="card" rows={3} label="Memuat data kisi-kisi..." />
-      ) : editingBlueprintId && detailQuery.isError ? (
+      </Modal>
+    )
+  }
+
+  if (editingBlueprintId && detailQuery.isError) {
+    return (
+      <Modal
+        open
+        onClose={onClose}
+        title={title}
+        description={description}
+        size="xl"
+        footer={
+          <Button variant="outline" onClick={onClose}>
+            Tutup
+          </Button>
+        }
+      >
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
@@ -282,34 +312,43 @@ export function BlueprintFormModal({
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{getErrorMessage(detailQuery.error, 'Gagal memuat data kisi-kisi.')}</span>
         </div>
-      ) : (
-        <BlueprintFormBody
-          key={
-            editingBlueprintId && detailQuery.data
-              ? `edit-${detailQuery.data.id}`
-              : `new-${defaultAssignmentId ?? ''}`
-          }
-          editingDetail={editingBlueprintId ? (detailQuery.data ?? null) : null}
-          assignments={assignments}
-          defaultAssignmentId={defaultAssignmentId}
-          onClose={onClose}
-        />
-      )}
-    </Modal>
+      </Modal>
+    )
+  }
+
+  return (
+    <BlueprintFormDialog
+      key={
+        editingBlueprintId && detailQuery.data
+          ? `edit-${detailQuery.data.id}`
+          : `new-${defaultAssignmentId ?? ''}`
+      }
+      title={title}
+      description={description}
+      editingDetail={editingBlueprintId ? (detailQuery.data ?? null) : null}
+      assignments={assignments}
+      defaultAssignmentId={defaultAssignmentId}
+      onClose={onClose}
+    />
   )
 }
 
-function BlueprintFormBody({
+function BlueprintFormDialog({
+  title,
+  description,
   editingDetail,
   assignments,
   defaultAssignmentId,
   onClose,
 }: {
+  title: string
+  description: string
   editingDetail: QuestionBlueprintDetailDto | null
   assignments: QuestionBankAssignmentOptionDto[]
   defaultAssignmentId?: string
   onClose: () => void
 }) {
+  const formId = useId()
   const toast = useToast()
   const createMutation = useCreateBlueprintMutation()
   const updateMutation = useUpdateBlueprintMutation()
@@ -396,15 +435,42 @@ function BlueprintFormBody({
   }
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title={title}
+      description={description}
+      size="xl"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+              >
+                {editingDetail ? 'Simpan Perubahan Kisi-Kisi' : 'Simpan Kisi-Kisi'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
       {serverError ? (
         <div
           role="alert"
@@ -443,23 +509,8 @@ function BlueprintFormBody({
         )}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-            >
-              {editingDetail ? 'Simpan Perubahan Kisi-Kisi' : 'Simpan Kisi-Kisi'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }
 
@@ -527,7 +578,7 @@ function BlueprintFormContent({
   const liveSummary = useMemo(() => computeBlueprintLiveSummary(selectedItems), [selectedItems])
 
   return (
-    <div className="max-h-[64vh] space-y-5 overflow-y-auto pr-1">
+    <div className="space-y-5">
       {/* Identitas Kisi-Kisi */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">

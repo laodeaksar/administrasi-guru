@@ -21,31 +21,25 @@ export interface MaterialTargetModalProps {
 
 // Modal untuk Guru mengisi/mengubah target jumlah pertemuan per semester tiap kelas & mata pelajaran
 export function MaterialTargetModal({ open, assignments, onClose }: MaterialTargetModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <MaterialTargetModalDialog
+      key={assignments
+        .map(
+          (a) =>
+            `${a.subjectAssignmentId}:${a.manualTargetMeetings ?? ''}:${a.targetSource}:${a.targetMeetings ?? ''}`,
+        )
+        .join(',')}
+      assignments={assignments}
       onClose={onClose}
-      title="Atur Target Pertemuan per Semester"
-      description="Target pertemuan otomatis mengambil dari Prosem yang sudah disetujui Kepala Sekolah. Target manual di bawah dipakai jika belum ada Prosem disetujui, sekaligus menjadi cadangan bila Prosem dikembalikan ke draft."
-      size="lg"
-    >
-      {open ? (
-        <MaterialTargetModalBody
-          key={assignments
-            .map(
-              (a) =>
-                `${a.subjectAssignmentId}:${a.manualTargetMeetings ?? ''}:${a.targetSource}:${a.targetMeetings ?? ''}`,
-            )
-            .join(',')}
-          assignments={assignments}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
-function MaterialTargetModalBody({
+function MaterialTargetModalDialog({
   assignments,
   onClose,
 }: Omit<MaterialTargetModalProps, 'open'>) {
@@ -126,18 +120,42 @@ function MaterialTargetModalBody({
   }
 
   return (
-    <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+    <Modal
+      open
+      onClose={onClose}
+      title="Atur Target Pertemuan per Semester"
+      description="Target pertemuan otomatis mengambil dari Prosem yang sudah disetujui Kepala Sekolah. Target manual di bawah dipakai jika belum ada Prosem disetujui, sekaligus menjadi cadangan bila Prosem dikembalikan ke draft."
+      size="lg"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={updateMutation.isPending}>
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            icon={Save}
+            loading={updateMutation.isPending}
+            loadingLabel="Menyimpan..."
+          >
+            Simpan Target
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+        {serverError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{serverError}</span>
+          </div>
+        ) : null}
 
-      <div className="max-h-[52vh] space-y-3 overflow-y-auto pr-1">
+        <div className="space-y-3">
         {assignments.map((item) => {
           const inputId = `${formId}-${item.subjectAssignmentId}`
           const errorMsg = fieldErrors[item.subjectAssignmentId]
@@ -241,20 +259,7 @@ function MaterialTargetModalBody({
         </span>
       </p>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={updateMutation.isPending}>
-          Batal
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          icon={Save}
-          loading={updateMutation.isPending}
-          loadingLabel="Menyimpan..."
-        >
-          Simpan Target
-        </Button>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

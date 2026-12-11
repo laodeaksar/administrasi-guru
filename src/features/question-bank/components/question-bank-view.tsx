@@ -2,28 +2,24 @@ import {
   AlertCircle,
   BookOpen,
   ClipboardList,
-  Eye,
   FileQuestion,
   FilterX,
-  Link2,
-  Pencil,
   Plus,
-  Trash2,
 } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { columnHelperFor, DataTable } from '@/components/ui/data-table'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterSelect } from '@/components/ui/filter-select'
 import { HeaderButton } from '@/components/ui/header-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { SearchInput } from '@/components/ui/search-input'
-import { SubjectLabel } from '@/components/ui/subject-code-badge'
-import { type TableRowActionItem, TableRowActions } from '@/components/ui/table-row-actions'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
+import { createQuestionBlueprintsColumns } from '@/features/question-bank/columns/question-blueprints-columns'
+import { createQuestionItemsColumns } from '@/features/question-bank/columns/question-items-columns'
 import { BlueprintDetailModal } from '@/features/question-bank/components/blueprint-detail-modal'
 import { BlueprintFormModal } from '@/features/question-bank/components/blueprint-form-modal'
 import { QuestionDetailModal } from '@/features/question-bank/components/question-detail-modal'
@@ -39,12 +35,9 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { getErrorMessage } from '@/lib/api-error'
 import {
   QUESTION_BANK_TABS,
-  QUESTION_DIFFICULTY_LABELS,
   QUESTION_DIFFICULTY_OPTIONS,
-  QUESTION_TYPE_LABELS,
   QUESTION_TYPE_OPTIONS,
   type QuestionBankTab,
-  type QuestionDifficulty,
 } from '@/shared/constants/question-bank'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
 import type { QuestionBankSearchParams } from '@/shared/schemas/question-bank'
@@ -59,15 +52,6 @@ export interface QuestionBankViewProps {
   searchState: QuestionBankSearchParams
   onSearchStateChange: (next: QuestionBankSearchParams) => void
   renderBlueprintExport?: (blueprintId: string) => ReactNode
-}
-
-const questionColumnHelper = columnHelperFor<QuestionItemDto>()
-const blueprintColumnHelper = columnHelperFor<QuestionBlueprintListItemDto>()
-
-function getDifficultyVariant(difficulty: QuestionDifficulty): 'success' | 'warning' | 'error' {
-  if (difficulty === 'mudah') return 'success'
-  if (difficulty === 'sedang') return 'warning'
-  return 'error'
 }
 
 // Tampilan utama fitur Bank Soal & Kisi-Kisi (/bank-soal) untuk Guru (kelola milik sendiri) dan Kepala Sekolah (pantau baca-saja)
@@ -157,294 +141,83 @@ export function QuestionBankView({
     })
   }
 
-  const handleDeleteQuestion = async (item: QuestionItemDto) => {
-    const confirmed = await confirm({
-      variant: 'danger',
-      title: 'Hapus Butir Soal?',
-      description:
-        item.blueprintUsageCount > 0
-          ? `Butir soal ini sedang terpasang pada ${item.blueprintUsageCount} kisi-kisi. Jika dihapus, soal akan ikut terlepas dari kisi-kisi tersebut.`
-          : 'Butir soal yang dihapus tidak dapat dikembalikan.',
-      confirmLabel: 'Ya, Hapus Soal',
-    })
-    if (!confirmed) return
+  const handleDeleteQuestion = useCallback(
+    async (item: QuestionItemDto) => {
+      const confirmed = await confirm({
+        variant: 'danger',
+        title: 'Hapus Butir Soal?',
+        description:
+          item.blueprintUsageCount > 0
+            ? `Butir soal ini sedang terpasang pada ${item.blueprintUsageCount} kisi-kisi. Jika dihapus, soal akan ikut terlepas dari kisi-kisi tersebut.`
+            : 'Butir soal yang dihapus tidak dapat dikembalikan.',
+        confirmLabel: 'Ya, Hapus Soal',
+      })
+      if (!confirmed) return
 
-    try {
-      await deleteQuestionMutation.mutateAsync(item.id)
-      toast.success('Butir soal berhasil dihapus.', 'Terhapus')
-    } catch (err) {
-      toast.error(getErrorMessage(err, 'Gagal menghapus butir soal.'), 'Gagal')
-    }
-  }
+      try {
+        await deleteQuestionMutation.mutateAsync(item.id)
+        toast.success('Butir soal berhasil dihapus.', 'Terhapus')
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal menghapus butir soal.'), 'Gagal')
+      }
+    },
+    [confirm, deleteQuestionMutation, toast],
+  )
 
-  const handleDeleteBlueprint = async (item: QuestionBlueprintListItemDto) => {
-    const confirmed = await confirm({
-      variant: 'danger',
-      title: 'Hapus Kisi-Kisi?',
-      description: `Kisi-kisi "${item.title}" akan dihapus. Butir soal di Bank Soal tetap tersimpan dan tidak ikut terhapus.`,
-      confirmLabel: 'Ya, Hapus Kisi-Kisi',
-    })
-    if (!confirmed) return
+  const handleDeleteBlueprint = useCallback(
+    async (item: QuestionBlueprintListItemDto) => {
+      const confirmed = await confirm({
+        variant: 'danger',
+        title: 'Hapus Kisi-Kisi?',
+        description: `Kisi-kisi "${item.title}" akan dihapus. Butir soal di Bank Soal tetap tersimpan dan tidak ikut terhapus.`,
+        confirmLabel: 'Ya, Hapus Kisi-Kisi',
+      })
+      if (!confirmed) return
 
-    try {
-      await deleteBlueprintMutation.mutateAsync(item.id)
-      toast.success('Kisi-kisi berhasil dihapus.', 'Terhapus')
-    } catch (err) {
-      toast.error(getErrorMessage(err, 'Gagal menghapus kisi-kisi.'), 'Gagal')
-    }
-  }
+      try {
+        await deleteBlueprintMutation.mutateAsync(item.id)
+        toast.success('Kisi-kisi berhasil dihapus.', 'Terhapus')
+      } catch (err) {
+        toast.error(getErrorMessage(err, 'Gagal menghapus kisi-kisi.'), 'Gagal')
+      }
+    },
+    [confirm, deleteBlueprintMutation, toast],
+  )
+
+  const handleEditQuestion = useCallback((item: QuestionItemDto) => {
+    setEditingQuestion(item)
+    setQuestionModalOpen(true)
+  }, [])
+
+  const handleEditBlueprint = useCallback((blueprintId: string) => {
+    setEditingBlueprintId(blueprintId)
+    setBlueprintModalOpen(true)
+  }, [])
 
   const questionColumns = useMemo(
     () =>
-      questionColumnHelper.columns([
-        questionColumnHelper.display({
-          id: 'questionSummary',
-          header: 'Butir Soal & Mapel',
-          enableSorting: false,
-          meta: { wrap: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="min-w-[220px] max-w-md space-y-1">
-                <p className="line-clamp-2 font-medium text-base-content">{item.questionText}</p>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/65">
-                  <span className="font-medium text-base-content/80">Kelas {item.className}</span>
-                  <span aria-hidden="true">·</span>
-                  <SubjectLabel
-                    code={item.subjectCode}
-                    name={item.subjectName}
-                    nameClassName="font-medium text-base-content/80"
-                  />
-                  {isHeadmaster ? <span>· {item.teacherName}</span> : null}
-                  {item.teachingDocumentTitle ? (
-                    <Badge variant="info" size="xs" icon={Link2}>
-                      CP/ATP
-                    </Badge>
-                  ) : null}
-                </div>
-              </div>
-            )
-          },
-        }),
-        questionColumnHelper.accessor('learningObjective', {
-          id: 'learningObjective',
-          header: 'Tujuan Pembelajaran',
-          meta: { wrap: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="min-w-[180px] max-w-xs text-xs text-base-content/85">
-                {item.learningObjectiveCode ? (
-                  <span className="mr-1 font-semibold text-primary">
-                    [{item.learningObjectiveCode}]
-                  </span>
-                ) : null}
-                <span className="line-clamp-2">{item.learningObjective}</span>
-              </div>
-            )
-          },
-        }),
-        questionColumnHelper.accessor('questionType', {
-          id: 'questionType',
-          header: 'Bentuk',
-          meta: { align: 'center' },
-          cell: ({ getValue }) => (
-            <Badge variant="neutral" size="xs">
-              {QUESTION_TYPE_LABELS[getValue()]}
-            </Badge>
-          ),
-        }),
-        questionColumnHelper.accessor('difficulty', {
-          id: 'difficulty',
-          header: 'Kesulitan',
-          meta: { align: 'center' },
-          cell: ({ getValue }) => (
-            <Badge variant={getDifficultyVariant(getValue())} size="xs">
-              {QUESTION_DIFFICULTY_LABELS[getValue()]}
-            </Badge>
-          ),
-        }),
-        questionColumnHelper.accessor('blueprintUsageCount', {
-          id: 'blueprintUsageCount',
-          header: 'Kisi-Kisi',
-          enableSorting: false,
-          meta: { align: 'center', numeric: true },
-          cell: ({ getValue }) => {
-            const count = getValue()
-            return count > 0 ? (
-              <Badge variant="info" size="xs" className="tabular-nums">
-                {count}
-              </Badge>
-            ) : (
-              <span className="text-xs text-base-content/45">0</span>
-            )
-          },
-        }),
-        questionColumnHelper.display({
-          id: 'actions',
-          header: 'Aksi',
-          meta: { align: 'right' },
-          cell: ({ row }) => {
-            const item = row.original
-            const actions: TableRowActionItem[] = [
-              {
-                key: 'detail',
-                label: 'Detail',
-                icon: Eye,
-                singleButtonVariant: 'ghost',
-                ariaLabel: 'Lihat detail butir soal',
-                onClick: () => setDetailQuestion(item),
-              },
-            ]
-
-            if (canManage) {
-              actions.push(
-                {
-                  key: 'edit',
-                  label: 'Ubah',
-                  icon: Pencil,
-                  ariaLabel: 'Ubah butir soal',
-                  onClick: () => {
-                    setEditingQuestion(item)
-                    setQuestionModalOpen(true)
-                  },
-                },
-                {
-                  key: 'delete',
-                  label: 'Hapus',
-                  icon: Trash2,
-                  variant: 'danger',
-                  disabled: deleteQuestionMutation.isPending,
-                  ariaLabel: 'Hapus butir soal',
-                  onClick: () => void handleDeleteQuestion(item),
-                },
-              )
-            }
-
-            return <TableRowActions actions={actions} menuLabel="Aksi butir soal" />
-          },
-        }),
-      ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canManage, isHeadmaster, deleteQuestionMutation.isPending],
+      createQuestionItemsColumns({
+        canManage,
+        isHeadmaster,
+        isDeleting: deleteQuestionMutation.isPending,
+        onView: setDetailQuestion,
+        onEdit: handleEditQuestion,
+        onDelete: (item) => void handleDeleteQuestion(item),
+      }),
+    [canManage, deleteQuestionMutation.isPending, handleDeleteQuestion, handleEditQuestion, isHeadmaster],
   )
 
   const blueprintColumns = useMemo(
     () =>
-      blueprintColumnHelper.columns([
-        blueprintColumnHelper.display({
-          id: 'title',
-          header: 'Judul Kisi-Kisi',
-          enableSorting: false,
-          meta: { wrap: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="min-w-[200px] max-w-md space-y-1">
-                <p className="font-semibold text-base-content">{item.title}</p>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-base-content/65">
-                  {item.assessmentLabel ? (
-                    <Badge variant="neutral" size="xs">
-                      {item.assessmentLabel}
-                    </Badge>
-                  ) : null}
-                  <span>Kelas {item.className}</span>
-                  <span aria-hidden="true">·</span>
-                  <SubjectLabel
-                    code={item.subjectCode}
-                    name={item.subjectName}
-                    nameClassName="font-medium text-base-content/80"
-                  />
-                  {isHeadmaster ? <span>· {item.teacherName}</span> : null}
-                </div>
-              </div>
-            )
-          },
-        }),
-        blueprintColumnHelper.display({
-          id: 'counts',
-          header: 'Soal & TP',
-          enableSorting: false,
-          meta: { align: 'center', numeric: true },
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="flex flex-col items-center gap-0.5 text-xs tabular-nums">
-                <span className="font-semibold text-base-content">{item.questionCount} soal</span>
-                <span className="text-base-content/65">
-                  {item.objectiveCount} TP · Bobot {item.totalScoreWeight}
-                </span>
-              </div>
-            )
-          },
-        }),
-        blueprintColumnHelper.display({
-          id: 'difficultyBreakdown',
-          header: 'Sebaran Kesulitan',
-          enableSorting: false,
-          cell: ({ row }) => {
-            const item = row.original
-            return (
-              <div className="flex flex-wrap items-center gap-1">
-                <Badge variant="success" size="xs" className="tabular-nums">
-                  M: {item.easyCount}
-                </Badge>
-                <Badge variant="warning" size="xs" className="tabular-nums">
-                  S: {item.mediumCount}
-                </Badge>
-                <Badge variant="error" size="xs" className="tabular-nums">
-                  Su: {item.hardCount}
-                </Badge>
-              </div>
-            )
-          },
-        }),
-        blueprintColumnHelper.display({
-          id: 'actions',
-          header: 'Aksi',
-          meta: { align: 'right' },
-          cell: ({ row }) => {
-            const item = row.original
-            const actions: TableRowActionItem[] = [
-              {
-                key: 'detail',
-                label: 'Lihat & Ekspor',
-                icon: Eye,
-                singleButtonVariant: 'outline',
-                onClick: () => setDetailBlueprintId(item.id),
-              },
-            ]
-
-            if (canManage) {
-              actions.push(
-                {
-                  key: 'edit',
-                  label: 'Ubah',
-                  icon: Pencil,
-                  ariaLabel: 'Ubah kisi-kisi',
-                  onClick: () => {
-                    setEditingBlueprintId(item.id)
-                    setBlueprintModalOpen(true)
-                  },
-                },
-                {
-                  key: 'delete',
-                  label: 'Hapus',
-                  icon: Trash2,
-                  variant: 'danger',
-                  disabled: deleteBlueprintMutation.isPending,
-                  ariaLabel: 'Hapus kisi-kisi',
-                  onClick: () => void handleDeleteBlueprint(item),
-                },
-              )
-            }
-
-            return <TableRowActions actions={actions} menuLabel={`Aksi kisi-kisi ${item.title}`} />
-          },
-        }),
-      ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canManage, isHeadmaster, deleteBlueprintMutation.isPending],
+      createQuestionBlueprintsColumns({
+        canManage,
+        isHeadmaster,
+        isDeleting: deleteBlueprintMutation.isPending,
+        onView: setDetailBlueprintId,
+        onEdit: handleEditBlueprint,
+        onDelete: (item) => void handleDeleteBlueprint(item),
+      }),
+    [canManage, deleteBlueprintMutation.isPending, handleDeleteBlueprint, handleEditBlueprint, isHeadmaster],
   )
 
   const headerActions = canManage ? (

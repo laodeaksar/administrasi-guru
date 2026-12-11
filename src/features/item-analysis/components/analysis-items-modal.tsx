@@ -67,35 +67,31 @@ export function AnalysisItemsModal({
   hasExistingScores,
   onClose,
 }: AnalysisItemsModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <AnalysisItemsModalDialog
+      key={`${assessmentId}-${existingItems.length}`}
+      assessmentId={assessmentId}
+      assessmentTitle={assessmentTitle}
+      existingItems={existingItems}
+      availableBlueprints={availableBlueprints}
+      hasExistingScores={hasExistingScores}
       onClose={onClose}
-      title="Atur Daftar Butir Soal Asesmen"
-      description={`Asesmen: ${assessmentTitle}. Anda dapat mengimpor daftar butir langsung dari Kisi-Kisi Bank Soal atau mengatur nomor dan skor maksimal secara manual.`}
-      size="lg"
-    >
-      {open ? (
-        <AnalysisItemsModalBody
-          key={`${assessmentId}-${existingItems.length}`}
-          assessmentId={assessmentId}
-          existingItems={existingItems}
-          availableBlueprints={availableBlueprints}
-          hasExistingScores={hasExistingScores}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
-function AnalysisItemsModalBody({
+function AnalysisItemsModalDialog({
   assessmentId,
+  assessmentTitle,
   existingItems,
   availableBlueprints,
   hasExistingScores,
   onClose,
-}: Omit<AnalysisItemsModalProps, 'open' | 'assessmentTitle'>) {
+}: Omit<AnalysisItemsModalProps, 'open'>) {
   const formId = useId()
   const toast = useToast()
   const confirm = useConfirm()
@@ -312,18 +308,45 @@ function AnalysisItemsModalBody({
   }
 
   return (
-    <div className="space-y-4">
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+    <Modal
+      open
+      onClose={onClose}
+      title="Atur Daftar Butir Soal Asesmen"
+      description={`Asesmen: ${assessmentTitle}. Anda dapat mengimpor daftar butir langsung dari Kisi-Kisi Bank Soal atau mengatur nomor dan skor maksimal secara manual.`}
+      size="lg"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <itemsForm.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || configureMutation.isPending}
+                disabled={isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+              >
+                Simpan Daftar Butir
+              </SubmitButton>
+            )}
+          </itemsForm.Subscribe>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {serverError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{serverError}</span>
+          </div>
+        ) : null}
 
-      <div className="max-h-[62vh] space-y-4 overflow-y-auto pr-1">
+        <div className="space-y-4">
         {/* Opsi A: Impor Cepat dari Kisi-Kisi Bank Soal */}
         <div className="space-y-2.5 rounded-field border border-primary/25 bg-primary/5 p-3.5">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-base-content">
@@ -547,26 +570,8 @@ function AnalysisItemsModalBody({
             )}
           </itemsForm.Subscribe>
         </form>
+        </div>
       </div>
-
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <itemsForm.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              form={formId}
-              isSubmitting={isSubmitting || configureMutation.isPending}
-              disabled={isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-            >
-              Simpan Daftar Butir
-            </SubmitButton>
-          )}
-        </itemsForm.Subscribe>
-      </div>
-    </div>
+    </Modal>
   )
 }

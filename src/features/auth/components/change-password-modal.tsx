@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
 import { AlertTriangle, LogOut, ShieldCheck } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   PasswordRequirementsPopover,
   PasswordStrengthIndicator,
@@ -45,6 +45,7 @@ function ChangePasswordModalContent({
   const router = useRouter()
   const toast = useToast()
   const changePasswordMutation = useChangePasswordMutation()
+  const newPasswordAnchorRef = useRef<HTMLDivElement | null>(null)
   const [newPasswordFocused, setNewPasswordFocused] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -178,21 +179,24 @@ function ChangePasswordModalContent({
           <form.Field name="newPassword">
             {(field) => (
               <div>
-                <TextField
-                  field={field}
-                  type="password"
-                  label="Kata Sandi Baru"
-                  placeholder="Buat kata sandi baru yang kuat"
-                  autoComplete="new-password"
-                  required
-                  onFocus={() => setNewPasswordFocused(true)}
-                  onBlur={() => setNewPasswordFocused(false)}
-                />
+                <div ref={newPasswordAnchorRef}>
+                  <TextField
+                    field={field}
+                    type="password"
+                    label="Kata Sandi Baru"
+                    placeholder="Buat kata sandi baru yang kuat"
+                    autoComplete="new-password"
+                    required
+                    onFocus={() => setNewPasswordFocused(true)}
+                    onBlur={() => setNewPasswordFocused(false)}
+                  />
+                </div>
                 <PasswordStrengthIndicator password={field.state.value} />
                 <PasswordRequirementsPopover
                   password={field.state.value}
                   open={newPasswordFocused}
-                  inline
+                  placement="top"
+                  anchorRef={newPasswordAnchorRef}
                 />
               </div>
             )}

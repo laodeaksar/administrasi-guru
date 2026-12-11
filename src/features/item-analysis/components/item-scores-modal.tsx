@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { NumberField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -36,33 +36,30 @@ export function ItemScoresModal({
   matrixStudents,
   onClose,
 }: ItemScoresModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <ItemScoresModalDialog
+      key={`${assessmentId}-${items.length}-${matrixStudents.length}`}
+      assessmentId={assessmentId}
+      assessmentTitle={assessmentTitle}
+      items={items}
+      matrixStudents={matrixStudents}
       onClose={onClose}
-      title="Input Skor Per Butir Soal"
-      description={`Asesmen: ${assessmentTitle}. Masukkan skor yang diperoleh tiap siswa per nomor soal (tidak mengubah nilai akhir di menu Nilai).`}
-      size="xl"
-    >
-      {open ? (
-        <ItemScoresModalBody
-          key={`${assessmentId}-${items.length}-${matrixStudents.length}`}
-          assessmentId={assessmentId}
-          items={items}
-          matrixStudents={matrixStudents}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
-function ItemScoresModalBody({
+function ItemScoresModalDialog({
   assessmentId,
+  assessmentTitle,
   items,
   matrixStudents,
   onClose,
-}: Omit<ItemScoresModalProps, 'open' | 'assessmentTitle'>) {
+}: Omit<ItemScoresModalProps, 'open'>) {
+  const formId = useId()
   const toast = useToast()
   const saveMutation = useSaveItemScoresMutation(assessmentId)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -185,34 +182,69 @@ function ItemScoresModalBody({
     },
   })
 
+  const modalDescription = `Asesmen: ${assessmentTitle}. Masukkan skor yang diperoleh tiap siswa per nomor soal (tidak mengubah nilai akhir di menu Nilai).`
+
   if (matrixStudents.length === 0) {
     return (
-      <div className="space-y-4">
+      <Modal
+        open
+        onClose={onClose}
+        title="Input Skor Per Butir Soal"
+        description={modalDescription}
+        size="xl"
+        footer={
+          <Button variant="outline" onClick={onClose}>
+            Tutup
+          </Button>
+        }
+      >
         <EmptyState
           title="Belum ada siswa aktif di kelas ini"
           description="Admin perlu menempatkan siswa ke dalam kelas pada Tahun Ajaran aktif sebelum skor per butir dapat dicatat."
         />
-        <div className="flex justify-end">
-          <Button variant="outline" onClick={onClose}>
-            Tutup
-          </Button>
-        </div>
-      </div>
+      </Modal>
     )
   }
 
   const alertMessage = serverError ?? validationSummary
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title="Input Skor Per Butir Soal"
+      description={modalDescription}
+      size="xl"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={saveMutation.isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || saveMutation.isPending}
+                loadingLabel="Menyimpan & Menghitung..."
+                icon={Save}
+              >
+                Simpan Skor &amp; Hitung Analisis
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
       {alertMessage ? (
         <div
           role="alert"
@@ -236,9 +268,9 @@ function ItemScoresModalBody({
         })}
       >
         {({ hasSubmitted, scores }) => (
-          <div className="max-h-[56vh] overflow-auto rounded-field border border-base-300 bg-base-100">
+          <div className="overflow-x-auto rounded-field border border-base-300 bg-base-100">
             <table className="table table-xs w-full">
-              <thead className="sticky top-0 z-10 bg-base-200 text-xs text-base-content/80">
+              <thead className="bg-base-200 text-xs text-base-content/80">
                 <tr>
                   <th className="sticky left-0 z-20 min-w-[170px] bg-base-200">Siswa</th>
                   {items.map((item) => (
@@ -377,22 +409,7 @@ function ItemScoresModalBody({
         )}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={saveMutation.isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || saveMutation.isPending}
-              loadingLabel="Menyimpan & Menghitung..."
-              icon={Save}
-            >
-              Simpan Skor &amp; Hitung Analisis
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

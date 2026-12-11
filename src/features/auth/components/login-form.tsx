@@ -2,8 +2,9 @@ import { useForm } from '@tanstack/react-form'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { AlertCircle, BookOpen, LogIn } from 'lucide-react'
 import { useState } from 'react'
-import { SubmitButton, TextField } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
+import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { useLoginMutation } from '@/features/auth/queries/auth-queries'
 import { getErrorMessage } from '@/lib/api-error'
@@ -102,7 +103,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           >
             <form.Field name="identifier">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="Email atau NISN"
                   placeholder="Contoh: admin@sekolah.sch.id atau 0081234567"
@@ -115,7 +116,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
 
             <form.Field name="password">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   type="password"
                   label="Kata Sandi"

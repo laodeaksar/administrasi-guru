@@ -15,6 +15,7 @@ import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
+import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { Tabs } from '@/components/ui/tabs'
@@ -85,18 +86,19 @@ export function HeadmasterDashboard({
           {searchState.period === 'month' ? (
             <label className="flex items-center gap-2 text-sm text-base-content/80">
               <span className="font-medium">Bulan:</span>
-              <input
+              <Input
                 type="month"
+                fullWidth={false}
                 value={activeMonth}
-                onChange={(e) =>
+                onChange={(nextMonth) =>
                   onSearchStateChange({
                     ...searchState,
-                    month: e.target.value,
+                    month: nextMonth,
                     page: 1,
                   })
                 }
-                aria-label="Pilih bulan pemantauan"
-                className="input input-bordered input-sm min-h-9 w-44 bg-base-100"
+                ariaLabel="Pilih bulan pemantauan"
+                inputClassName="w-44"
               />
             </label>
           ) : null}

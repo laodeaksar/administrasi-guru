@@ -1,9 +1,11 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, KeyRound } from 'lucide-react'
 import { useState } from 'react'
-import { SelectField, SubmitButton, TextField } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import { useCreateManagedUserMutation } from '@/features/user-management/queries/user-management-queries'
 import { getErrorMessage } from '@/lib/api-error'
@@ -127,7 +129,7 @@ function CreateUserModalBody({
           <>
             <form.Field name="name">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="Nama Lengkap"
                   placeholder="Contoh: Ibu Siti Rahmawati, S.Pd."
@@ -139,7 +141,7 @@ function CreateUserModalBody({
 
             <form.Field name="email">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   type="email"
                   label="Email"
@@ -152,7 +154,7 @@ function CreateUserModalBody({
 
             <form.Field name="role">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Peran Akun"
                   options={STAFF_ROLE_OPTIONS}
@@ -166,7 +168,7 @@ function CreateUserModalBody({
 
             <form.Field name="nip">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="NIP"
                   placeholder="Opsional, isi bila memiliki NIP"

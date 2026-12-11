@@ -10,9 +10,11 @@ import {
   Upload,
 } from 'lucide-react'
 import { type ChangeEvent, useId, useMemo, useState } from 'react'
-import { SelectField, SubmitButton, TextareaField, TextField } from '@/components/form'
+import { SubmitButton, TextareaField } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateMaterialFileMutation,
@@ -385,7 +387,7 @@ function MaterialModalBody({
           <>
             <form.Field name="title">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="Judul Materi"
                   placeholder="Contoh: Modul Persamaan Linear Dua Variabel"
@@ -398,7 +400,7 @@ function MaterialModalBody({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <form.Field name="subjectId">
                 {(field) => (
-                  <SelectField
+                  <Select
                     field={field}
                     label="Mata Pelajaran"
                     options={subjectOptions}
@@ -411,7 +413,7 @@ function MaterialModalBody({
 
               <form.Field name="type">
                 {(field) => (
-                  <SelectField
+                  <Select
                     field={field}
                     label="Jenis Materi"
                     options={typeOptions}
@@ -425,7 +427,7 @@ function MaterialModalBody({
             {sourceMode === MATERIAL_SOURCE_TYPES.LINK ? (
               <form.Field name="externalUrl">
                 {(field) => (
-                  <TextField
+                  <Input
                     field={field}
                     label="Tautan Materi (URL)"
                     type="url"

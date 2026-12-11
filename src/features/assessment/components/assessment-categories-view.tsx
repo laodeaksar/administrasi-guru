@@ -13,6 +13,7 @@ import { SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
@@ -435,22 +436,17 @@ function CategoryEditorForm({
               >
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
                   <div className="md:col-span-5">
-                    <label
-                      htmlFor={`cat-name-${row.clientKey}`}
-                      className="mb-1 block text-xs font-medium text-base-content/80"
-                    >
-                      Nama Kategori <span className="text-error">*</span>
-                    </label>
-                    <input
+                    <Input
                       id={`cat-name-${row.clientKey}`}
                       type="text"
+                      label="Nama Kategori"
+                      required
                       value={row.name}
-                      onChange={(event) =>
-                        handleUpdateRow(row.clientKey, { name: event.target.value })
+                      onChange={(nextName) =>
+                        handleUpdateRow(row.clientKey, { name: nextName })
                       }
                       placeholder="Contoh: Tugas Harian / Kuis / SAS"
                       maxLength={100}
-                      className="input min-h-10 w-full border-base-300 bg-base-100 text-sm text-base-content"
                     />
                   </div>
 
@@ -470,25 +466,20 @@ function CategoryEditorForm({
                   </div>
 
                   <div className="md:col-span-2">
-                    <label
-                      htmlFor={`cat-weight-${row.clientKey}`}
-                      className="mb-1 block text-xs font-medium text-base-content/80"
-                    >
-                      Bobot (%) <span className="text-error">*</span>
-                    </label>
-                    <input
+                    <Input
                       id={`cat-weight-${row.clientKey}`}
                       type="number"
+                      label="Bobot (%)"
+                      required
                       inputMode="decimal"
                       min={0.01}
                       max={100}
                       step="any"
                       value={row.weight}
-                      onChange={(event) =>
-                        handleUpdateRow(row.clientKey, { weight: event.target.value })
+                      onChange={(nextWeight) =>
+                        handleUpdateRow(row.clientKey, { weight: nextWeight })
                       }
                       placeholder="0"
-                      className="input min-h-10 w-full border-base-300 bg-base-100 text-sm tabular-nums text-base-content"
                     />
                   </div>
 

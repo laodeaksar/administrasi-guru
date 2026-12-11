@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
@@ -249,18 +250,19 @@ export function HomeroomClassView({
                   ariaLabel="Pilih periode presensi kelas perwalian"
                 />
                 {searchState.period === 'month' ? (
-                  <input
+                  <Input
                     type="month"
+                    fullWidth={false}
                     value={activeMonth}
-                    onChange={(event) =>
+                    onChange={(nextMonth) =>
                       onSearchStateChange({
                         ...searchState,
-                        month: event.target.value,
+                        month: nextMonth,
                         page: 1,
                       })
                     }
-                    aria-label="Pilih bulan rekap presensi"
-                    className="input input-sm min-h-9 w-40 border-base-300 bg-base-100 tabular-nums text-base-content"
+                    ariaLabel="Pilih bulan rekap presensi"
+                    inputClassName="w-40"
                   />
                 ) : null}
               </div>

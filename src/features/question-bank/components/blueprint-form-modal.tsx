@@ -14,18 +14,16 @@ import {
   extractFieldError,
   FieldError,
   mapZodIssuesToFormFields,
-  NumberField,
-  SelectField,
   SubmitButton,
   TextareaField,
-  TextField,
 } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Select } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { SearchInput } from '@/components/ui/search-input'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -584,7 +582,7 @@ function BlueprintFormContent({
         <div className="sm:col-span-2">
           <form.Field name="subjectAssignmentId">
             {(field) => (
-              <SelectField
+              <Select
                 field={field}
                 label="Kelas & Mata Pelajaran"
                 options={assignmentOptions}
@@ -606,7 +604,7 @@ function BlueprintFormContent({
 
         <form.Field name="title">
           {(field) => (
-            <TextField
+            <Input
               field={field}
               label="Judul Kisi-Kisi"
               required
@@ -621,7 +619,7 @@ function BlueprintFormContent({
 
         <form.Field name="assessmentLabel">
           {(field) => (
-            <TextField
+            <Input
               field={field}
               label="Nama Asesmen / Ujian (opsional)"
               maxLength={120}
@@ -825,7 +823,8 @@ function BlueprintFormContent({
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
                   <form.Field name={`items[${idx}].questionNumber`}>
                     {(field) => (
-                      <NumberField
+                      <Input
+                        type="number"
                         field={field}
                         label="No. Soal"
                         size="xs"
@@ -842,7 +841,8 @@ function BlueprintFormContent({
 
                   <form.Field name={`items[${idx}].scoreWeight`}>
                     {(field) => (
-                      <NumberField
+                      <Input
+                        type="number"
                         field={field}
                         label="Bobot Skor"
                         size="xs"
@@ -859,7 +859,7 @@ function BlueprintFormContent({
 
                   <form.Field name={`items[${idx}].indicator`}>
                     {(field) => (
-                      <TextField
+                      <Input
                         field={field}
                         label="Indikator Soal (opsional)"
                         size="xs"

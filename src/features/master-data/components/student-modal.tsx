@@ -1,9 +1,11 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { CheckboxField, RadioField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { CheckboxField, RadioField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateStudentMutation,
@@ -170,7 +172,7 @@ function StudentModalBody({
           <>
             <form.Field name="nisn">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="NISN"
                   placeholder="Contoh: 0091234567"
@@ -183,7 +185,7 @@ function StudentModalBody({
 
             <form.Field name="name">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="Nama Lengkap Siswa"
                   placeholder="Contoh: Ahmad Fauzi"
@@ -209,7 +211,7 @@ function StudentModalBody({
 
             <form.Field name="classId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label={
                     activeAcademicYear

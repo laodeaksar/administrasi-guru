@@ -1,9 +1,10 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
-import { NumberField, RadioField, SubmitButton } from '@/components/form'
+import { RadioField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
@@ -196,7 +197,8 @@ function GradingSettingsFormContent({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <form.Field name="minScore">
                   {(field) => (
-                    <NumberField
+                    <Input
+                      type="number"
                       field={field}
                       label="Nilai Terendah"
                       placeholder="Contoh: 0"
@@ -211,7 +213,8 @@ function GradingSettingsFormContent({
 
                 <form.Field name="maxScore">
                   {(field) => (
-                    <NumberField
+                    <Input
+                      type="number"
                       field={field}
                       label="Nilai Tertinggi"
                       placeholder="Contoh: 100"
@@ -228,7 +231,8 @@ function GradingSettingsFormContent({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <form.Field name="passingGrade">
                   {(field) => (
-                    <NumberField
+                    <Input
+                      type="number"
                       field={field}
                       label="Batas Ketuntasan"
                       placeholder="Contoh: 75"
@@ -244,7 +248,8 @@ function GradingSettingsFormContent({
 
                 <form.Field name="enrichmentThreshold">
                   {(field) => (
-                    <NumberField
+                    <Input
+                      type="number"
                       field={field}
                       label="Ambang Nilai Pengayaan"
                       placeholder="Contoh: 85"
@@ -281,7 +286,8 @@ function GradingSettingsFormContent({
                   remedialRule === 'batas_maksimal' ? (
                     <form.Field name="remedialMaxScore">
                       {(field) => (
-                        <NumberField
+                        <Input
+                          type="number"
                           field={field}
                           label="Nilai Maksimal Remedial"
                           placeholder="Contoh: 75"

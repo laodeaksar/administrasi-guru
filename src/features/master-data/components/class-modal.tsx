@@ -1,9 +1,11 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SelectField, SubmitButton, TextField } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateClassMutation,
@@ -175,7 +177,7 @@ function ClassModalBody({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <form.Field name="name">
                 {(field) => (
-                  <TextField
+                  <Input
                     field={field}
                     label="Nama Kelas"
                     placeholder="Contoh: VII-A atau X IPA 1"
@@ -187,7 +189,7 @@ function ClassModalBody({
 
               <form.Field name="gradeLevel">
                 {(field) => (
-                  <TextField
+                  <Input
                     field={field}
                     label="Tingkat"
                     placeholder="Contoh: VII, 8, atau X"
@@ -200,7 +202,7 @@ function ClassModalBody({
 
             <form.Field name="academicYearId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Tahun Ajaran"
                   options={academicYearOptions}
@@ -213,7 +215,7 @@ function ClassModalBody({
 
             <form.Field name="homeroomTeacherId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Wali Kelas"
                   options={teacherOptions}

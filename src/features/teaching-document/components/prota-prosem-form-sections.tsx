@@ -10,13 +10,12 @@ import {
 import {
   extractFieldError,
   FieldError,
-  NumberField,
-  SelectField,
   TextareaField,
-  TextField,
 } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { getSchoolDaysRangeLabel } from '@/shared/constants/calendar'
 import {
   CURRICULUM_PHASE_OPTIONS,
@@ -375,7 +374,7 @@ export function ProtaFormSection({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <form.Field name="prota.phase">
           {(field) => (
-            <SelectField
+            <Select
               field={field}
               label="Fase Kurikulum Merdeka"
               options={CURRICULUM_PHASE_OPTIONS}
@@ -389,7 +388,8 @@ export function ProtaFormSection({
 
         <form.Field name="prota.jpPerWeek">
           {(field) => (
-            <NumberField
+            <Input
+              type="number"
               field={field}
               label="Alokasi JP per Minggu"
               min={1}
@@ -404,7 +404,8 @@ export function ProtaFormSection({
 
         <form.Field name="prota.meetingsPerWeek">
           {(field) => (
-            <NumberField
+            <Input
+              type="number"
               field={field}
               label="Pertemuan per Minggu"
               min={1}
@@ -515,7 +516,7 @@ export function ProtaFormSection({
                       <div className="sm:col-span-3">
                         <form.Field name={`prota.items[${idx}].semester`}>
                           {(field) => (
-                            <SelectField
+                            <Select
                               field={field}
                               label="Semester"
                               options={PROTA_SEMESTER_OPTIONS}
@@ -532,7 +533,7 @@ export function ProtaFormSection({
                       <div className="sm:col-span-3">
                         <form.Field name={`prota.items[${idx}].code`}>
                           {(field) => (
-                            <TextField
+                            <Input
                               field={field}
                               label="Kode Unit / TP"
                               placeholder="ATP-1 / Bab 1"
@@ -549,7 +550,8 @@ export function ProtaFormSection({
                       <div className="sm:col-span-3">
                         <form.Field name={`prota.items[${idx}].jpAllocation`}>
                           {(field) => (
-                            <NumberField
+                            <Input
+                              type="number"
                               field={field}
                               label="Alokasi JP"
                               min={1}
@@ -567,7 +569,7 @@ export function ProtaFormSection({
                       <div className="sm:col-span-3">
                         <form.Field name={`prota.items[${idx}].notes`}>
                           {(field) => (
-                            <TextField
+                            <Input
                               field={field}
                               label="Keterangan (Opsional)"
                               placeholder="Mis. Termasuk STS / Proyek P5"
@@ -702,7 +704,7 @@ export function ProsemFormSection({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <form.Field name="prosem.phase">
           {(field) => (
-            <SelectField
+            <Select
               field={field}
               label="Fase Kurikulum Merdeka"
               options={CURRICULUM_PHASE_OPTIONS}
@@ -716,7 +718,7 @@ export function ProsemFormSection({
 
         <form.Field name="prosem.semester">
           {(field) => (
-            <SelectField
+            <Select
               field={field}
               label="Semester"
               options={PROTA_SEMESTER_OPTIONS}
@@ -730,7 +732,8 @@ export function ProsemFormSection({
 
         <form.Field name="prosem.jpPerWeek">
           {(field) => (
-            <NumberField
+            <Input
+              type="number"
               field={field}
               label="Alokasi JP per Minggu"
               min={1}
@@ -745,7 +748,8 @@ export function ProsemFormSection({
 
         <form.Field name="prosem.meetingsPerWeek">
           {(field) => (
-            <NumberField
+            <Input
+              type="number"
               field={field}
               label="Pertemuan per Minggu"
               min={1}
@@ -868,7 +872,7 @@ export function ProsemFormSection({
                             <div className="sm:col-span-3">
                               <form.Field name={`prosem.items[${idx}].code`}>
                                 {(field) => (
-                                  <TextField
+                                  <Input
                                     field={field}
                                     label="Kode TP"
                                     placeholder="TP-1"
@@ -885,7 +889,8 @@ export function ProsemFormSection({
                             <div className="sm:col-span-3">
                               <form.Field name={`prosem.items[${idx}].jpAllocation`}>
                                 {(field) => (
-                                  <NumberField
+                                  <Input
+                                    type="number"
                                     field={field}
                                     label="Alokasi JP"
                                     min={1}
@@ -903,7 +908,8 @@ export function ProsemFormSection({
                             <div className="sm:col-span-3">
                               <form.Field name={`prosem.items[${idx}].plannedMeetings`}>
                                 {(field) => (
-                                  <NumberField
+                                  <Input
+                                    type="number"
                                     field={field}
                                     label="Rencana Pertemuan"
                                     min={1}
@@ -921,7 +927,7 @@ export function ProsemFormSection({
                             <div className="sm:col-span-3">
                               <form.Field name={`prosem.items[${idx}].notes`}>
                                 {(field) => (
-                                  <TextField
+                                  <Input
                                     field={field}
                                     label="Keterangan (Opsional)"
                                     placeholder="Mis. Asesmen Formatif 1"

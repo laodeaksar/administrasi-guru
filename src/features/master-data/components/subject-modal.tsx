@@ -1,8 +1,9 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useState } from 'react'
-import { SubmitButton, TextField } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -135,7 +136,7 @@ function SubjectModalBody({
           <>
             <form.Field name="code">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="Kode Mata Pelajaran"
                   placeholder="Contoh: MTK, BIN, IPA"
@@ -148,7 +149,7 @@ function SubjectModalBody({
 
             <form.Field name="name">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="Nama Mata Pelajaran"
                   placeholder="Contoh: Matematika"

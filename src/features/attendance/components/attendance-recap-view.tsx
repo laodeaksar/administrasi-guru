@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
@@ -271,18 +272,19 @@ export function AttendanceRecapView({
                   <label htmlFor="attendance-month-input" className="text-xs font-medium text-base-content/70">
                     Bulan:
                   </label>
-                  <input
+                  <Input
                     id="attendance-month-input"
                     type="month"
+                    fullWidth={false}
                     value={activeMonth}
-                    onChange={(event) =>
+                    onChange={(nextMonth) =>
                       onSearchStateChange({
                         ...searchState,
-                        month: event.target.value,
+                        month: nextMonth,
                         page: 1,
                       })
                     }
-                    className="input input-sm min-h-9 w-44 border-base-300 bg-base-100 tabular-nums text-base-content"
+                    inputClassName="w-44"
                   />
                 </div>
               ) : null}

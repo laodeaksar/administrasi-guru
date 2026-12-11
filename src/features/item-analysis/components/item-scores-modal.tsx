@@ -1,9 +1,10 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { NumberField, SubmitButton } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import { useSaveItemScoresMutation } from '@/features/item-analysis/queries/item-analysis-queries'
@@ -65,7 +66,7 @@ function ItemScoresModalDialog({
   const [serverError, setServerError] = useState<string | null>(null)
   const [validationSummary, setValidationSummary] = useState<string | null>(null)
 
-  // Menyimpan nilai input per sel `${studentId}__${itemId}` (number | '') agar cocok dengan NumberField
+  // Menyimpan nilai input per sel `${studentId}__${itemId}` (number | '') agar cocok dengan Input type="number"
   const initialScores = useMemo(() => {
     const initial: Record<string, number | ''> = {}
     for (const stu of matrixStudents) {
@@ -376,7 +377,8 @@ function ItemScoresModalDialog({
                                 }
 
                                 return (
-                                  <NumberField
+                                  <Input
+                                    type="number"
                                     field={field}
                                     label={`Skor ${stu.studentName} soal nomor ${item.questionNumber}`}
                                     hideLabel

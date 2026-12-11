@@ -1,8 +1,9 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Lock, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { DateField, SelectField, SubmitButton, TextareaField } from '@/components/form'
+import { SubmitButton, TextareaField } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
@@ -233,7 +234,7 @@ function AttitudeNoteModalBody({
           <>
             <form.Field name="studentId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Siswa"
                   options={studentOptions}
@@ -248,7 +249,8 @@ function AttitudeNoteModalBody({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <form.Field name="date">
                 {(field) => (
-                  <DateField
+                  <Input
+                    type="date"
                     field={field}
                     label="Tanggal"
                     required
@@ -259,7 +261,7 @@ function AttitudeNoteModalBody({
 
               <form.Field name="category">
                 {(field) => (
-                  <SelectField
+                  <Select
                     field={field}
                     label="Kategori"
                     options={categoryOptions}

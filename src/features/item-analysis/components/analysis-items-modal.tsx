@@ -6,13 +6,12 @@ import {
   extractFieldError,
   FieldError,
   mapZodIssuesToFormFields,
-  NumberField,
   SubmitButton,
-  TextField,
 } from '@/components/form'
 import { Button } from '@/components/ui/button'
-import { Select } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useConfigureAnalysisItemsMutation,
@@ -396,7 +395,8 @@ function AnalysisItemsModalDialog({
               <div className="flex flex-wrap items-start gap-2">
                 <quickForm.Field name="quickCount">
                   {(field) => (
-                    <NumberField
+                    <Input
+                      type="number"
                       field={field}
                       label="Jumlah Butir"
                       size="xs"
@@ -413,7 +413,8 @@ function AnalysisItemsModalDialog({
 
                 <quickForm.Field name="quickMaxScore">
                   {(field) => (
-                    <NumberField
+                    <Input
+                      type="number"
                       field={field}
                       label="Skor Maks/Butir"
                       size="xs"
@@ -494,7 +495,8 @@ function AnalysisItemsModalDialog({
                             <div className="col-span-3 sm:col-span-2">
                               <itemsForm.Field name={`items[${idx}].questionNumber`}>
                                 {(field) => (
-                                  <NumberField
+                                  <Input
+                                    type="number"
                                     field={field}
                                     label="Nomor soal"
                                     hideLabel
@@ -514,7 +516,7 @@ function AnalysisItemsModalDialog({
                             <div className="col-span-5 sm:col-span-6">
                               <itemsForm.Field name={`items[${idx}].label`}>
                                 {(field) => (
-                                  <TextField
+                                  <Input
                                     field={field}
                                     label="Label atau indikator soal"
                                     hideLabel
@@ -531,7 +533,8 @@ function AnalysisItemsModalDialog({
                             <div className="col-span-3 sm:col-span-3">
                               <itemsForm.Field name={`items[${idx}].maxScore`}>
                                 {(field) => (
-                                  <NumberField
+                                  <Input
+                                    type="number"
                                     field={field}
                                     label="Skor maksimal"
                                     hideLabel

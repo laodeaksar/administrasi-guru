@@ -1,9 +1,11 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useState } from 'react'
-import { CheckboxField, DateField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { CheckboxField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateAcademicYearMutation,
@@ -148,7 +150,7 @@ function AcademicYearModalBody({
           <>
             <form.Field name="name">
               {(field) => (
-                <TextField
+                <Input
                   field={field}
                   label="Tahun Ajaran"
                   placeholder="Contoh: 2025/2026"
@@ -160,7 +162,7 @@ function AcademicYearModalBody({
 
             <form.Field name="semester">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Semester"
                   options={SEMESTER_OPTIONS}
@@ -174,7 +176,8 @@ function AcademicYearModalBody({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <form.Field name="startDate">
                 {(field) => (
-                  <DateField
+                  <Input
+                    type="date"
                     field={field}
                     label="Tanggal Mulai"
                     helperText="Opsional"
@@ -185,7 +188,8 @@ function AcademicYearModalBody({
 
               <form.Field name="endDate">
                 {(field) => (
-                  <DateField
+                  <Input
+                    type="date"
                     field={field}
                     label="Tanggal Selesai"
                     helperText="Opsional"

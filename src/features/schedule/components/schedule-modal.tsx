@@ -1,9 +1,11 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SelectField, SubmitButton, TextField } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateTeachingScheduleMutation,
@@ -196,7 +198,7 @@ function ScheduleModalBody({
           <>
             <form.Field name="subjectAssignmentId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Penugasan Mengajar (Kelas · Mapel · Guru)"
                   options={assignmentOptions}
@@ -214,7 +216,7 @@ function ScheduleModalBody({
 
             <form.Field name="dayOfWeek">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Hari"
                   options={dayOptions}
@@ -233,7 +235,7 @@ function ScheduleModalBody({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <form.Field name="startTime">
                 {(field) => (
-                  <TextField
+                  <Input
                     field={field}
                     type="time"
                     label="Jam Mulai"
@@ -245,7 +247,7 @@ function ScheduleModalBody({
 
               <form.Field name="endTime">
                 {(field) => (
-                  <TextField
+                  <Input
                     field={field}
                     type="time"
                     label="Jam Selesai"

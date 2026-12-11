@@ -6,9 +6,9 @@ import {
   PasswordRequirementsPopover,
   PasswordStrengthIndicator,
   SubmitButton,
-  TextField,
 } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { useToast } from '@/components/ui/toast'
 import { useChangePasswordMutation } from '@/features/auth/queries/auth-queries'
@@ -165,7 +165,7 @@ function ChangePasswordModalContent({
         >
           <form.Field name="currentPassword">
             {(field) => (
-              <TextField
+              <Input
                 field={field}
                 type="password"
                 label="Kata Sandi Lama"
@@ -180,7 +180,7 @@ function ChangePasswordModalContent({
             {(field) => (
               <div>
                 <div ref={newPasswordAnchorRef}>
-                  <TextField
+                  <Input
                     field={field}
                     type="password"
                     label="Kata Sandi Baru"
@@ -204,7 +204,7 @@ function ChangePasswordModalContent({
 
           <form.Field name="confirmPassword">
             {(field) => (
-              <TextField
+              <Input
                 field={field}
                 type="password"
                 label="Konfirmasi Kata Sandi Baru"

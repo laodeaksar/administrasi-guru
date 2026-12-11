@@ -4,6 +4,7 @@ import { SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { useToast } from '@/components/ui/toast'
@@ -330,21 +331,21 @@ function AssessmentScoresContent({
                       </td>
                       <td className="align-top py-3 text-right tabular-nums">
                         {canEdit ? (
-                          <input
+                          <Input
                             type="number"
+                            fullWidth={false}
                             inputMode="decimal"
                             min={minScore}
                             max={maxScore}
                             step="any"
                             value={row.initialScore}
-                            onChange={(event) =>
-                              updateRow(row.studentId, { initialScore: event.target.value })
+                            onChange={(nextScore) =>
+                              updateRow(row.studentId, { initialScore: nextScore })
                             }
                             placeholder={`${minScore}–${maxScore}`}
-                            aria-label={`Nilai awal ${row.studentName}`}
-                            className={`input input-sm min-h-10 w-28 bg-base-100 text-right tabular-nums text-base-content ${
-                              errMsg ? 'input-error' : 'border-base-300 focus:border-primary'
-                            }`}
+                            ariaLabel={`Nilai awal ${row.studentName}`}
+                            invalid={Boolean(errMsg)}
+                            inputClassName="w-28 text-right focus:border-primary"
                           />
                         ) : (
                           <span>{formatScoreValue(initialNum)}</span>
@@ -352,19 +353,20 @@ function AssessmentScoresContent({
                       </td>
                       <td className="align-top py-3 text-right tabular-nums">
                         {canEdit ? (
-                          <input
+                          <Input
                             type="number"
+                            fullWidth={false}
                             inputMode="decimal"
                             min={minScore}
                             max={maxScore}
                             step="any"
                             value={row.remedialScore}
-                            onChange={(event) =>
-                              updateRow(row.studentId, { remedialScore: event.target.value })
+                            onChange={(nextScore) =>
+                              updateRow(row.studentId, { remedialScore: nextScore })
                             }
                             placeholder="Opsional"
-                            aria-label={`Nilai remedial ${row.studentName}`}
-                            className="input input-sm min-h-10 w-28 border-base-300 bg-base-100 text-right tabular-nums text-base-content focus:border-primary"
+                            ariaLabel={`Nilai remedial ${row.studentName}`}
+                            inputClassName="w-28 text-right focus:border-primary"
                           />
                         ) : (
                           <span className="text-base-content/75">
@@ -394,16 +396,16 @@ function AssessmentScoresContent({
                       </td>
                       <td className="align-top py-3">
                         {canEdit ? (
-                          <input
+                          <Input
                             type="text"
                             value={row.notes}
-                            onChange={(event) =>
-                              updateRow(row.studentId, { notes: event.target.value })
+                            onChange={(nextNotes) =>
+                              updateRow(row.studentId, { notes: nextNotes })
                             }
                             maxLength={500}
                             placeholder="Catatan singkat (opsional)"
-                            aria-label={`Catatan ${row.studentName}`}
-                            className="input input-sm min-h-10 w-full border-base-300 bg-base-100 text-base-content focus:border-primary"
+                            ariaLabel={`Catatan ${row.studentName}`}
+                            inputClassName="focus:border-primary"
                           />
                         ) : (
                           <span className="text-xs text-base-content/75">

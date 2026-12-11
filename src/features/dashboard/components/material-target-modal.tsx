@@ -2,6 +2,7 @@ import { AlertCircle, BookOpenCheck, FileCheck2, Save, Target } from 'lucide-rea
 import { useId, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { useToast } from '@/components/ui/toast'
@@ -204,47 +205,32 @@ function MaterialTargetModalDialog({
               </div>
 
               <div className="w-full shrink-0 sm:w-48">
-                <label
-                  htmlFor={inputId}
-                  className="mb-1 block text-xs font-medium text-base-content/80"
-                >
-                  {isUsingApprovedProsem ? 'Target Cadangan Manual' : 'Target Manual'}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id={inputId}
-                    type="number"
-                    min={1}
-                    max={MAX_TARGET_MEETINGS_PER_SEMESTER}
-                    step={1}
-                    inputMode="numeric"
-                    placeholder="Contoh: 16"
-                    value={rawVal}
-                    onChange={(event) => {
-                      const nextVal = event.target.value
-                      setValues((prev) => ({
-                        ...prev,
-                        [item.subjectAssignmentId]: nextVal,
-                      }))
-                      if (fieldErrors[item.subjectAssignmentId]) {
-                        setFieldErrors((prev) => {
-                          const copy = { ...prev }
-                          delete copy[item.subjectAssignmentId]
-                          return copy
-                        })
-                      }
-                    }}
-                    className={`input input-sm min-h-10 w-full bg-base-100 tabular-nums text-base-content ${
-                      errorMsg ? 'input-error border-error' : 'border-base-300'
-                    }`}
-                  />
-                  <span className="text-xs text-base-content/65">kali</span>
-                </div>
-                {errorMsg ? (
-                  <p role="alert" className="mt-1 text-xs font-medium text-error">
-                    {errorMsg}
-                  </p>
-                ) : null}
+                <Input
+                  id={inputId}
+                  type="number"
+                  label={isUsingApprovedProsem ? 'Target Cadangan Manual' : 'Target Manual'}
+                  min={1}
+                  max={MAX_TARGET_MEETINGS_PER_SEMESTER}
+                  step={1}
+                  inputMode="numeric"
+                  placeholder="Contoh: 16"
+                  suffix="kali"
+                  error={errorMsg}
+                  value={rawVal}
+                  onChange={(nextVal) => {
+                    setValues((prev) => ({
+                      ...prev,
+                      [item.subjectAssignmentId]: nextVal,
+                    }))
+                    if (fieldErrors[item.subjectAssignmentId]) {
+                      setFieldErrors((prev) => {
+                        const copy = { ...prev }
+                        delete copy[item.subjectAssignmentId]
+                        return copy
+                      })
+                    }
+                  }}
+                />
               </div>
             </div>
           )

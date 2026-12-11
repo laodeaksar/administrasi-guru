@@ -1,11 +1,13 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, AlertTriangle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
-import { RadioField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { RadioField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useSchoolSettingsQuery,
@@ -188,7 +190,7 @@ function SchoolSettingsFormContent({
             <>
               <form.Field name="schoolName">
                 {(field) => (
-                  <TextField
+                  <Input
                     field={field}
                     label="Nama Sekolah"
                     placeholder="Contoh: SMA Negeri 1 Nusantara"
@@ -200,7 +202,7 @@ function SchoolSettingsFormContent({
 
               <form.Field name="educationLevel">
                 {(field) => (
-                  <SelectField
+                  <Select
                     field={field}
                     label="Jenjang Pendidikan"
                     options={EDUCATION_LEVEL_OPTIONS}

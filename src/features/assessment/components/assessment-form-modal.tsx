@@ -2,9 +2,11 @@ import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Layers, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { DateField, NumberField, SelectField, SubmitButton, TextField } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateAssessmentMutation,
@@ -220,7 +222,7 @@ function AssessmentFormModalContent({
             <>
               <form.Field name="subjectAssignmentId">
                 {(field) => (
-                  <SelectField
+                  <Select
                     field={{
                       name: field.name,
                       state: field.state,
@@ -274,7 +276,7 @@ function AssessmentFormModalContent({
               ) : (
                 <form.Field name="categoryId">
                   {(field) => (
-                    <SelectField
+                    <Select
                       field={field}
                       label="Kategori Penilaian"
                       options={categoryOptions}
@@ -288,7 +290,7 @@ function AssessmentFormModalContent({
 
               <form.Field name="title">
                 {(field) => (
-                  <TextField
+                  <Input
                     field={field}
                     label="Judul Asesmen"
                     placeholder="Contoh: Ulangan Harian Bab 1 / Tugas Praktik 1"
@@ -301,7 +303,8 @@ function AssessmentFormModalContent({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <form.Field name="date">
                   {(field) => (
-                    <DateField
+                    <Input
+                      type="date"
                       field={field}
                       label="Tanggal Asesmen"
                       required
@@ -312,7 +315,8 @@ function AssessmentFormModalContent({
 
                 <form.Field name="passingThreshold">
                   {(field) => (
-                    <NumberField
+                    <Input
+                      type="number"
                       field={field}
                       label="Batas Ketercapaian (Opsional)"
                       placeholder={

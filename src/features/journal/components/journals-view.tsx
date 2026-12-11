@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
@@ -264,34 +265,36 @@ export function JournalsView({
             <>
               {/* Filter rentang tanggal */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <input
+                <Input
                   type="date"
+                  fullWidth={false}
                   value={searchState.dateFrom}
-                  onChange={(event) =>
+                  onChange={(nextDateFrom) =>
                     onSearchStateChange({
                       ...searchState,
-                      dateFrom: event.target.value,
+                      dateFrom: nextDateFrom,
                       page: 1,
                     })
                   }
-                  aria-label="Dari tanggal"
+                  ariaLabel="Dari tanggal"
                   title="Dari tanggal"
-                  className="input input-sm min-h-10 w-36 border-base-300 bg-base-100 tabular-nums text-base-content"
+                  inputClassName="w-36"
                 />
                 <span className="text-xs text-base-content/50">s/d</span>
-                <input
+                <Input
                   type="date"
+                  fullWidth={false}
                   value={searchState.dateTo}
-                  onChange={(event) =>
+                  onChange={(nextDateTo) =>
                     onSearchStateChange({
                       ...searchState,
-                      dateTo: event.target.value,
+                      dateTo: nextDateTo,
                       page: 1,
                     })
                   }
-                  aria-label="Sampai tanggal"
+                  ariaLabel="Sampai tanggal"
                   title="Sampai tanggal"
-                  className="input input-sm min-h-10 w-36 border-base-300 bg-base-100 tabular-nums text-base-content"
+                  inputClassName="w-36"
                 />
               </div>
 

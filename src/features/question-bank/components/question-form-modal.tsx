@@ -5,15 +5,14 @@ import {
   extractFieldError,
   FieldError,
   mapZodIssuesToFormFields,
-  SelectField,
   SubmitButton,
   TextareaField,
-  TextField,
 } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Select } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateQuestionItemMutation,
@@ -301,7 +300,7 @@ function QuestionFormModalDialog({
               {/* Penugasan Mengajar */}
               <form.Field name="subjectAssignmentId">
                 {(field) => (
-                  <SelectField
+                  <Select
                     field={field}
                     label="Kelas & Mata Pelajaran"
                     options={assignmentOptions}
@@ -384,7 +383,7 @@ function QuestionFormModalDialog({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                   <form.Field name="learningObjectiveCode">
                     {(field) => (
-                      <TextField
+                      <Input
                         field={field}
                         label="Kode TP (opsional)"
                         size="sm"
@@ -421,7 +420,7 @@ function QuestionFormModalDialog({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <form.Field name="questionType">
                   {(field) => (
-                    <SelectField
+                    <Select
                       field={field}
                       label="Jenis Soal"
                       options={QUESTION_TYPE_OPTIONS}
@@ -436,7 +435,7 @@ function QuestionFormModalDialog({
 
                 <form.Field name="difficulty">
                   {(field) => (
-                    <SelectField
+                    <Select
                       field={field}
                       label="Tingkat Kesulitan"
                       options={QUESTION_DIFFICULTY_OPTIONS}
@@ -518,7 +517,7 @@ function QuestionFormModalDialog({
 
                                 <form.Field name={`options[${idx}].text`}>
                                   {(optTextField) => (
-                                    <TextField
+                                    <Input
                                       field={optTextField}
                                       label={`Isi pilihan ${option.label}`}
                                       hideLabel

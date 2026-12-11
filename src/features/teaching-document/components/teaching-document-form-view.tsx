@@ -16,19 +16,18 @@ import {
   CheckboxField,
   extractFieldError,
   FieldError,
-  NumberField,
   RadioField,
-  SelectField,
   SubmitButton,
   TextareaField,
-  TextField,
 } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getButtonClasses } from '@/components/ui/button-styles'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateTeachingDocumentMutation,
@@ -544,7 +543,7 @@ function TeachingDocumentFormContent({
                     {/* Penugasan Mengajar */}
                     <form.Field name="subjectAssignmentId">
                       {(field) => (
-                        <SelectField
+                        <Select
                           field={field}
                           label="Kelas & Mata Pelajaran"
                           options={assignmentOptions}
@@ -560,7 +559,7 @@ function TeachingDocumentFormContent({
                     {/* Judul Dokumen */}
                     <form.Field name="title">
                       {(field) => (
-                        <TextField
+                        <Input
                           field={field}
                           label={`Judul ${TEACHING_DOCUMENT_TYPE_LABELS[docType]}`}
                           maxLength={200}
@@ -617,7 +616,7 @@ function TeachingDocumentFormContent({
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <form.Field name="cpAtp.phase">
                       {(field) => (
-                        <SelectField
+                        <Select
                           field={field}
                           label="Fase Kurikulum Merdeka"
                           options={CURRICULUM_PHASE_OPTIONS}
@@ -631,7 +630,7 @@ function TeachingDocumentFormContent({
 
                     <form.Field name="cpAtp.element">
                       {(field) => (
-                        <TextField
+                        <Input
                           field={field}
                           label="Elemen Capaian Pembelajaran"
                           maxLength={200}
@@ -733,7 +732,7 @@ function TeachingDocumentFormContent({
                                   <div className="sm:col-span-3">
                                     <form.Field name={`cpAtp.learningObjectives[${idx}].code`}>
                                       {(field) => (
-                                        <TextField
+                                        <Input
                                           field={field}
                                           label="Kode TP"
                                           placeholder="TP-1"
@@ -752,7 +751,7 @@ function TeachingDocumentFormContent({
                                       name={`cpAtp.learningObjectives[${idx}].topicScope`}
                                     >
                                       {(field) => (
-                                        <TextField
+                                        <Input
                                           field={field}
                                           label="Lingkup Materi (Opsional)"
                                           placeholder="Contoh: Operasi hitung bilangan bulat"
@@ -770,7 +769,8 @@ function TeachingDocumentFormContent({
                                       name={`cpAtp.learningObjectives[${idx}].jpAllocation`}
                                     >
                                       {(field) => (
-                                        <NumberField
+                                        <Input
+                                          type="number"
                                           field={field}
                                           label="Alokasi JP"
                                           min={1}
@@ -840,7 +840,7 @@ function TeachingDocumentFormContent({
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                       <form.Field name="modulAjar.phase">
                         {(field) => (
-                          <SelectField
+                          <Select
                             field={field}
                             label="Fase Kurikulum Merdeka"
                             options={CURRICULUM_PHASE_OPTIONS}
@@ -854,7 +854,8 @@ function TeachingDocumentFormContent({
 
                       <form.Field name="modulAjar.jpAllocation">
                         {(field) => (
-                          <NumberField
+                          <Input
+                            type="number"
                             field={field}
                             label="Alokasi Waktu (JP)"
                             min={1}
@@ -869,7 +870,7 @@ function TeachingDocumentFormContent({
 
                       <form.Field name="modulAjar.learningModel">
                         {(field) => (
-                          <TextField
+                          <Input
                             field={field}
                             label="Model Pembelajaran"
                             maxLength={300}
@@ -962,7 +963,7 @@ function TeachingDocumentFormContent({
 
                     <form.Field name="modulAjar.targetStudents">
                       {(field) => (
-                        <TextField
+                        <Input
                           field={field}
                           label="Target Peserta Didik (Opsional)"
                           maxLength={500}

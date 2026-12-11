@@ -1,9 +1,10 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SelectField, SubmitButton } from '@/components/form'
+import { SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
+import { Select } from '@/components/ui/select'
 import { useToast } from '@/components/ui/toast'
 import {
   useCreateSubjectAssignmentMutation,
@@ -189,7 +190,7 @@ function SubjectAssignmentModalBody({
           <>
             <form.Field name="teacherId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Guru Pengampu"
                   options={teacherOptions}
@@ -207,7 +208,7 @@ function SubjectAssignmentModalBody({
 
             <form.Field name="classId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Kelas"
                   options={classOptions}
@@ -225,7 +226,7 @@ function SubjectAssignmentModalBody({
 
             <form.Field name="subjectId">
               {(field) => (
-                <SelectField
+                <Select
                   field={field}
                   label="Mata Pelajaran"
                   options={subjectOptions}

@@ -16,10 +16,11 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
-import { NumberField, SubmitButton, TextareaField } from '@/components/form'
+import { SubmitButton, TextareaField } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
@@ -243,24 +244,15 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="journal-date-input"
-                  className="mb-1.5 block text-sm font-medium text-base-content"
-                >
-                  <span>Tanggal Pertemuan</span>
-                  <span className="ml-1 text-error" aria-hidden="true">
-                    *
-                  </span>
-                </label>
-                <input
-                  id="journal-date-input"
-                  type="date"
-                  value={selectedDate}
-                  onChange={(event) => handleSelectDate(event.target.value)}
-                  className="input min-h-11 w-full border-base-300 bg-base-100 tabular-nums text-base-content sm:min-h-10"
-                />
-              </div>
+              <Input
+                id="journal-date-input"
+                type="date"
+                size="md"
+                label="Tanggal Pertemuan"
+                required
+                value={selectedDate}
+                onChange={handleSelectDate}
+              />
             </div>
           </section>
 
@@ -570,7 +562,8 @@ function JournalEntryFormContent({
                 <div>
                   <form.Field name="meetingNumber">
                     {(field) => (
-                      <NumberField
+                      <Input
+                        type="number"
                         field={field}
                         label="Pertemuan ke-"
                         min={1}

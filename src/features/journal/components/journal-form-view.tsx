@@ -7,6 +7,9 @@ import {
   CheckCheck,
   Clock,
   Info,
+  MessageSquarePlus,
+  MessageSquareText,
+  Pencil,
   RefreshCw,
   Save,
   Users,
@@ -40,6 +43,11 @@ import { TEACHING_DOCUMENT_STATUS_LABELS } from '@/shared/constants/teaching-doc
 import type { JournalFormSearchParams } from '@/shared/schemas/journal'
 import type { JournalPreparationResponse, StudentAttendanceRowDto } from '@/shared/types/journal'
 import { formatIndonesianDate } from '../utils/date-format'
+import {
+  AttendanceNoteModal,
+  type AttendanceNoteTarget,
+  type NoteEligibleAttendanceStatus,
+} from './attendance-note-modal'
 
 export interface JournalFormViewProps {
   searchState: JournalFormSearchParams
@@ -330,6 +338,7 @@ function JournalEntryFormContent({
   const [attendances, setAttendances] = useState<StudentAttendanceRowDto[]>(() =>
     preparation.attendances.map((row) => ({ ...row })),
   )
+  const [noteModalStudentId, setNoteModalStudentId] = useState<string | null>(null)
 
   const summary = useMemo(() => {
     let present = 0
@@ -345,10 +354,42 @@ function JournalEntryFormContent({
     return { present, sick, excused, absent, total: attendances.length }
   }, [attendances])
 
+  const isNoteEligibleStatus = (status: AttendanceStatus): status is NoteEligibleAttendanceStatus =>
+    status === ATTENDANCE_STATUSES.SICK || status === ATTENDANCE_STATUSES.EXCUSED
+
+  const noteModalTarget: AttendanceNoteTarget | null = useMemo(() => {
+    if (!noteModalStudentId) return null
+    const row = attendances.find((item) => item.studentId === noteModalStudentId)
+    if (!row || !isNoteEligibleStatus(row.status)) return null
+    return {
+      studentId: row.studentId,
+      studentName: row.studentName,
+      nisn: row.nisn,
+      status: row.status,
+      notes: row.notes,
+    }
+  }, [attendances, noteModalStudentId])
+
   const updateStudentStatus = (studentId: string, status: AttendanceStatus) => {
+    const eligibleForNote = isNoteEligibleStatus(status)
     setAttendances((prev) =>
-      prev.map((row) => (row.studentId === studentId ? { ...row, status } : row)),
+      prev.map((row) =>
+        row.studentId === studentId
+          ? {
+              ...row,
+              status,
+              // Bersihkan keterangan sakit/izin saat siswa beralih ke Hadir atau Alpa
+              notes: eligibleForNote ? row.notes : '',
+            }
+          : row,
+      ),
     )
+
+    if (eligibleForNote) {
+      setNoteModalStudentId(studentId)
+    } else if (noteModalStudentId === studentId) {
+      setNoteModalStudentId(null)
+    }
   }
 
   const updateStudentNotes = (studentId: string, notes: string) => {
@@ -362,8 +403,10 @@ function JournalEntryFormContent({
       prev.map((row) => ({
         ...row,
         status: ATTENDANCE_STATUSES.PRESENT,
+        notes: '',
       })),
     )
+    setNoteModalStudentId(null)
   }
 
   const form = useForm({
@@ -421,7 +464,8 @@ function JournalEntryFormContent({
   })
 
   return (
-    <form
+    <>
+      <form
       onSubmit={(event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -673,29 +717,67 @@ function JournalEntryFormContent({
           />
         ) : (
           <div className="divide-y divide-base-300">
-            {attendances.map((student, index) => (
-              <div
-                key={student.studentId}
-                className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-medium text-base-content/50 tabular-nums">
-                      {index + 1}.
-                    </span>
-                    <p className="truncate font-medium text-base-content">{student.studentName}</p>
-                  </div>
-                  <p className="pl-5 text-xs text-base-content/60 tabular-nums">
-                    NISN {student.nisn} · {STUDENT_GENDER_LABELS[student.gender]}
-                  </p>
-                </div>
+            {attendances.map((student, index) => {
+              const canHaveNote = isNoteEligibleStatus(student.status)
+              const trimmedNote = student.notes.trim()
 
-                {/* Tombol pilihan status presensi ramah sentuh di HP maupun desktop */}
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              return (
+                <div
+                  key={student.studentId}
+                  className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-xs font-medium text-base-content/50 tabular-nums">
+                        {index + 1}.
+                      </span>
+                      <p className="truncate font-medium text-base-content">
+                        {student.studentName}
+                      </p>
+                    </div>
+                    <p className="pl-5 text-xs text-base-content/60 tabular-nums">
+                      NISN {student.nisn} · {STUDENT_GENDER_LABELS[student.gender]}
+                    </p>
+
+                    {canHaveNote ? (
+                      <div className="mt-1.5 pl-5">
+                        {trimmedNote ? (
+                          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-field border border-base-300 bg-base-200/45 px-2.5 py-1 text-xs text-base-content/85">
+                            <MessageSquareText
+                              className="h-3.5 w-3.5 shrink-0 text-primary"
+                              aria-hidden="true"
+                            />
+                            <span className="break-words">{trimmedNote}</span>
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              icon={Pencil}
+                              onClick={() => setNoteModalStudentId(student.studentId)}
+                              className="ml-0.5 text-primary"
+                            >
+                              Ubah
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            icon={MessageSquarePlus}
+                            onClick={() => setNoteModalStudentId(student.studentId)}
+                            className="text-base-content/70 hover:text-primary"
+                          >
+                            Tambah Keterangan
+                          </Button>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Tombol pilihan status presensi ramah sentuh di HP maupun desktop */}
                   <div
                     role="radiogroup"
                     aria-label={`Status presensi ${student.studentName}`}
-                    className="grid grid-cols-4 gap-1.5"
+                    className="grid shrink-0 grid-cols-4 gap-1.5"
                   >
                     {ATTENDANCE_STATUS_OPTIONS.map((opt) => {
                       const isSelected = student.status === opt.value
@@ -706,7 +788,7 @@ function JournalEntryFormContent({
                           role="radio"
                           aria-checked={isSelected}
                           onClick={() => updateStudentStatus(student.studentId, opt.value)}
-                          className={`min-h-10 rounded-field border px-2.5 text-xs font-semibold transition-colors sm:min-h-9 sm:px-3 ${
+                          className={`min-h-10 cursor-pointer rounded-field border px-2.5 text-xs font-semibold transition-colors sm:min-h-9 sm:px-3 ${
                             isSelected
                               ? STATUS_BUTTON_ACTIVE_CLASSES[opt.value]
                               : 'border-base-300 bg-base-100 text-base-content/75 hover:bg-base-200'
@@ -717,19 +799,9 @@ function JournalEntryFormContent({
                       )
                     })}
                   </div>
-
-                  <input
-                    type="text"
-                    value={student.notes}
-                    onChange={(event) => updateStudentNotes(student.studentId, event.target.value)}
-                    placeholder="Keterangan (opsional)"
-                    maxLength={250}
-                    aria-label={`Keterangan presensi ${student.studentName}`}
-                    className="input input-sm min-h-10 w-full border-base-300 bg-base-100 text-base-content sm:min-h-9 sm:w-48"
-                  />
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>
@@ -759,5 +831,12 @@ function JournalEntryFormContent({
         </form.Subscribe>
       </div>
     </form>
+
+      <AttendanceNoteModal
+        target={noteModalTarget}
+        onSave={updateStudentNotes}
+        onClose={() => setNoteModalStudentId(null)}
+      />
+    </>
   )
 }

@@ -7,6 +7,7 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { formatZodValidationResponse } from '@/server/modules/validation'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   supervisionReviewPayloadSchema,
@@ -65,13 +66,7 @@ supervisionRoutes.get(
   requireRole(USER_ROLES.HEADMASTER),
   zValidator('param', documentIdParamSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'ID perangkat ajar tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   async (c) => {
@@ -91,24 +86,12 @@ supervisionRoutes.post(
   requireRole(USER_ROLES.HEADMASTER),
   zValidator('param', documentIdParamSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'ID perangkat ajar tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   zValidator('json', supervisionReviewPayloadSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'Data review supervisi tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   async (c) => {

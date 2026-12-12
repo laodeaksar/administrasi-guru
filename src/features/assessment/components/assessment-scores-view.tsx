@@ -1,6 +1,6 @@
 import { AlertCircle, Calendar, Info, RefreshCw, Save, Users } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { SubmitButton } from '@/components/form'
+import { FormErrorAlert, SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -251,15 +251,7 @@ function AssessmentScoresContent({
         </div>
       </div>
 
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <FormErrorAlert message={serverError} />
 
       {/* Daftar input / tampilan nilai seluruh siswa di kelas */}
       <section className="overflow-hidden rounded-box border border-base-300 bg-base-100">

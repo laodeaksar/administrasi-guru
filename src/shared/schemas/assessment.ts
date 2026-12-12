@@ -1,9 +1,7 @@
 import { z } from 'zod'
+import { optionalIsoMonthSchema, requiredIsoDateSchema } from './common'
 import { optionalNullableText, optionalNullableUuid } from './nullable-fields'
 import { createTableSearchSchema } from './table-search'
-
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
-const ISO_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/
 
 // Memeriksa apakah jumlah bobot seluruh kategori tepat 100% (toleransi pembulatan 2 angka desimal)
 export function calculateCategoryWeightTotal(weights: ReadonlyArray<number>): number {
@@ -91,10 +89,7 @@ export const saveAssessmentSchema = z.object({
     .trim()
     .min(2, 'Judul asesmen minimal 2 karakter')
     .max(150, 'Judul asesmen maksimal 150 karakter'),
-  date: z
-    .string()
-    .trim()
-    .regex(ISO_DATE_REGEX, 'Tanggal asesmen wajib diisi dengan format YYYY-MM-DD'),
+  date: requiredIsoDateSchema('Tanggal asesmen wajib diisi dengan format YYYY-MM-DD'),
   passingThreshold: z
     .union([
       z.literal(''),
@@ -171,15 +166,7 @@ export const homeroomClassSearchSchema = createTableSearchSchema({
   classId: z.string().optional().default('').catch(''),
   subjectAssignmentId: z.string().optional().default('all').catch('all'),
   period: z.enum(['semester', 'month']).optional().default('semester').catch('semester'),
-  month: z
-    .string()
-    .optional()
-    .default('')
-    .transform((val) => {
-      const trimmed = val.trim()
-      return ISO_MONTH_REGEX.test(trimmed) ? trimmed : ''
-    })
-    .catch(''),
+  month: optionalIsoMonthSchema,
 })
 
 export type HomeroomClassSearchParams = z.infer<typeof homeroomClassSearchSchema>

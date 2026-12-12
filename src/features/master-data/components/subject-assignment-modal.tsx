@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SubmitButton } from '@/components/form'
+import { FormErrorAlert, mapZodIssuesToFormFields, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
@@ -46,39 +46,31 @@ export function SubjectAssignmentModal({
   subjects,
   onClose,
 }: SubjectAssignmentModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <SubjectAssignmentModalBody
+      key={initialData?.id ?? 'create'}
+      initialData={initialData}
+      activeAcademicYear={activeAcademicYear}
+      teachers={teachers}
+      activeClasses={activeClasses}
+      subjects={subjects}
       onClose={onClose}
-      title={initialData ? 'Ubah Penugasan Mengajar' : 'Tambah Penugasan Mengajar'}
-      description={
-        activeAcademicYear
-          ? `Tentukan guru, kelas, dan mata pelajaran untuk tahun ajaran aktif ${activeAcademicYear.label}.`
-          : 'Tentukan guru, kelas, dan mata pelajaran.'
-      }
-      size="md"
-    >
-      {open ? (
-        <SubjectAssignmentModalBody
-          key={initialData?.id ?? 'create'}
-          initialData={initialData}
-          teachers={teachers}
-          activeClasses={activeClasses}
-          subjects={subjects}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
 function SubjectAssignmentModalBody({
   initialData,
+  activeAcademicYear,
   teachers,
   activeClasses,
   subjects,
   onClose,
-}: Omit<SubjectAssignmentModalProps, 'open' | 'activeAcademicYear'>) {
+}: Omit<SubjectAssignmentModalProps, 'open'>) {
   const formId = useId()
   const toast = useToast()
   const createMutation = useCreateSubjectAssignmentMutation()
@@ -127,13 +119,7 @@ function SubjectAssignmentModalBody({
           return undefined
         }
 
-        const fields: Partial<Record<keyof SubjectAssignmentFormState, string>> = {}
-        for (const issue of parsed.error.issues) {
-          const fieldKey = issue.path[0] as keyof SubjectAssignmentFormState | undefined
-          if (fieldKey && !fields[fieldKey]) {
-            fields[fieldKey] = issue.message
-          }
-        }
+        const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
         return { fields }
       },
     },
@@ -165,25 +151,52 @@ function SubjectAssignmentModalBody({
   })
 
   return (
-    <form
-      id={formId}
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title={initialData ? 'Ubah Penugasan Mengajar' : 'Tambah Penugasan Mengajar'}
+      description={
+        activeAcademicYear
+          ? `Tentukan guru, kelas, dan mata pelajaran untuk tahun ajaran aktif ${activeAcademicYear.label}.`
+          : 'Tentukan guru, kelas, dan mata pelajaran.'
+      }
+      size="md"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+                disabled={
+                  teacherOptions.length === 0 ||
+                  classOptions.length === 0 ||
+                  subjectOptions.length === 0
+                }
+              >
+                {isEditing ? 'Simpan Perubahan' : 'Simpan Penugasan'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
+        <FormErrorAlert message={serverError} />
 
       <form.Subscribe selector={(state) => state.submissionAttempts > 0}>
         {(hasSubmitted) => (
@@ -245,27 +258,7 @@ function SubjectAssignmentModalBody({
         )}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-              disabled={
-                teacherOptions.length === 0 ||
-                classOptions.length === 0 ||
-                subjectOptions.length === 0
-              }
-            >
-              {isEditing ? 'Simpan Perubahan' : 'Simpan Penugasan'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

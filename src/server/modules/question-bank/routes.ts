@@ -5,6 +5,7 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { formatZodValidationResponse } from '@/server/modules/validation'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   questionBankSearchSchema,
@@ -82,13 +83,7 @@ questionBankRoutes.post('/kisi-kisi', requireRole(USER_ROLES.TEACHER), async (c)
   const body = await c.req.json().catch(() => null)
   const parsed = questionBlueprintPayloadSchema.safeParse(body)
   if (!parsed.success) {
-    return c.json(
-      {
-        code: 'VALIDATION_ERROR',
-        message: parsed.error.issues[0]?.message ?? 'Data kisi-kisi tidak valid.',
-      },
-      400,
-    )
+    return c.json(formatZodValidationResponse(parsed.error.issues), 400)
   }
 
   const { user } = c.get('session')
@@ -103,13 +98,7 @@ questionBankRoutes.put('/kisi-kisi/:id', requireRole(USER_ROLES.TEACHER), async 
   const body = await c.req.json().catch(() => null)
   const parsed = questionBlueprintPayloadSchema.safeParse(body)
   if (!parsed.success) {
-    return c.json(
-      {
-        code: 'VALIDATION_ERROR',
-        message: parsed.error.issues[0]?.message ?? 'Data kisi-kisi tidak valid.',
-      },
-      400,
-    )
+    return c.json(formatZodValidationResponse(parsed.error.issues), 400)
   }
 
   const { user } = c.get('session')
@@ -163,13 +152,7 @@ questionBankRoutes.post('/', requireRole(USER_ROLES.TEACHER), async (c) => {
   const body = await c.req.json().catch(() => null)
   const parsed = questionItemPayloadSchema.safeParse(body)
   if (!parsed.success) {
-    return c.json(
-      {
-        code: 'VALIDATION_ERROR',
-        message: parsed.error.issues[0]?.message ?? 'Data butir soal tidak valid.',
-      },
-      400,
-    )
+    return c.json(formatZodValidationResponse(parsed.error.issues), 400)
   }
 
   const { user } = c.get('session')
@@ -184,13 +167,7 @@ questionBankRoutes.put('/:id', requireRole(USER_ROLES.TEACHER), async (c) => {
   const body = await c.req.json().catch(() => null)
   const parsed = questionItemPayloadSchema.safeParse(body)
   if (!parsed.success) {
-    return c.json(
-      {
-        code: 'VALIDATION_ERROR',
-        message: parsed.error.issues[0]?.message ?? 'Data butir soal tidak valid.',
-      },
-      400,
-    )
+    return c.json(formatZodValidationResponse(parsed.error.issues), 400)
   }
 
   const { user } = c.get('session')

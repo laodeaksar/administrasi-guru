@@ -7,6 +7,7 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { formatZodValidationResponse } from '@/server/modules/validation'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   configureAnalysisItemsPayloadSchema,
@@ -52,13 +53,7 @@ itemAnalysisRoutes.get(
   requireRole(USER_ROLES.TEACHER, USER_ROLES.HEADMASTER, USER_ROLES.ADMIN),
   zValidator('param', assessmentParamSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'ID asesmen tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   async (c) => {
@@ -78,24 +73,12 @@ itemAnalysisRoutes.put(
   requireRole(USER_ROLES.TEACHER),
   zValidator('param', assessmentParamSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'ID asesmen tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   zValidator('json', configureAnalysisItemsPayloadSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'Isian daftar butir soal tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   async (c) => {
@@ -116,24 +99,12 @@ itemAnalysisRoutes.post(
   requireRole(USER_ROLES.TEACHER),
   zValidator('param', assessmentParamSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'ID asesmen tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   zValidator('json', importBlueprintAnalysisPayloadSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'Kisi-kisi yang dipilih tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   async (c) => {
@@ -154,24 +125,12 @@ itemAnalysisRoutes.put(
   requireRole(USER_ROLES.TEACHER),
   zValidator('param', assessmentParamSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'ID asesmen tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   zValidator('json', saveItemScoresPayloadSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'Isian skor per butir siswa tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   async (c) => {
@@ -192,13 +151,7 @@ itemAnalysisRoutes.delete(
   requireRole(USER_ROLES.TEACHER),
   zValidator('param', assessmentParamSchema, (res, c) => {
     if (!res.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: res.error.issues[0]?.message ?? 'ID asesmen tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
     }
   }),
   async (c) => {

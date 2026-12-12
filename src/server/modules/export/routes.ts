@@ -5,6 +5,7 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { formatZodValidationResponse } from '@/server/modules/validation'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   attendanceExportQuerySchema,
@@ -46,13 +47,7 @@ exportRoutes.get(
   async (c) => {
     const parsed = journalExportQuerySchema.safeParse(c.req.query())
     if (!parsed.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor jurnal tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(parsed.error.issues), 400)
     }
 
     const { user } = c.get('session')
@@ -72,13 +67,7 @@ exportRoutes.get(
   async (c) => {
     const parsed = attendanceExportQuerySchema.safeParse(c.req.query())
     if (!parsed.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor presensi tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(parsed.error.issues), 400)
     }
 
     const { user } = c.get('session')
@@ -98,13 +87,7 @@ exportRoutes.get(
   async (c) => {
     const parsed = gradeExportQuerySchema.safeParse(c.req.query())
     if (!parsed.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor nilai tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(parsed.error.issues), 400)
     }
 
     const { user } = c.get('session')
@@ -124,13 +107,7 @@ exportRoutes.get(
   async (c) => {
     const parsed = blueprintExportQuerySchema.safeParse(c.req.query())
     if (!parsed.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor kisi-kisi tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(parsed.error.issues), 400)
     }
 
     const { user } = c.get('session')
@@ -150,13 +127,7 @@ exportRoutes.get(
   async (c) => {
     const parsed = supervisionExportQuerySchema.safeParse(c.req.query())
     if (!parsed.success) {
-      return c.json(
-        {
-          code: 'VALIDATION_ERROR',
-          message: parsed.error.issues[0]?.message ?? 'Parameter ekspor laporan supervisi tidak valid.',
-        },
-        400,
-      )
+      return c.json(formatZodValidationResponse(parsed.error.issues), 400)
     }
 
     const { user } = c.get('session')

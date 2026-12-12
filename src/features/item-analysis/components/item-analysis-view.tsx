@@ -1,6 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
 import {
-  AlertCircle,
   AlertTriangle,
   Award,
   BarChart3,
@@ -15,6 +14,7 @@ import {
   Table2,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { FormErrorAlert } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
@@ -228,13 +228,9 @@ export function ItemAnalysisView({
       {optionsQuery.isLoading ? (
         <LoadingState variant="card" rows={3} label="Memuat daftar asesmen..." />
       ) : optionsQuery.isError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>{getErrorMessage(optionsQuery.error, 'Gagal memuat opsi analisis soal.')}</span>
-        </div>
+        <FormErrorAlert
+          message={getErrorMessage(optionsQuery.error, 'Gagal memuat opsi analisis soal.')}
+        />
       ) : !activeAcademicYear ? (
         <EmptyState
           icon={BookOpen}
@@ -338,15 +334,12 @@ export function ItemAnalysisView({
           {analysisQuery.isLoading ? (
             <LoadingState variant="table" rows={5} columns={6} label="Menghitung analisis butir soal..." />
           ) : analysisQuery.isError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
-            >
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>
-                {getErrorMessage(analysisQuery.error, 'Gagal memuat hasil analisis butir soal.')}
-              </span>
-            </div>
+            <FormErrorAlert
+              message={getErrorMessage(
+                analysisQuery.error,
+                'Gagal memuat hasil analisis butir soal.',
+              )}
+            />
           ) : analysis ? (
             <div className="space-y-5">
               {/* Kartu Ringkasan Utama */}

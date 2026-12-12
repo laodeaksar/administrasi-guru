@@ -1,7 +1,12 @@
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, CalendarX2, Info, Save } from 'lucide-react'
+import { CalendarX2, Info, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SubmitButton, TextareaField } from '@/components/form'
+import {
+  FormErrorAlert,
+  mapZodIssuesToFormFields,
+  SubmitButton,
+  TextareaField,
+} from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
@@ -24,6 +29,7 @@ import type {
   AcademicCalendarEventDto,
   CalendarAcademicYearOptionDto,
 } from '@/shared/types/calendar'
+import { getTodayIsoDate } from '@/shared/utils/date-time'
 
 export interface CalendarEventModalProps {
   open: boolean
@@ -41,14 +47,6 @@ interface CalendarEventFormState {
   description: string
 }
 
-function getTodayIsoDate(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 // Modal tambah & ubah agenda Kalender Akademik (khusus Admin)
 export function CalendarEventModal({
   open,
@@ -57,24 +55,18 @@ export function CalendarEventModal({
   defaultAcademicYearId,
   onClose,
 }: CalendarEventModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <CalendarEventModalBody
+      key={initialData?.id ?? `create-${defaultAcademicYearId}`}
+      initialData={initialData}
+      academicYears={academicYears}
+      defaultAcademicYearId={defaultAcademicYearId}
       onClose={onClose}
-      title={initialData ? 'Ubah Agenda Kalender' : 'Tambah Agenda Kalender'}
-      description="Isi tanggal atau rentang tanggal, jenis agenda, dan keterangan hari libur atau kegiatan non-belajar."
-      size="md"
-    >
-      {open ? (
-        <CalendarEventModalBody
-          key={initialData?.id ?? `create-${defaultAcademicYearId}`}
-          initialData={initialData}
-          academicYears={academicYears}
-          defaultAcademicYearId={defaultAcademicYearId}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
@@ -128,13 +120,7 @@ function CalendarEventModalBody({
           return undefined
         }
 
-        const fields: Partial<Record<keyof CalendarEventFormState, string>> = {}
-        for (const issue of parsed.error.issues) {
-          const fieldKey = issue.path[0] as keyof CalendarEventFormState | undefined
-          if (fieldKey && !fields[fieldKey]) {
-            fields[fieldKey] = issue.message
-          }
-        }
+        const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
         return { fields }
       },
     },
@@ -166,25 +152,43 @@ function CalendarEventModalBody({
   })
 
   return (
-    <form
-      id={formId}
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title={initialData ? 'Ubah Agenda Kalender' : 'Tambah Agenda Kalender'}
+      description="Isi tanggal atau rentang tanggal, jenis agenda, dan keterangan hari libur atau kegiatan non-belajar."
+      size="md"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+              >
+                {isEditing ? 'Simpan Perubahan' : 'Simpan Agenda'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
+        <FormErrorAlert message={serverError} />
 
       <form.Subscribe selector={(state) => state.submissionAttempts > 0}>
         {(hasSubmitted) => (
@@ -303,22 +307,7 @@ function CalendarEventModalBody({
         )}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-            >
-              {isEditing ? 'Simpan Perubahan' : 'Simpan Agenda'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

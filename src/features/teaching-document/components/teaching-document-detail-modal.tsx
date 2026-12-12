@@ -556,14 +556,13 @@ export function TeachingDocumentDetailModal({
       }
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={handleClose} disabled={isBusy}>
+          <Button variant="outline" onClick={handleClose} disabled={isBusy}>
             Tutup
           </Button>
 
           {data?.canEdit && onEdit ? (
             <Button
               variant="outline"
-              size="sm"
               icon={Pencil}
               disabled={isBusy}
               onClick={() => onEdit(data)}
@@ -575,7 +574,6 @@ export function TeachingDocumentDetailModal({
           {data?.canSubmit ? (
             <Button
               variant="primary"
-              size="sm"
               icon={Send}
               loading={submitMutation.isPending}
               disabled={isBusy}
@@ -588,7 +586,6 @@ export function TeachingDocumentDetailModal({
           {data?.canRecall ? (
             <Button
               variant="outline"
-              size="sm"
               icon={RotateCcw}
               loading={recallMutation.isPending}
               disabled={isBusy}
@@ -602,7 +599,6 @@ export function TeachingDocumentDetailModal({
             <>
               <Button
                 variant="outline"
-                size="sm"
                 icon={RotateCcw}
                 loading={reviewMutation.isPending}
                 disabled={isBusy}
@@ -613,7 +609,6 @@ export function TeachingDocumentDetailModal({
               {data.status === 'menunggu_review' ? (
                 <Button
                   variant="primary"
-                  size="sm"
                   icon={CheckCircle2}
                   loading={reviewMutation.isPending}
                   disabled={isBusy}

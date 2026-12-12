@@ -9,7 +9,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { type FormEvent, useMemo, useState } from 'react'
-import { SubmitButton } from '@/components/form'
+import { FormErrorAlert, SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -400,15 +400,7 @@ function CategoryEditorForm({
         </Button>
       </div>
 
-      {formError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{formError}</span>
-        </div>
-      ) : null}
+      <FormErrorAlert message={formError} />
 
       {/* Daftar baris kategori penilaian */}
       <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">

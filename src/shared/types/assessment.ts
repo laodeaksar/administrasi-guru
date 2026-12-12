@@ -4,6 +4,7 @@ import type {
   AttendanceRecapTotalsDto,
   AttendanceRuleSummaryDto,
 } from './attendance'
+import type { FullAssignmentOptionDto } from './common'
 import type { ActiveAcademicYearSummary, ClassOptionDto } from './master-data'
 import type { RemedialRule } from './settings'
 
@@ -18,16 +19,7 @@ export interface GradingRuleSummaryDto {
   remedialMaxScore: number | null
 }
 
-export interface AssessmentAssignmentOptionDto {
-  id: string
-  classId: string
-  className: string
-  subjectId: string
-  subjectCode: string
-  subjectName: string
-  teacherId: string
-  teacherName: string
-  label: string
+export interface AssessmentAssignmentOptionDto extends FullAssignmentOptionDto {
   categoryCount: number
   totalWeight: number
   isWeightComplete: boolean

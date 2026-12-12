@@ -2,21 +2,12 @@ import type {
   AnalysisDifficultyCategory,
   AnalysisDiscriminationCategory,
 } from '@/shared/constants/item-analysis'
+import type { FullAssignmentOptionDto } from './common'
 import type { ActiveAcademicYearSummary } from './master-data'
 
 // Tipe data bersama (DTO) untuk fitur Analisis Butir Soal, Remedial, dan Pengayaan (Tahap 3 — Tahap D)
 
-export interface AnalysisAssignmentOptionDto {
-  id: string
-  classId: string
-  className: string
-  subjectId: string
-  subjectCode: string
-  subjectName: string
-  teacherId: string
-  teacherName: string
-  label: string
-}
+export type AnalysisAssignmentOptionDto = FullAssignmentOptionDto
 
 export interface AnalysisAssessmentOptionDto {
   id: string

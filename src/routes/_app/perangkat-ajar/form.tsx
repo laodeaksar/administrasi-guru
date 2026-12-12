@@ -10,9 +10,7 @@ import {
   type TeachingDocumentFormSearchParams,
   teachingDocumentFormSearchSchema,
 } from '@/shared/schemas/teaching-document'
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+import { isUuid } from '@/shared/utils/uuid'
 
 // Form buat / ubah Perangkat Ajar (/perangkat-ajar/form) — khusus Guru
 export const Route = createFileRoute('/_app/perangkat-ajar/form')({
@@ -25,7 +23,7 @@ export const Route = createFileRoute('/_app/perangkat-ajar/form')({
     const tasks: Array<Promise<unknown>> = [
       context.queryClient.ensureQueryData(teachingDocumentOptionsQueryOptions()),
     ]
-    if (deps.id && UUID_REGEX.test(deps.id)) {
+    if (deps.id && isUuid(deps.id)) {
       tasks.push(context.queryClient.ensureQueryData(teachingDocumentDetailQueryOptions(deps.id)))
     }
     return Promise.all(tasks)

@@ -1,8 +1,8 @@
 import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import { AlertCircle, Layers, Save } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { SubmitButton } from '@/components/form'
+import { Layers, Save } from 'lucide-react'
+import { useId, useMemo, useState } from 'react'
+import { FormErrorAlert, mapZodIssuesToFormFields, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
@@ -21,7 +21,7 @@ import type {
   AssessmentListItemDto,
   GradingRuleSummaryDto,
 } from '@/shared/types/assessment'
-import { getTodayIsoDate } from '../utils/assessment-format'
+import { getTodayIsoDate } from '@/shared/utils/date-time'
 
 export interface AssessmentFormModalProps {
   open: boolean
@@ -47,32 +47,22 @@ export function AssessmentFormModal({
   currentHref,
   onCreated,
 }: AssessmentFormModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <AssessmentFormModalContent
+      key={editingAssessment?.id ?? `new-${defaultAssignmentId ?? ''}`}
       onClose={onClose}
-      size="lg"
-      title={editingAssessment ? 'Ubah Asesmen' : 'Buat Asesmen Baru'}
-      description={
-        editingAssessment
-          ? 'Perbarui judul, tanggal, kategori, atau batas ketercapaian asesmen.'
-          : 'Pilih kelas, mata pelajaran, dan kategori penilaian, lalu lanjutkan menginput nilai siswa.'
-      }
-    >
-      {open ? (
-        <AssessmentFormModalContent
-          key={editingAssessment?.id ?? `new-${defaultAssignmentId ?? ''}`}
-          onClose={onClose}
-          editingAssessment={editingAssessment}
-          defaultAssignmentId={defaultAssignmentId}
-          assignments={assignments}
-          categories={categories}
-          gradingRule={gradingRule}
-          currentHref={currentHref}
-          onCreated={onCreated}
-        />
-      ) : null}
-    </Modal>
+      editingAssessment={editingAssessment}
+      defaultAssignmentId={defaultAssignmentId}
+      assignments={assignments}
+      categories={categories}
+      gradingRule={gradingRule}
+      currentHref={currentHref}
+      onCreated={onCreated}
+    />
   )
 }
 
@@ -86,6 +76,7 @@ function AssessmentFormModalContent({
   currentHref,
   onCreated,
 }: Omit<AssessmentFormModalProps, 'open'>) {
+  const formId = useId()
   const navigate = useNavigate()
   const toast = useToast()
   const createMutation = useCreateAssessmentMutation()
@@ -127,13 +118,7 @@ function AssessmentFormModalContent({
       onSubmit: ({ value }) => {
         const parsed = saveAssessmentSchema.safeParse(value)
         if (!parsed.success) {
-          const fields: Record<string, string> = {}
-          for (const issue of parsed.error.issues) {
-            const key = String(issue.path[0] ?? '')
-            if (key && !fields[key]) {
-              fields[key] = issue.message
-            }
-          }
+          const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
           return { fields }
         }
 
@@ -184,24 +169,47 @@ function AssessmentFormModalContent({
   const isPending = createMutation.isPending || updateMutation.isPending
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      size="lg"
+      title={editingAssessment ? 'Ubah Asesmen' : 'Buat Asesmen Baru'}
+      description={
+        editingAssessment
+          ? 'Perbarui judul, tanggal, kategori, atau batas ketercapaian asesmen.'
+          : 'Pilih kelas, mata pelajaran, dan kategori penilaian, lalu lanjutkan menginput nilai siswa.'
+      }
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+              >
+                {editingAssessment ? 'Simpan Perubahan' : 'Buat Asesmen'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
+        <FormErrorAlert message={serverError} />
 
       <form.Subscribe
         selector={(state) => ({
@@ -342,22 +350,7 @@ function AssessmentFormModalContent({
         }}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-            >
-              {editingAssessment ? 'Simpan Perubahan' : 'Buat Asesmen'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

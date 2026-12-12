@@ -13,6 +13,7 @@ import type {
   TeachingDocumentScheduleHintDto,
   TeachingDocumentSemesterCalendarDto,
 } from '@/shared/types/teaching-document'
+import { getIsoWeekdayFromUtcDate } from '@/shared/utils/date-time'
 
 // Nama bulan ringkas & lengkap Bahasa Indonesia untuk tampilan kisi kalender Prosem
 const INDONESIAN_MONTH_SHORT = [
@@ -50,11 +51,6 @@ function formatUtcDateIso(date: Date): string {
   const month = String(date.getUTCMonth() + 1).padStart(2, '0')
   const day = String(date.getUTCDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
-}
-
-function getIsoWeekdayFromUtcDate(date: Date): number {
-  const jsDay = date.getUTCDay()
-  return jsDay === 0 ? 7 : jsDay
 }
 
 function parseTimeToMinutes(rawTime: string): number | null {

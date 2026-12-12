@@ -1,17 +1,11 @@
+import { formatDate } from '@/lib/format'
 import type { GradingRuleSummaryDto } from '@/shared/types/assessment'
 
 // Helper tampilan untuk fitur Penilaian & Kelas Perwalian
 
 export function formatAssessmentDate(isoDate: string): string {
-  const parts = isoDate.split('-')
-  if (parts.length !== 3) return isoDate
-  const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
-  if (Number.isNaN(date.getTime())) return isoDate
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date)
+  const formatted = formatDate(isoDate, 'medium')
+  return formatted === '-' ? isoDate : formatted
 }
 
 export function formatScoreValue(score: number | null | undefined): string {
@@ -25,14 +19,6 @@ export function formatRemedialRuleLabel(rule: GradingRuleSummaryDto): string {
     return 'Remedial menggantikan nilai awal'
   }
   return `Remedial dibatasi maksimal ${rule.remedialMaxScore ?? '-'}`
-}
-
-export function getTodayIsoDate(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 // Pratinjau nilai akhir di layar saat guru mengetik (perhitungan resmi tetap dilakukan di server)

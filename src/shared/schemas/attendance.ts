@@ -1,15 +1,9 @@
 import { z } from 'zod'
+import { getCurrentYearMonth } from '../utils/date-time'
+import { optionalIsoMonthSchema } from './common'
 import { createTableSearchSchema } from './table-search'
 
-const ISO_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/
-
-// Mengembalikan bulan berjalan dalam format YYYY-MM
-export function getCurrentYearMonth(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  return `${year}-${month}`
-}
+export { getCurrentYearMonth }
 
 // Parameter URL untuk halaman rekap presensi (/presensi)
 export const attendanceRecapSearchSchema = createTableSearchSchema({
@@ -18,15 +12,7 @@ export const attendanceRecapSearchSchema = createTableSearchSchema({
   pageSize: 20,
 }).extend({
   period: z.enum(['semester', 'month']).optional().default('semester').catch('semester'),
-  month: z
-    .string()
-    .optional()
-    .default('')
-    .transform((val) => {
-      const trimmed = val.trim()
-      return ISO_MONTH_REGEX.test(trimmed) ? trimmed : ''
-    })
-    .catch(''),
+  month: optionalIsoMonthSchema,
   classId: z.string().optional().default('all').catch('all'),
   subjectAssignmentId: z.string().optional().default('all').catch('all'),
 })

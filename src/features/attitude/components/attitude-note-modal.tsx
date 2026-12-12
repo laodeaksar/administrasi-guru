@@ -1,7 +1,12 @@
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, Lock, Save } from 'lucide-react'
+import { Lock, Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SubmitButton, TextareaField } from '@/components/form'
+import {
+  FormErrorAlert,
+  mapZodIssuesToFormFields,
+  SubmitButton,
+  TextareaField,
+} from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
@@ -20,6 +25,7 @@ import {
 } from '@/shared/constants/attitude'
 import { attitudeNotePayloadSchema } from '@/shared/schemas/attitude'
 import type { AttitudeNoteDto, AttitudeStudentOptionDto } from '@/shared/types/attitude'
+import { getTodayIsoDate } from '@/shared/utils/date-time'
 
 export interface AttitudeNoteModalProps {
   open: boolean
@@ -36,14 +42,6 @@ interface AttitudeNoteFormState {
   description: string
 }
 
-function getTodayIsoDate(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 // Modal tambah dan ubah Catatan Sikap & Konseling (HP dari bawah, desktop di tengah)
 export function AttitudeNoteModal({
   open,
@@ -52,24 +50,18 @@ export function AttitudeNoteModal({
   defaultClassFilter,
   onClose,
 }: AttitudeNoteModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <AttitudeNoteModalBody
+      key={initialData?.id ?? `create-${defaultClassFilter ?? 'all'}`}
+      initialData={initialData}
+      students={students}
+      defaultClassFilter={defaultClassFilter}
       onClose={onClose}
-      title={initialData ? 'Ubah Catatan Sikap' : 'Tambah Catatan Sikap'}
-      description="Catat perkembangan karakter positif, pelanggaran tata tertib, prestasi non-akademik, atau konseling siswa."
-      size="md"
-    >
-      {open ? (
-        <AttitudeNoteModalBody
-          key={initialData?.id ?? `create-${defaultClassFilter ?? 'all'}`}
-          initialData={initialData}
-          students={students}
-          defaultClassFilter={defaultClassFilter}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
@@ -154,13 +146,7 @@ function AttitudeNoteModalBody({
           return undefined
         }
 
-        const fields: Partial<Record<keyof AttitudeNoteFormState, string>> = {}
-        for (const issue of parsed.error.issues) {
-          const fieldKey = issue.path[0] as keyof AttitudeNoteFormState | undefined
-          if (fieldKey && !fields[fieldKey]) {
-            fields[fieldKey] = issue.message
-          }
-        }
+        const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
         return { fields }
       },
     },
@@ -192,25 +178,43 @@ function AttitudeNoteModalBody({
   })
 
   return (
-    <form
-      id={formId}
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title={initialData ? 'Ubah Catatan Sikap' : 'Tambah Catatan Sikap'}
+      description="Catat perkembangan karakter positif, pelanggaran tata tertib, prestasi non-akademik, atau konseling siswa."
+      size="md"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+              >
+                {isEditing ? 'Simpan Perubahan' : 'Simpan Catatan'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
+        <FormErrorAlert message={serverError} />
 
       {distinctClasses.length > 1 ? (
         <Select
@@ -318,22 +322,7 @@ function AttitudeNoteModalBody({
         )}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-            >
-              {isEditing ? 'Simpan Perubahan' : 'Simpan Catatan'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

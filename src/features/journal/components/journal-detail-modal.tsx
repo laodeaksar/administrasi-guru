@@ -62,11 +62,11 @@ export function JournalDetailModal({
       }
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             Tutup
           </Button>
           {canEdit && data && onEdit ? (
-            <Button variant="primary" size="sm" icon={Pencil} onClick={() => onEdit(data)}>
+            <Button variant="primary" icon={Pencil} onClick={() => onEdit(data)}>
               Ubah Jurnal
             </Button>
           ) : null}

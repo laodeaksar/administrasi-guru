@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SubmitButton } from '@/components/form'
+import { FormErrorAlert, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -246,15 +246,7 @@ function ItemScoresModalDialog({
         className="space-y-4"
         noValidate
       >
-      {alertMessage ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{alertMessage}</span>
-        </div>
-      ) : null}
+      <FormErrorAlert message={alertMessage} />
 
       <p className="text-xs text-base-content/70">
         Isi skor tiap siswa pada setiap nomor soal (kosongkan jika siswa belum mengikuti asesmen).

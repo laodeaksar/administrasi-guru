@@ -16,6 +16,7 @@ import {
   CheckboxField,
   extractFieldError,
   FieldError,
+  FormErrorAlert,
   RadioField,
   SubmitButton,
   TextareaField,
@@ -66,6 +67,7 @@ import type {
   TeachingDocumentCalendarContextDto,
   TeachingDocumentDetailDto,
 } from '@/shared/types/teaching-document'
+import { isUuid } from '@/shared/utils/uuid'
 import { ProsemFormSection, ProtaFormSection } from './prota-prosem-form-sections'
 import {
   buildInitialTeachingDocumentFormValues,
@@ -76,13 +78,6 @@ import {
 export interface TeachingDocumentFormViewProps {
   searchState: TeachingDocumentFormSearchParams
   onSearchStateChange: (next: TeachingDocumentFormSearchParams) => void
-}
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-function isUuid(value: string): boolean {
-  return UUID_REGEX.test(value)
 }
 
 // Halaman form buat / ubah Perangkat Ajar (CP/ATP, Modul Ajar, Prota, Prosem) khusus Guru
@@ -471,15 +466,7 @@ function TeachingDocumentFormContent({
         </div>
       ) : null}
 
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/35 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <FormErrorAlert message={serverError} />
 
       <form.Subscribe
         selector={(state) => ({

@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import { SubmitButton } from '@/components/form'
+import { FormErrorAlert, mapZodIssuesToFormFields, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
@@ -45,29 +45,20 @@ export function ScheduleModal({
   assignments,
   onClose,
 }: ScheduleModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <ScheduleModalBody
+      key={`${initialData?.id ?? `create-${defaultDayOfWeek}`}-${schoolDaysPerWeek}`}
+      initialData={initialData}
+      defaultDayOfWeek={defaultDayOfWeek}
+      schoolDaysPerWeek={schoolDaysPerWeek}
+      activeAcademicYear={activeAcademicYear}
+      assignments={assignments}
       onClose={onClose}
-      title={initialData ? 'Ubah Jadwal Mengajar' : 'Tambah Jadwal Mengajar'}
-      description={
-        activeAcademicYear
-          ? `Atur hari (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}) dan jam mengajar pada tahun ajaran aktif ${activeAcademicYear.label}.`
-          : `Atur hari (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}), jam mulai, dan jam selesai mengajar.`
-      }
-      size="md"
-    >
-      {open ? (
-        <ScheduleModalBody
-          key={`${initialData?.id ?? `create-${defaultDayOfWeek}`}-${schoolDaysPerWeek}`}
-          initialData={initialData}
-          defaultDayOfWeek={defaultDayOfWeek}
-          schoolDaysPerWeek={schoolDaysPerWeek}
-          assignments={assignments}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
@@ -75,9 +66,10 @@ function ScheduleModalBody({
   initialData,
   defaultDayOfWeek,
   schoolDaysPerWeek,
+  activeAcademicYear,
   assignments,
   onClose,
-}: Omit<ScheduleModalProps, 'open' | 'activeAcademicYear'>) {
+}: Omit<ScheduleModalProps, 'open'>) {
   const formId = useId()
   const toast = useToast()
   const createMutation = useCreateTeachingScheduleMutation()
@@ -126,15 +118,9 @@ function ScheduleModalBody({
           ...value,
           dayOfWeek: Number(value.dayOfWeek),
         })
-        const fields: Partial<Record<keyof ScheduleFormState, string>> = {}
-        if (!parsed.success) {
-          for (const issue of parsed.error.issues) {
-            const fieldKey = issue.path[0] as keyof ScheduleFormState | undefined
-            if (fieldKey && !fields[fieldKey]) {
-              fields[fieldKey] = issue.message
-            }
-          }
-        }
+        const fields: Record<string, string> = parsed.success
+          ? {}
+          : mapZodIssuesToFormFields(parsed.error.issues).fields
         const dayNum = Number(value.dayOfWeek)
         if (!fields.dayOfWeek && (dayNum < 1 || dayNum > schoolDaysPerWeek)) {
           fields.dayOfWeek = `Pilih hari sesuai pola masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)})`
@@ -173,25 +159,48 @@ function ScheduleModalBody({
   })
 
   return (
-    <form
-      id={formId}
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title={initialData ? 'Ubah Jadwal Mengajar' : 'Tambah Jadwal Mengajar'}
+      description={
+        activeAcademicYear
+          ? `Atur hari (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}) dan jam mengajar pada tahun ajaran aktif ${activeAcademicYear.label}.`
+          : `Atur hari (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}), jam mulai, dan jam selesai mengajar.`
+      }
+      size="md"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                loadingLabel="Menyimpan..."
+                icon={Save}
+                disabled={assignmentOptions.length === 0}
+              >
+                {isEditing ? 'Simpan Perubahan' : 'Simpan Jadwal'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
+        <FormErrorAlert message={serverError} />
 
       <form.Subscribe selector={(state) => state.submissionAttempts > 0}>
         {(hasSubmitted) => (
@@ -261,23 +270,7 @@ function ScheduleModalBody({
         )}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              loadingLabel="Menyimpan..."
-              icon={Save}
-              disabled={assignmentOptions.length === 0}
-            >
-              {isEditing ? 'Simpan Perubahan' : 'Simpan Jadwal'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

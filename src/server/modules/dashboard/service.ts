@@ -53,15 +53,12 @@ import type {
   TeacherCompletenessRowDto,
   TeacherDashboardDataDto,
 } from '@/shared/types/dashboard'
+import { normalizeTimeHHMM } from '@/shared/utils/date-time'
 
 function toNumberOrNull(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === '') return null
   const num = Number(value)
   return Number.isFinite(num) ? num : null
-}
-
-function normalizeTimeHHMM(rawTime: string): string {
-  return rawTime.trim().slice(0, 5)
 }
 
 function getMonthDateRange(yearMonth: string): { startDate: string; endDate: string } {

@@ -5,6 +5,7 @@ import {
   SUPERVISION_TABS,
 } from '@/shared/constants/supervision'
 import { ACTIVE_TEACHING_DOCUMENT_TYPES } from '@/shared/constants/teaching-document'
+import { optionalIsoMonthSchema } from './common'
 import { createTableSearchSchema } from './table-search'
 import { reviewTeachingDocumentSchema } from './teaching-document'
 
@@ -20,8 +21,6 @@ export const SUPERVISION_SORT_COLUMNS = [
   'updatedAt',
 ] as const
 
-const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/
-
 export const supervisionSearchSchema = createTableSearchSchema({
   sortBy: 'teacherName',
   sortDir: 'asc',
@@ -33,13 +32,7 @@ export const supervisionSearchSchema = createTableSearchSchema({
     .default(SUPERVISION_TABS.COMPLETENESS)
     .catch(SUPERVISION_TABS.COMPLETENESS),
   period: z.enum(['semester', 'month']).optional().default('semester').catch('semester'),
-  month: z
-    .string()
-    .regex(YEAR_MONTH_REGEX, 'Format bulan harus YYYY-MM')
-    .or(z.literal(''))
-    .optional()
-    .default('')
-    .catch(''),
+  month: optionalIsoMonthSchema,
   completenessStatus: z
     .enum(SUPERVISION_COMPLETENESS_FILTERS)
     .optional()

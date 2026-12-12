@@ -11,6 +11,7 @@ import {
   UploadCloud,
 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { FormErrorAlert, mapZodIssuesToFormFields } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -177,14 +178,8 @@ function UploadSettingsFormContent({
     })
 
     if (!parsed.success) {
-      const nextErrors: Record<string, string> = {}
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? 'form')
-        if (!nextErrors[key]) {
-          nextErrors[key] = issue.message
-        }
-      }
-      setFieldErrors(nextErrors)
+      const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
+      setFieldErrors(fields)
       toast.error('Periksa kembali isian pengaturan unggah file.', 'Periksa Isian')
       return
     }
@@ -275,15 +270,7 @@ function UploadSettingsFormContent({
         className="space-y-6 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6"
         noValidate
       >
-        {serverError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-field border border-error/35 bg-error/10 px-3.5 py-3 text-sm text-error"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{serverError}</span>
-          </div>
-        ) : null}
+        <FormErrorAlert message={serverError} />
 
         {/* 1. Sakelar Aktif/Nonaktif Unggah File */}
         <div className="space-y-2.5">

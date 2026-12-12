@@ -1,22 +1,13 @@
 import type { AttendanceStatus } from '../constants/academic'
 import type { SchoolDaysPerWeek } from '../constants/calendar'
 import type { CalendarHolidayMarkerDto } from './calendar'
+import type { FullAssignmentOptionDto } from './common'
 import type { ActiveAcademicYearSummary, ClassOptionDto, TeacherOptionDto } from './master-data'
 import type { JournalTeachingDocumentOptionDto } from './teaching-document'
 
 // Tipe data bersama untuk fitur Jurnal Mengajar & Presensi per pertemuan
 
-export interface JournalAssignmentOptionDto {
-  id: string
-  classId: string
-  className: string
-  subjectId: string
-  subjectCode: string
-  subjectName: string
-  teacherId: string
-  teacherName: string
-  label: string
-}
+export type JournalAssignmentOptionDto = FullAssignmentOptionDto
 
 export interface JournalScheduleSlotOptionDto {
   scheduleId: string

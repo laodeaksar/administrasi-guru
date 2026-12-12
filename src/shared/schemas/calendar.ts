@@ -1,16 +1,10 @@
 import { z } from 'zod'
 import { CALENDAR_EVENT_TYPES } from '@/shared/constants/calendar'
+import { getCurrentYearMonth } from '../utils/date-time'
+import { optionalIsoMonthSchema, requiredIsoDateSchema } from './common'
 import { createTableSearchSchema } from './table-search'
 
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
-const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/
-
-export function getCurrentCalendarYearMonth(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  return `${year}-${month}`
-}
+export const getCurrentCalendarYearMonth = getCurrentYearMonth
 
 export const calendarEventTypeSchema = z.enum(
   [
@@ -38,14 +32,8 @@ export const calendarEventTypeFilterSchema = z
 export const academicCalendarPayloadSchema = z
   .object({
     academicYearId: z.string().uuid('Tahun ajaran wajib dipilih'),
-    startDate: z
-      .string()
-      .trim()
-      .regex(ISO_DATE_REGEX, 'Tanggal mulai wajib diisi dengan format YYYY-MM-DD'),
-    endDate: z
-      .string()
-      .trim()
-      .regex(ISO_DATE_REGEX, 'Tanggal selesai wajib diisi dengan format YYYY-MM-DD'),
+    startDate: requiredIsoDateSchema('Tanggal mulai wajib diisi dengan format YYYY-MM-DD'),
+    endDate: requiredIsoDateSchema('Tanggal selesai wajib diisi dengan format YYYY-MM-DD'),
     type: calendarEventTypeSchema,
     description: z
       .string()
@@ -76,15 +64,7 @@ export type AdminCalendarSearchParams = z.infer<typeof adminCalendarSearchSchema
 export const calendarViewSearchSchema = z.object({
   academicYearId: z.string().optional().default('active').catch('active'),
   type: calendarEventTypeFilterSchema,
-  month: z
-    .string()
-    .optional()
-    .default('')
-    .transform((val) => {
-      const trimmed = val.trim()
-      return YEAR_MONTH_REGEX.test(trimmed) ? trimmed : ''
-    })
-    .catch(''),
+  month: optionalIsoMonthSchema,
 })
 
 export type CalendarViewSearchParams = z.infer<typeof calendarViewSearchSchema>

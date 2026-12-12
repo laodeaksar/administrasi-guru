@@ -50,13 +50,7 @@ import type {
 import type { AuthUser } from '@/shared/types/auth'
 import type { ClassOptionDto } from '@/shared/types/master-data'
 import type { RemedialRule } from '@/shared/types/settings'
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-function isUuid(value: string | null | undefined): value is string {
-  return Boolean(value && UUID_REGEX.test(value))
-}
+import { isUuid } from '@/shared/utils/uuid'
 
 function toNumberOrNull(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === '') return null

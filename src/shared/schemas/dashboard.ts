@@ -1,7 +1,6 @@
 import { z } from 'zod'
+import { optionalIsoMonthSchema } from './common'
 import { createTableSearchSchema } from './table-search'
-
-const ISO_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/
 
 // Batas ambang penanda "Tertinggal" sesuai keputusan Project Owner: di bawah 50% dari target
 export const LAGGING_MATERIAL_PROGRESS_THRESHOLD = 50
@@ -14,15 +13,7 @@ export const dashboardSearchSchema = createTableSearchSchema({
   pageSize: 10,
 }).extend({
   period: z.enum(['semester', 'month']).optional().default('semester').catch('semester'),
-  month: z
-    .string()
-    .optional()
-    .default('')
-    .transform((val) => {
-      const trimmed = val.trim()
-      return ISO_MONTH_REGEX.test(trimmed) ? trimmed : ''
-    })
-    .catch(''),
+  month: optionalIsoMonthSchema,
   status: z.enum(['all', 'complete', 'incomplete']).optional().default('all').catch('all'),
   progressFilter: z
     .enum(['all', 'lagging', 'on_track', 'unconfigured'])

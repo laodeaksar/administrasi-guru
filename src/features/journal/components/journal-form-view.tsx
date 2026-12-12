@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
-import { SubmitButton, TextareaField } from '@/components/form'
+import { FormErrorAlert, mapZodIssuesToFormFields, SubmitButton, TextareaField } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -44,6 +44,11 @@ import { CALENDAR_EVENT_LABELS, getSchoolDaysRangeLabel } from '@/shared/constan
 import { TEACHING_DOCUMENT_STATUS_LABELS } from '@/shared/constants/teaching-document'
 import type { JournalFormSearchParams } from '@/shared/schemas/journal'
 import type { JournalPreparationResponse, StudentAttendanceRowDto } from '@/shared/types/journal'
+import {
+  getDateForWeekdayInCurrentWeek,
+  getIsoWeekdayFromDateString,
+  getTodayIsoDate,
+} from '@/shared/utils/date-time'
 import { formatIndonesianDate } from '../utils/date-format'
 import {
   AttendanceNoteModal,
@@ -54,23 +59,6 @@ import {
 export interface JournalFormViewProps {
   searchState: JournalFormSearchParams
   onSearchStateChange: (next: JournalFormSearchParams) => void
-}
-
-// Mendapatkan tanggal hari ini dalam format YYYY-MM-DD (zona waktu lokal perangkat)
-function getTodayIsoDate(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-// Mengambil nomor hari ISO (1 = Senin .. 7 = Minggu) dari tanggal YYYY-MM-DD secara aman tanpa geser zona waktu
-function getIsoWeekdayFromDateString(isoDate: string): number {
-  const [y, m, d] = isoDate.split('-').map(Number)
-  if (!y || !m || !d) return 1
-  const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
-  return utcDay === 0 ? 7 : utcDay
 }
 
 const journalTextFieldsSchema = z.object({
@@ -107,10 +95,23 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
   const schedules = optionsQuery.data?.teacherSchedules ?? []
   const activeAcademicYear = optionsQuery.data?.activeAcademicYear ?? null
 
+  const [selectedScheduleId, setSelectedScheduleId] = useState('')
+
   // Jika guru hanya punya 1 penugasan dan belum memilih, otomatis pilih penugasan tersebut
   const selectedAssignmentId =
     searchState.assignmentId || (assignments.length === 1 ? assignments[0].id : '')
   const selectedDate = searchState.date || getTodayIsoDate()
+
+  // Pertahankan tampilan jadwal terpilih hanya selama masih cocok dengan penugasan dan tanggal aktif
+  const activeScheduleSlot = selectedScheduleId
+    ? schedules.find(
+        (item) =>
+          item.scheduleId === selectedScheduleId &&
+          item.subjectAssignmentId === selectedAssignmentId &&
+          selectedDate === getDateForWeekdayInCurrentWeek(item.dayOfWeek),
+      )
+    : undefined
+  const activeScheduleId = activeScheduleSlot?.scheduleId ?? ''
 
   const preparationQuery = useJournalPreparationQuery(selectedAssignmentId, selectedDate)
 
@@ -119,6 +120,7 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
   }
 
   const handleSelectAssignment = (assignmentId: string) => {
+    setSelectedScheduleId('')
     onSearchStateChange({
       ...searchState,
       assignmentId,
@@ -128,6 +130,7 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
   }
 
   const handleSelectDate = (date: string) => {
+    setSelectedScheduleId('')
     onSearchStateChange({
       ...searchState,
       assignmentId: selectedAssignmentId,
@@ -137,13 +140,21 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
   }
 
   const handleSelectScheduleSlot = (scheduleId: string) => {
-    if (!scheduleId) return
+    if (!scheduleId) {
+      setSelectedScheduleId('')
+      return
+    }
     const slot = schedules.find((item) => item.scheduleId === scheduleId)
-    if (!slot) return
+    if (!slot) {
+      setSelectedScheduleId('')
+      return
+    }
+    const targetDate = getDateForWeekdayInCurrentWeek(slot.dayOfWeek)
+    setSelectedScheduleId(slot.scheduleId)
     onSearchStateChange({
       ...searchState,
       assignmentId: slot.subjectAssignmentId,
-      date: selectedDate,
+      date: targetDate,
       journalId: '',
     })
   }
@@ -217,7 +228,7 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
                       <span>Pilih Cepat dari Jadwal</span>
                     </span>
                   }
-                  value=""
+                  value={activeScheduleId}
                   onChange={handleSelectScheduleSlot}
                   placeholder="— Pilih dari jadwal mengajar —"
                   options={schedules.map((slot) => ({
@@ -400,14 +411,8 @@ function JournalEntryFormContent({
       onSubmit: ({ value }) => {
         const parsed = journalTextFieldsSchema.safeParse(value)
         if (!parsed.success) {
-          const fieldErrors: Record<string, string> = {}
-          for (const issue of parsed.error.issues) {
-            const key = String(issue.path[0] ?? '')
-            if (key && !fieldErrors[key]) {
-              fieldErrors[key] = issue.message
-            }
-          }
-          return { fields: fieldErrors }
+          const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
+          return { fields }
         }
         return undefined
       },
@@ -530,15 +535,7 @@ function JournalEntryFormContent({
         </div>
       ) : null}
 
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <FormErrorAlert message={serverError} />
 
       {/* Bagian 2: Detail Jurnal Mengajar */}
       <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">

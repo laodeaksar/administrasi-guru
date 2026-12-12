@@ -1,3 +1,4 @@
+import type { BaseAssignmentOptionDto } from './common'
 import type { ActiveAcademicYearSummary, ClassOptionDto } from './master-data'
 
 // Tipe data bersama untuk halaman Rekap Presensi (/presensi)
@@ -8,15 +9,7 @@ export interface AttendanceRuleSummaryDto {
   excusedCountsAsPresent: boolean | null
 }
 
-export interface AttendanceAssignmentOptionDto {
-  id: string
-  classId: string
-  className: string
-  subjectCode: string
-  subjectName: string
-  teacherName: string
-  label: string
-}
+export type AttendanceAssignmentOptionDto = BaseAssignmentOptionDto
 
 export interface AttendanceRecapRowDto {
   rowKey: string

@@ -1,5 +1,6 @@
 import type { SchoolDaysPerWeek } from '@/shared/constants/calendar'
 import type { CalendarHolidayMarkerDto, WeekDayHolidayDto } from './calendar'
+import type { BaseAssignmentOptionDto } from './common'
 import type { ActiveAcademicYearSummary, ClassOptionDto, TeacherOptionDto } from './master-data'
 
 // Tipe data bersama untuk modul Jadwal Mengajar
@@ -34,15 +35,8 @@ export interface TeachingScheduleListResponse {
   weekHolidays: WeekDayHolidayDto[]
 }
 
-export interface ScheduleAssignmentOptionDto {
-  id: string
-  classId: string
-  className: string
-  subjectCode: string
-  subjectName: string
+export interface ScheduleAssignmentOptionDto extends BaseAssignmentOptionDto {
   teacherId: string
-  teacherName: string
-  label: string
 }
 
 export interface ScheduleOptionsResponse {

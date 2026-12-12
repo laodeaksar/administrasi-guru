@@ -35,17 +35,8 @@ import type {
   TeachingJournalListItemDto,
   TeachingJournalListResponse,
 } from '@/shared/types/journal'
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-function isUuid(value: string | null | undefined): value is string {
-  return Boolean(value && UUID_REGEX.test(value))
-}
-
-function normalizeTimeHHMM(rawTime: string): string {
-  return rawTime.trim().slice(0, 5)
-}
+import { normalizeTimeHHMM } from '@/shared/utils/date-time'
+import { isUuid } from '@/shared/utils/uuid'
 
 export type JournalServiceResult<T> =
   | { ok: true; data: T }

@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { AlertTriangle, LogOut, ShieldCheck } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import {
+  FormErrorAlert,
   PasswordRequirementsPopover,
   PasswordStrengthIndicator,
   SubmitButton,
@@ -92,7 +93,7 @@ function ChangePasswordModalContent({
           {(isSubmitting) => {
             const isSaving = isSubmitting || changePasswordMutation.isPending
             return (
-              <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <>
                 {isForced ? (
                   <Button
                     variant="outline"
@@ -101,17 +102,11 @@ function ChangePasswordModalContent({
                     loadingLabel="Keluar..."
                     disabled={isSaving}
                     onClick={onLogout}
-                    className="w-full sm:w-auto"
                   >
                     Keluar
                   </Button>
                 ) : (
-                  <Button
-                    variant="outline"
-                    disabled={isSaving}
-                    onClick={onClose}
-                    className="w-full sm:w-auto"
-                  >
+                  <Button variant="outline" disabled={isSaving} onClick={onClose}>
                     Batal
                   </Button>
                 )}
@@ -120,11 +115,10 @@ function ChangePasswordModalContent({
                   isSubmitting={isSaving}
                   loadingLabel="Menyimpan..."
                   icon={ShieldCheck}
-                  className="w-full sm:w-auto"
                 >
                   Simpan Kata Sandi Baru
                 </SubmitButton>
-              </div>
+              </>
             )
           }}
         </form.Subscribe>
@@ -144,14 +138,7 @@ function ChangePasswordModalContent({
           </div>
         ) : null}
 
-        {serverError ? (
-          <div
-            role="alert"
-            className="rounded-field border border-error/30 bg-error/10 px-3.5 py-2.5 text-sm text-error"
-          >
-            {serverError}
-          </div>
-        ) : null}
+        <FormErrorAlert message={serverError} />
 
         <form
           id={formId}

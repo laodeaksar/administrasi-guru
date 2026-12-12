@@ -1,5 +1,6 @@
-import { AlertCircle, ClipboardList } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { FormErrorAlert } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -53,13 +54,9 @@ export function BlueprintDetailModal({
       {detailQuery.isLoading ? (
         <LoadingState variant="card" rows={3} label="Memuat detail kisi-kisi..." />
       ) : detailQuery.isError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{getErrorMessage(detailQuery.error, 'Gagal memuat detail kisi-kisi.')}</span>
-        </div>
+        <FormErrorAlert
+          message={getErrorMessage(detailQuery.error, 'Gagal memuat detail kisi-kisi.')}
+        />
       ) : blueprint ? (
         <div className="space-y-5">
           {/* Baris aksi ekspor & metadata */}

@@ -27,8 +27,8 @@ export function AttitudeNoteDetailModal({
       description={note ? `${note.studentName}${note.className ? ` · Kelas ${note.className}` : ''}` : undefined}
       size="md"
       footer={
-        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
+        <>
+          <Button variant="outline" onClick={onClose}>
             Tutup
           </Button>
           {note?.canEdit ? (
@@ -39,12 +39,11 @@ export function AttitudeNoteDetailModal({
                 onClose()
                 onEdit(note)
               }}
-              className="w-full sm:w-auto"
             >
               Ubah Catatan
             </Button>
           ) : null}
-        </div>
+        </>
       }
     >
       {note ? (

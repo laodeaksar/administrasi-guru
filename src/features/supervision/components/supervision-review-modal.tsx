@@ -364,14 +364,13 @@ export function SupervisionReviewModal({
       }
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={handleClose} disabled={isBusy}>
+          <Button variant="outline" onClick={handleClose} disabled={isBusy}>
             Tutup
           </Button>
           {canReview && data?.canReview ? (
             <>
               <Button
                 variant="outline"
-                size="sm"
                 icon={RotateCcw}
                 loading={isBusy}
                 disabled={isBusy}
@@ -382,7 +381,6 @@ export function SupervisionReviewModal({
               {data.status === 'menunggu_review' ? (
                 <Button
                   variant="primary"
-                  size="sm"
                   icon={CheckCircle2}
                   loading={isBusy}
                   disabled={isBusy}

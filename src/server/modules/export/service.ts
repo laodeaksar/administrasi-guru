@@ -31,9 +31,7 @@ import type {
   SupervisionExportQueryParams,
 } from '@/shared/schemas/export'
 import type { AuthUser } from '@/shared/types/auth'
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+import { isUuid } from '@/shared/utils/uuid'
 
 const MAX_EXPORT_ROWS = 5000
 
@@ -64,10 +62,6 @@ export interface ExportDocumentSpec {
   rows: Array<Array<string | number>>
   orientation?: 'portrait' | 'landscape'
   summaryLine?: string
-}
-
-function isUuid(value: string | null | undefined): value is string {
-  return Boolean(value && UUID_REGEX.test(value))
 }
 
 // Mencegah injeksi rumus spreadsheet (CSV/Excel formula injection) pada sel bertipe teks

@@ -1,8 +1,8 @@
 import { useForm } from '@tanstack/react-form'
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { AlertCircle, BookOpen, LogIn } from 'lucide-react'
+import { BookOpen, LogIn } from 'lucide-react'
 import { useState } from 'react'
-import { SubmitButton } from '@/components/form'
+import { FormErrorAlert, SubmitButton } from '@/components/form'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
@@ -82,15 +82,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             </p>
           </div>
 
-          {serverError ? (
-            <div
-              role="alert"
-              className="mt-5 flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{serverError}</span>
-            </div>
-          ) : null}
+          <FormErrorAlert message={serverError} className="mt-5" />
 
           <form
             onSubmit={(event) => {

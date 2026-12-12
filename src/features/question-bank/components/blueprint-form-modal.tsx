@@ -1,6 +1,5 @@
 import { useForm } from '@tanstack/react-form'
 import {
-  AlertCircle,
   ArrowDown,
   ArrowUp,
   CheckSquare,
@@ -13,6 +12,7 @@ import { useId, useMemo, useState } from 'react'
 import {
   extractFieldError,
   FieldError,
+  FormErrorAlert,
   mapZodIssuesToFormFields,
   SubmitButton,
   TextareaField,
@@ -303,13 +303,9 @@ export function BlueprintFormModal({
           </Button>
         }
       >
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{getErrorMessage(detailQuery.error, 'Gagal memuat data kisi-kisi.')}</span>
-        </div>
+        <FormErrorAlert
+          message={getErrorMessage(detailQuery.error, 'Gagal memuat data kisi-kisi.')}
+        />
       </Modal>
     )
   }
@@ -469,15 +465,7 @@ function BlueprintFormDialog({
         className="space-y-4"
         noValidate
       >
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <FormErrorAlert message={serverError} />
 
       <form.Subscribe
         selector={(state) => ({

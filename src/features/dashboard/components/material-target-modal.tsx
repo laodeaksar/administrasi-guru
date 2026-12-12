@@ -1,5 +1,6 @@
-import { AlertCircle, BookOpenCheck, FileCheck2, Save, Target } from 'lucide-react'
+import { BookOpenCheck, FileCheck2, Save, Target } from 'lucide-react'
 import { useId, useState } from 'react'
+import { FormErrorAlert } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -146,15 +147,7 @@ function MaterialTargetModalDialog({
       }
     >
       <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
-        {serverError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{serverError}</span>
-          </div>
-        ) : null}
+        <FormErrorAlert message={serverError} />
 
         <div className="space-y-3">
         {assignments.map((item) => {

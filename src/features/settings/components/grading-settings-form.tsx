@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
-import { RadioField, SubmitButton } from '@/components/form'
+import { FormErrorAlert, mapZodIssuesToFormFields, RadioField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
@@ -128,13 +128,7 @@ function GradingSettingsFormContent({
           return undefined
         }
 
-        const fields: Partial<Record<keyof GradingFormState, string>> = {}
-        for (const issue of parsed.error.issues) {
-          const fieldKey = issue.path[0] as keyof GradingFormState | undefined
-          if (fieldKey && !fields[fieldKey]) {
-            fields[fieldKey] = issue.message
-          }
-        }
+        const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
         return { fields }
       },
     },
@@ -172,15 +166,7 @@ function GradingSettingsFormContent({
         </div>
       ) : null}
 
-      {serverError ? (
-        <div
-          role="alert"
-          className="mb-5 flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <FormErrorAlert message={serverError} className="mb-5" />
 
       <form
         onSubmit={(event) => {

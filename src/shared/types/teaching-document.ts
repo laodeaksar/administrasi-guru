@@ -11,6 +11,7 @@ import type {
   ProtaContent,
 } from '../schemas/teaching-document'
 import type { SchoolDaysPerWeek } from '../constants/calendar'
+import type { FullAssignmentOptionDto } from './common'
 import type { ActiveAcademicYearSummary, TeacherOptionDto } from './master-data'
 import type { MaterialStorageInfoDto } from './material'
 
@@ -76,16 +77,7 @@ export interface TeachingDocumentCalendarContextDto {
   educationLevel: string | null
 }
 
-export interface TeachingDocumentAssignmentOptionDto {
-  id: string
-  classId: string
-  className: string
-  subjectId: string
-  subjectCode: string
-  subjectName: string
-  teacherId: string
-  teacherName: string
-  label: string
+export interface TeachingDocumentAssignmentOptionDto extends FullAssignmentOptionDto {
   scheduleHint: TeachingDocumentScheduleHintDto
 }
 

@@ -1,16 +1,12 @@
 import { useForm } from '@tanstack/react-form'
-import {
-  AlertCircle,
-  CheckCircle2,
-  FileUp,
-  HardDrive,
-  Info,
-  Link2,
-  Save,
-  Upload,
-} from 'lucide-react'
+import { CheckCircle2, FileUp, HardDrive, Info, Link2, Save, Upload } from 'lucide-react'
 import { type ChangeEvent, useId, useMemo, useState } from 'react'
-import { SubmitButton, TextareaField } from '@/components/form'
+import {
+  FormErrorAlert,
+  mapZodIssuesToFormFields,
+  SubmitButton,
+  TextareaField,
+} from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
@@ -89,25 +85,19 @@ export function MaterialModal({
   defaultSubjectId,
   onClose,
 }: MaterialModalProps) {
+  if (!open) {
+    return null
+  }
+
   return (
-    <Modal
-      open={open}
+    <MaterialModalBody
+      key={initialData?.id ?? `create-${defaultSubjectId ?? 'all'}`}
+      initialData={initialData}
+      subjects={subjects}
+      storageInfo={storageInfo}
+      defaultSubjectId={defaultSubjectId}
       onClose={onClose}
-      title={initialData ? 'Ubah Materi Ajar' : 'Tambah Materi Ajar'}
-      description="Simpan presentasi, modul PDF, tautan video, atau LKPD melalui tautan online maupun unggahan file."
-      size="lg"
-    >
-      {open ? (
-        <MaterialModalBody
-          key={initialData?.id ?? `create-${defaultSubjectId ?? 'all'}`}
-          initialData={initialData}
-          subjects={subjects}
-          storageInfo={storageInfo}
-          defaultSubjectId={defaultSubjectId}
-          onClose={onClose}
-        />
-      ) : null}
-    </Modal>
+    />
   )
 }
 
@@ -217,13 +207,7 @@ function MaterialModalBody({
           return undefined
         }
 
-        const fields: Partial<Record<keyof MaterialFormState, string>> = {}
-        for (const issue of parsed.error.issues) {
-          const fieldKey = issue.path[0] as keyof MaterialFormState | undefined
-          if (fieldKey && !fields[fieldKey]) {
-            fields[fieldKey] = issue.message
-          }
-        }
+        const { fields } = mapZodIssuesToFormFields(parsed.error.issues)
         return { fields }
       },
     },
@@ -310,25 +294,46 @@ function MaterialModalBody({
     (!isEditingExistingFile || Boolean(selectedFile))
 
   return (
-    <form
-      id={formId}
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-4"
-      noValidate
+    <Modal
+      open
+      onClose={onClose}
+      title={initialData ? 'Ubah Materi Ajar' : 'Tambah Materi Ajar'}
+      description="Simpan presentasi, modul PDF, tautan video, atau LKPD melalui tautan online maupun unggahan file."
+      size="lg"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
+            Batal
+          </Button>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <SubmitButton
+                form={formId}
+                isSubmitting={isSubmitting || isPending}
+                disabled={needsStorageToSubmitFile}
+                loadingLabel={
+                  sourceMode === MATERIAL_SOURCE_TYPES.FILE ? 'Mengunggah...' : 'Menyimpan...'
+                }
+                icon={Save}
+              >
+                {isEditing ? 'Simpan Perubahan' : 'Simpan Materi'}
+              </SubmitButton>
+            )}
+          </form.Subscribe>
+        </>
+      }
     >
-      {serverError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-field border border-error/30 bg-error/10 px-3.5 py-3 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
-        </div>
-      ) : null}
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
+        className="space-y-4"
+        noValidate
+      >
+        <FormErrorAlert message={serverError} />
 
       {/* Pemilih sumber materi: Tautan Online (selalu aktif) vs Unggah File (mengikuti kebijakan Admin) */}
       <div className="space-y-1.5">
@@ -575,25 +580,7 @@ function MaterialModalBody({
         )}
       </form.Subscribe>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-base-300 pt-4 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
-          Batal
-        </Button>
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || isPending}
-              disabled={needsStorageToSubmitFile}
-              loadingLabel={
-                sourceMode === MATERIAL_SOURCE_TYPES.FILE ? 'Mengunggah...' : 'Menyimpan...'
-              }
-              icon={Save}
-            >
-              {isEditing ? 'Simpan Perubahan' : 'Simpan Materi'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+      </form>
+    </Modal>
   )
 }

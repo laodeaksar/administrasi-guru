@@ -1,15 +1,7 @@
 import { z } from 'zod'
 import { ATTITUDE_CATEGORIES } from '@/shared/constants/attitude'
+import { optionalIsoDateSchema, requiredIsoDateSchema } from './common'
 import { createTableSearchSchema } from './table-search'
-
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
-
-const optionalIsoDateSchema = z
-  .string()
-  .optional()
-  .default('')
-  .transform((val) => (ISO_DATE_REGEX.test(val.trim()) ? val.trim() : ''))
-  .catch('')
 
 export const attitudeCategorySchema = z.enum(
   [ATTITUDE_CATEGORIES.POSITIVE, ATTITUDE_CATEGORIES.VIOLATION, ATTITUDE_CATEGORIES.COUNSELING],
@@ -32,10 +24,7 @@ export const attitudeCategoryFilterSchema = z
 // Skema tambah & ubah catatan sikap/konseling (dipakai bersama di layar dan server)
 export const attitudeNotePayloadSchema = z.object({
   studentId: z.string().uuid('Siswa wajib dipilih'),
-  date: z
-    .string()
-    .trim()
-    .regex(ISO_DATE_REGEX, 'Tanggal wajib diisi dengan format YYYY-MM-DD'),
+  date: requiredIsoDateSchema('Tanggal wajib diisi dengan format YYYY-MM-DD'),
   category: attitudeCategorySchema,
   description: z
     .string()

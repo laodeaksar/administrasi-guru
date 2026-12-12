@@ -404,7 +404,7 @@ function ModalDialogContent({
         {/* Kaki modal (CTA): dua tombol sejajar ringkas di HP tepat di atas keyboard, rata kanan di desktop */}
         {footer ? (
           <div
-            className={`flex shrink-0 flex-row items-center gap-2.5 border-t border-base-300 bg-base-200/60 [&>*]:flex-1 sm:justify-end sm:[&>*]:flex-none ${footerPaddingClass}`}
+            className={`flex shrink-0 flex-row flex-wrap items-center gap-2.5 border-t border-base-300 bg-base-200/60 [&>*]:flex-1 sm:flex-nowrap sm:justify-end sm:[&>*]:flex-none ${footerPaddingClass}`}
           >
             {footer}
           </div>

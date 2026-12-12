@@ -1,15 +1,7 @@
 import { z } from 'zod'
+import { optionalIsoDateSchema, requiredIsoDateSchema } from './common'
 import { optionalNullableText, optionalNullableUuid } from './nullable-fields'
 import { createTableSearchSchema } from './table-search'
-
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
-
-const optionalIsoDateSchema = z
-  .string()
-  .optional()
-  .default('')
-  .transform((val) => (ISO_DATE_REGEX.test(val.trim()) ? val.trim() : ''))
-  .catch('')
 
 // Validasi satu baris presensi siswa pada form jurnal mengajar
 export const attendanceEntrySchema = z.object({
@@ -26,10 +18,7 @@ export type AttendanceEntryInput = z.infer<typeof attendanceEntrySchema>
 export const saveJournalWithAttendanceSchema = z.object({
   journalId: optionalNullableUuid('ID jurnal tidak valid'),
   subjectAssignmentId: z.string().uuid('Penugasan mengajar wajib dipilih'),
-  date: z
-    .string()
-    .trim()
-    .regex(ISO_DATE_REGEX, 'Tanggal pertemuan wajib diisi dengan format YYYY-MM-DD'),
+  date: requiredIsoDateSchema('Tanggal pertemuan wajib diisi dengan format YYYY-MM-DD'),
   meetingNumber: z.coerce
     .number({ error: 'Nomor pertemuan wajib berupa angka' })
     .int('Nomor pertemuan harus berupa bilangan bulat')

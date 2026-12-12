@@ -27,13 +27,7 @@ import type {
 } from '@/shared/types/attendance'
 import type { AuthUser } from '@/shared/types/auth'
 import type { ClassOptionDto } from '@/shared/types/master-data'
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-function isUuid(value: string | null | undefined): value is string {
-  return Boolean(value && UUID_REGEX.test(value))
-}
+import { isUuid } from '@/shared/utils/uuid'
 
 // Menghitung rentang tanggal awal dan akhir untuk sebuah bulan (YYYY-MM)
 function getMonthDateRange(yearMonth: string): { startDate: string; endDate: string } {

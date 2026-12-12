@@ -10,8 +10,7 @@ import {
   type ItemAnalysisSearchParams,
   itemAnalysisSearchSchema,
 } from '@/shared/schemas/item-analysis'
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { isUuid } from '@/shared/utils/uuid'
 
 // Halaman Analisis Butir Soal, Remedial & Pengayaan (/analisis-soal)
 // Akses: Guru (kelola asesmen miliknya), Kepala Sekolah & Admin (baca-saja). Siswa ditolak.
@@ -28,7 +27,7 @@ export const Route = createFileRoute('/_app/analisis-soal')({
   loader: async ({ context, deps }) => {
     const options = await context.queryClient.ensureQueryData(itemAnalysisOptionsQueryOptions())
     const targetAssessmentId =
-      deps.assessmentId && UUID_REGEX.test(deps.assessmentId)
+      deps.assessmentId && isUuid(deps.assessmentId)
         ? deps.assessmentId
         : options.assessments[0]?.id
 

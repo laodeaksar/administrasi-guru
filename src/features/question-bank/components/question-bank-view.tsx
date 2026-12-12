@@ -1,5 +1,4 @@
 import {
-  AlertCircle,
   BookOpen,
   ClipboardList,
   FileQuestion,
@@ -7,6 +6,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { FormErrorAlert } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/data-table'
@@ -267,13 +267,9 @@ export function QuestionBankView({
       {optionsQuery.isLoading ? (
         <LoadingState variant="card" rows={3} label="Memuat data Bank Soal..." />
       ) : optionsQuery.isError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
-        >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>{getErrorMessage(optionsQuery.error, 'Gagal memuat opsi Bank Soal.')}</span>
-        </div>
+        <FormErrorAlert
+          message={getErrorMessage(optionsQuery.error, 'Gagal memuat opsi Bank Soal.')}
+        />
       ) : !activeAcademicYear ? (
         <EmptyState
           icon={BookOpen}
@@ -400,13 +396,9 @@ export function QuestionBankView({
           {/* Konten Tab Aktif */}
           {isQuestionsTab ? (
             questionsQuery.isError ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2.5 rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
-              >
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>{getErrorMessage(questionsQuery.error, 'Gagal memuat daftar butir soal.')}</span>
-              </div>
+              <FormErrorAlert
+                message={getErrorMessage(questionsQuery.error, 'Gagal memuat daftar butir soal.')}
+              />
             ) : (
               <DataTable<QuestionItemDto>
                 data={questionsQuery.data?.items ?? []}
@@ -441,13 +433,9 @@ export function QuestionBankView({
               />
             )
           ) : blueprintsQuery.isError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-box border border-error/30 bg-error/10 p-4 text-sm text-error"
-            >
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>{getErrorMessage(blueprintsQuery.error, 'Gagal memuat daftar kisi-kisi.')}</span>
-            </div>
+            <FormErrorAlert
+              message={getErrorMessage(blueprintsQuery.error, 'Gagal memuat daftar kisi-kisi.')}
+            />
           ) : (
             <DataTable<QuestionBlueprintListItemDto>
               data={blueprintsQuery.data?.items ?? []}

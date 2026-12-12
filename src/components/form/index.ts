@@ -10,6 +10,7 @@ export {
   type FormFieldErrorProps,
   mapZodIssuesToFormFields,
 } from './field-error'
+export { FormErrorAlert, type FormErrorAlertProps } from './form-error-alert'
 export {
   PasswordRequirementsPopover,
   type PasswordRequirementsPopoverProps,

@@ -3,6 +3,7 @@ import type {
   QuestionDifficulty,
   QuestionType,
 } from '../constants/question-bank'
+import type { FullAssignmentOptionDto } from './common'
 import type { ActiveAcademicYearSummary, TeacherOptionDto } from './master-data'
 
 // Tipe data bersama (DTO) untuk fitur Bank Soal dan Kisi-Kisi (Tahap 3 — Tahap C)
@@ -21,16 +22,7 @@ export interface CpAtpObjectiveOptionDto {
   topicScope: string
 }
 
-export interface QuestionBankAssignmentOptionDto {
-  id: string
-  classId: string
-  className: string
-  subjectId: string
-  subjectCode: string
-  subjectName: string
-  teacherId: string
-  teacherName: string
-  label: string
+export interface QuestionBankAssignmentOptionDto extends FullAssignmentOptionDto {
   cpAtpObjectives: CpAtpObjectiveOptionDto[]
 }
 

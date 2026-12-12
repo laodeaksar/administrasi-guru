@@ -25,13 +25,8 @@ import type {
   EffectiveDaysSummaryDto,
   WeekDayHolidayDto,
 } from '@/shared/types/calendar'
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-function isUuid(value: string | null | undefined): value is string {
-  return Boolean(value && UUID_REGEX.test(value))
-}
+import { getIsoWeekdayFromUtcDate } from '@/shared/utils/date-time'
+import { isUuid } from '@/shared/utils/uuid'
 
 function parseIsoDateUtc(isoDate: string): Date {
   const [year, month, day] = isoDate.split('-').map(Number)
@@ -43,11 +38,6 @@ function formatUtcDateIso(date: Date): string {
   const month = String(date.getUTCMonth() + 1).padStart(2, '0')
   const day = String(date.getUTCDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
-}
-
-function getIsoWeekdayFromUtcDate(date: Date): number {
-  const jsDay = date.getUTCDay()
-  return jsDay === 0 ? 7 : jsDay
 }
 
 // Mendapatkan tanggal hari ini (YYYY-MM-DD) dan nomor hari ISO (1=Senin..7=Minggu)

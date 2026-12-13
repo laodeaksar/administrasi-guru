@@ -36,7 +36,12 @@ import type {
   TeachingJournalListItemDto,
   TeachingJournalListResponse,
 } from '@/shared/types/journal'
-import { getIsoWeekdayFromDateString, normalizeTimeHHMM } from '@/shared/utils/date-time'
+import {
+  getIsoWeekdayFromDateString,
+  getTodayIsoDate,
+  getTodayIsoDateInTimeZone,
+  normalizeTimeHHMM,
+} from '@/shared/utils/date-time'
 import { isUuid } from '@/shared/utils/uuid'
 
 export type JournalServiceResult<T> =
@@ -809,6 +814,26 @@ export async function saveJournalWithAttendance(
     memberRows.filter((m) => m.isActive).map((m) => m.studentId),
   )
 
+  // Perbandingan tanggal hari ini memperhitungkan zona waktu Indonesia (Asia/Jakarta) dan zona waktu server
+  // agar tidak terjadi penolakan palsu saat pergantian tengah malam
+  const todayJakarta = getTodayIsoDateInTimeZone('Asia/Jakarta')
+  const todayServerLocal = getTodayIsoDate()
+  const minTodayIso = todayJakarta < todayServerLocal ? todayJakarta : todayServerLocal
+  const maxTodayIso = todayJakarta > todayServerLocal ? todayJakarta : todayServerLocal
+  const isFutureDateAllowedWithoutAttendance = input.date > minTodayIso
+  const isStrictlyFutureDate = input.date > maxTodayIso
+
+  // Tolak kiriman data presensi siswa bila tanggal pertemuan jelas melewati hari ini
+  if (isStrictlyFutureDate && input.attendances.length > 0) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'FUTURE_ATTENDANCE_NOT_ALLOWED',
+      message:
+        'Presensi siswa belum dapat dicatat untuk tanggal pertemuan yang melewati hari ini. Simpan catatan jurnal saja, lalu lengkapi presensi saat harinya tiba.',
+    }
+  }
+
   const seenStudentIds = new Set<string>()
   for (const entry of input.attendances) {
     if (seenStudentIds.has(entry.studentId)) {
@@ -830,13 +855,20 @@ export async function saveJournalWithAttendance(
     seenStudentIds.add(entry.studentId)
   }
 
-  for (const activeStudentId of activeClassStudentIds) {
-    if (!seenStudentIds.has(activeStudentId)) {
-      return {
-        ok: false,
-        status: 400,
-        code: 'INCOMPLETE_ATTENDANCE',
-        message: 'Status presensi seluruh siswa aktif di kelas ini wajib diisi sebelum menyimpan.',
+  // Untuk tanggal hari ini atau sudah lewat, presensi seluruh siswa aktif wajib diisi;
+  // khusus tanggal mendatang, presensi boleh dikosongkan (jurnal disimpan tanpa mengubah/menghapus presensi lama)
+  const isSavingJournalOnlyForFuture =
+    isFutureDateAllowedWithoutAttendance && input.attendances.length === 0
+
+  if (!isSavingJournalOnlyForFuture) {
+    for (const activeStudentId of activeClassStudentIds) {
+      if (!seenStudentIds.has(activeStudentId)) {
+        return {
+          ok: false,
+          status: 400,
+          code: 'INCOMPLETE_ATTENDANCE',
+          message: 'Status presensi seluruh siswa aktif di kelas ini wajib diisi sebelum menyimpan.',
+        }
       }
     }
   }
@@ -1029,8 +1061,11 @@ export async function saveJournalWithAttendance(
       data: {
         journalId: targetJournalId,
         mode,
-        message:
-          mode === 'updated'
+        message: isSavingJournalOnlyForFuture
+          ? mode === 'updated'
+            ? 'Jurnal mengajar berhasil diperbarui.'
+            : 'Jurnal mengajar berhasil disimpan.'
+          : mode === 'updated'
             ? 'Jurnal mengajar dan presensi siswa berhasil diperbarui.'
             : 'Jurnal mengajar dan presensi siswa berhasil disimpan.',
       },

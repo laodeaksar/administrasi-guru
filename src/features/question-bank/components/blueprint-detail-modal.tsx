@@ -14,6 +14,7 @@ import {
 } from '@/shared/constants/question-bank'
 
 export interface BlueprintDetailModalProps {
+  open: boolean
   blueprintId: string | null
   onClose: () => void
   renderExportActions?: (blueprintId: string) => ReactNode
@@ -27,16 +28,17 @@ function getDifficultyVariant(difficulty: QuestionDifficulty): 'success' | 'warn
 
 // Modal detail Kisi-Kisi beserta ringkasan sebaran Tujuan Pembelajaran, Tingkat Kesulitan, & Ekspor PDF/Excel
 export function BlueprintDetailModal({
+  open,
   blueprintId,
   onClose,
   renderExportActions,
 }: BlueprintDetailModalProps) {
-  const detailQuery = useQuestionBlueprintDetailQuery(blueprintId)
+  const detailQuery = useQuestionBlueprintDetailQuery(open ? blueprintId : null)
   const blueprint = detailQuery.data
 
   return (
     <Modal
-      open={Boolean(blueprintId)}
+      open={open && Boolean(blueprintId)}
       onClose={onClose}
       title={blueprint?.title ?? 'Detail Kisi-Kisi Penilaian'}
       description={

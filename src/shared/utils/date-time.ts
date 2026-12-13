@@ -9,6 +9,27 @@ export function getTodayIsoDate(): string {
   return `${year}-${month}-${day}`
 }
 
+// Mendapatkan tanggal hari ini dalam format YYYY-MM-DD pada zona waktu tertentu (misalnya Asia/Jakarta)
+export function getTodayIsoDateInTimeZone(timeZone: string, now: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now)
+    const year = parts.find((p) => p.type === 'year')?.value
+    const month = parts.find((p) => p.type === 'month')?.value
+    const day = parts.find((p) => p.type === 'day')?.value
+    if (year && month && day) {
+      return `${year}-${month}-${day}`
+    }
+  } catch {
+    // Fallback ke tanggal lokal bila zona waktu tidak didukung runtime
+  }
+  return getTodayIsoDate()
+}
+
 // Mendapatkan bulan berjalan dalam format YYYY-MM sesuai zona waktu lokal perangkat
 export function getCurrentYearMonth(): string {
   const now = new Date()

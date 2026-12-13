@@ -401,6 +401,14 @@ function JournalEntryFormContent({
     setNoteModalStudentId(null)
   }
 
+  const selectedWeekday = getIsoWeekdayFromDateString(preparation.date)
+  const isOutsideSchoolDays = selectedWeekday > preparation.schoolDaysPerWeek
+  const hasCalendarHoliday = preparation.holidaysOnDate.length > 0
+  const isHolidayOrOffDay = hasCalendarHoliday || isOutsideSchoolDays
+  const isBlockedNewEntryOnOffDay = isHolidayOrOffDay && preparation.mode === 'create'
+  const isFutureMeetingDate = preparation.date > getTodayIsoDate()
+  const selectedDayLabel = DAY_OF_WEEK_LABELS[selectedWeekday] ?? 'Akhir Pekan'
+
   const form = useForm({
     defaultValues: {
       meetingNumber: preparation.meetingNumber as number | '',
@@ -430,31 +438,29 @@ function JournalEntryFormContent({
           incidentNotes: value.incidentNotes.trim() || null,
           reflection: value.reflection.trim() || null,
           teachingDocumentId: selectedTeachingDocumentId || null,
-          attendances: attendances.map((row) => ({
-            studentId: row.studentId,
-            status: row.status,
-            notes: row.notes.trim() || null,
-          })),
+          // Pada tanggal pertemuan lewat dari hari ini, simpan jurnal saja tanpa menyentuh data presensi siswa
+          attendances: isFutureMeetingDate
+            ? []
+            : attendances.map((row) => ({
+                studentId: row.studentId,
+                status: row.status,
+                notes: row.notes.trim() || null,
+              })),
         })
         toast.success(result.message, 'Tersimpan')
         await onBack({ replace: true })
       } catch (err) {
         const message = getErrorMessage(
           err,
-          'Gagal menyimpan jurnal dan presensi. Data tidak berubah, silakan periksa kembali.',
+          isFutureMeetingDate
+            ? 'Gagal menyimpan jurnal mengajar. Data tidak berubah, silakan periksa kembali.'
+            : 'Gagal menyimpan jurnal dan presensi. Data tidak berubah, silakan periksa kembali.',
         )
         setServerError(message)
         toast.error(message, 'Gagal Menyimpan')
       }
     },
   })
-
-  const selectedWeekday = getIsoWeekdayFromDateString(preparation.date)
-  const isOutsideSchoolDays = selectedWeekday > preparation.schoolDaysPerWeek
-  const hasCalendarHoliday = preparation.holidaysOnDate.length > 0
-  const isHolidayOrOffDay = hasCalendarHoliday || isOutsideSchoolDays
-  const isBlockedNewEntryOnOffDay = isHolidayOrOffDay && preparation.mode === 'create'
-  const selectedDayLabel = DAY_OF_WEEK_LABELS[selectedWeekday] ?? 'Akhir Pekan'
 
   return (
     <>
@@ -652,139 +658,160 @@ function JournalEntryFormContent({
         </form.Subscribe>
       </Card>
 
-      {/* Bagian 3: Presensi Siswa (menempel pada jurnal yang sama) */}
-      <Card as="section" padding="lg">
-        <div className="mb-4 flex flex-col gap-3 border-b border-base-300 pb-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Bagian 3: Presensi Siswa (disembunyikan saat tanggal pertemuan melewati hari ini) */}
+      {isFutureMeetingDate ? (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-field border border-info/30 bg-info/10 px-4 py-3 text-sm text-info"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-base-content">
-              <Users className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>3. Presensi Siswa ({summary.total} siswa)</span>
-            </h2>
-            <p className="mt-0.5 text-xs text-base-content/65">
-              Presensi tersimpan bersamaan dengan jurnal mengajar secara utuh.
+            <p className="font-semibold">
+              Presensi siswa belum dapat diisi ({formatIndonesianDate(preparation.date)})
+            </p>
+            <p className="mt-0.5 text-xs opacity-90">
+              Tanggal pertemuan melewati hari ini, sehingga bagian Presensi Siswa disembunyikan dan
+              baru dapat diisi saat hari pertemuan tiba.{' '}
+              {preparation.mode === 'edit'
+                ? 'Perubahan jurnal akan disimpan tanpa menghapus data presensi lama (jika ada).'
+                : 'Anda tetap dapat menyimpan catatan jurnal mengajarnya terlebih dahulu.'}
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap items-center gap-1 tabular-nums">
-              <Badge variant="success" size="sm">
-                H: {summary.present}
-              </Badge>
-              <Badge variant="warning" size="sm">
-                S: {summary.sick}
-              </Badge>
-              <Badge variant="info" size="sm">
-                I: {summary.excused}
-              </Badge>
-              <Badge variant="error" size="sm">
-                A: {summary.absent}
-              </Badge>
+        </div>
+      ) : (
+        <Card as="section" padding="lg">
+          <div className="mb-4 flex flex-col gap-3 border-b border-base-300 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-base-content">
+                <Users className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>3. Presensi Siswa ({summary.total} siswa)</span>
+              </h2>
+              <p className="mt-0.5 text-xs text-base-content/65">
+                Presensi tersimpan bersamaan dengan jurnal mengajar secara utuh.
+              </p>
             </div>
 
-            {attendances.length > 0 ? (
-              <Button variant="outline" size="xs" icon={CheckCheck} onClick={markAllPresent}>
-                Semua Hadir
-              </Button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1 tabular-nums">
+                <Badge variant="success" size="sm">
+                  H: {summary.present}
+                </Badge>
+                <Badge variant="warning" size="sm">
+                  S: {summary.sick}
+                </Badge>
+                <Badge variant="info" size="sm">
+                  I: {summary.excused}
+                </Badge>
+                <Badge variant="error" size="sm">
+                  A: {summary.absent}
+                </Badge>
+              </div>
+
+              {attendances.length > 0 ? (
+                <Button variant="outline" size="xs" icon={CheckCheck} onClick={markAllPresent}>
+                  Semua Hadir
+                </Button>
+              ) : null}
+            </div>
           </div>
-        </div>
 
-        {attendances.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            title="Belum ada siswa aktif di kelas ini"
-            description="Admin belum menempatkan siswa ke kelas ini pada tahun ajaran aktif. Anda tetap dapat menyimpan catatan jurnal, atau minta Admin menambahkan anggota kelas terlebih dahulu."
-          />
-        ) : (
-          <div className="divide-y divide-base-300">
-            {attendances.map((student, index) => {
-              const canHaveNote = isNoteEligibleStatus(student.status)
-              const trimmedNote = student.notes.trim()
+          {attendances.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title="Belum ada siswa aktif di kelas ini"
+              description="Admin belum menempatkan siswa ke kelas ini pada tahun ajaran aktif. Anda tetap dapat menyimpan catatan jurnal, atau minta Admin menambahkan anggota kelas terlebih dahulu."
+            />
+          ) : (
+            <div className="divide-y divide-base-300">
+              {attendances.map((student, index) => {
+                const canHaveNote = isNoteEligibleStatus(student.status)
+                const trimmedNote = student.notes.trim()
 
-              return (
-                <div
-                  key={student.studentId}
-                  className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-xs font-medium text-base-content/50 tabular-nums">
-                        {index + 1}.
-                      </span>
-                      <p className="truncate font-medium text-base-content">
-                        {student.studentName}
+                return (
+                  <div
+                    key={student.studentId}
+                    className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xs font-medium text-base-content/50 tabular-nums">
+                          {index + 1}.
+                        </span>
+                        <p className="truncate font-medium text-base-content">
+                          {student.studentName}
+                        </p>
+                      </div>
+                      <p className="pl-5 text-xs text-base-content/60 tabular-nums">
+                        NISN {student.nisn} · {STUDENT_GENDER_LABELS[student.gender]}
                       </p>
-                    </div>
-                    <p className="pl-5 text-xs text-base-content/60 tabular-nums">
-                      NISN {student.nisn} · {STUDENT_GENDER_LABELS[student.gender]}
-                    </p>
 
-                    {canHaveNote ? (
-                      <div className="mt-1.5 pl-5">
-                        {trimmedNote ? (
-                          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-field border border-base-300 bg-base-200/45 px-2.5 py-1 text-xs text-base-content/85">
-                            <MessageSquareText
-                              className="h-3.5 w-3.5 shrink-0 text-primary"
-                              aria-hidden="true"
-                            />
-                            <span className="break-words">{trimmedNote}</span>
+                      {canHaveNote ? (
+                        <div className="mt-1.5 pl-5">
+                          {trimmedNote ? (
+                            <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-field border border-base-300 bg-base-200/45 px-2.5 py-1 text-xs text-base-content/85">
+                              <MessageSquareText
+                                className="h-3.5 w-3.5 shrink-0 text-primary"
+                                aria-hidden="true"
+                              />
+                              <span className="break-words">{trimmedNote}</span>
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                icon={Pencil}
+                                onClick={() => setNoteModalStudentId(student.studentId)}
+                                className="ml-0.5 text-primary"
+                              >
+                                Ubah
+                              </Button>
+                            </div>
+                          ) : (
                             <Button
                               variant="ghost"
                               size="xs"
-                              icon={Pencil}
+                              icon={MessageSquarePlus}
                               onClick={() => setNoteModalStudentId(student.studentId)}
-                              className="ml-0.5 text-primary"
+                              className="text-base-content/70 hover:text-primary"
                             >
-                              Ubah
+                              Tambah Keterangan
                             </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            icon={MessageSquarePlus}
-                            onClick={() => setNoteModalStudentId(student.studentId)}
-                            className="text-base-content/70 hover:text-primary"
-                          >
-                            Tambah Keterangan
-                          </Button>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
+                          )}
+                        </div>
+                      ) : null}
+                    </div>
 
-                  {/* Tombol pilihan status presensi ramah sentuh di HP maupun desktop */}
-                  <div
-                    role="radiogroup"
-                    aria-label={`Status presensi ${student.studentName}`}
-                    className="grid shrink-0 grid-cols-4 gap-1.5"
-                  >
-                    {ATTENDANCE_STATUS_OPTIONS.map((opt) => {
-                      const isSelected = student.status === opt.value
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          onClick={() => updateStudentStatus(student.studentId, opt.value)}
-                          className={`min-h-10 cursor-pointer rounded-field border px-2.5 text-xs font-semibold transition-colors sm:min-h-9 sm:px-3 ${
-                            isSelected
-                              ? STATUS_BUTTON_ACTIVE_CLASSES[opt.value]
-                              : 'border-base-300 bg-base-100 text-base-content/75 hover:bg-base-200'
-                          }`}
-                        >
-                          {ATTENDANCE_STATUS_LABELS[opt.value]}
-                        </button>
-                      )
-                    })}
+                    {/* Tombol pilihan status presensi ramah sentuh di HP maupun desktop */}
+                    <div
+                      role="radiogroup"
+                      aria-label={`Status presensi ${student.studentName}`}
+                      className="grid shrink-0 grid-cols-4 gap-1.5"
+                    >
+                      {ATTENDANCE_STATUS_OPTIONS.map((opt) => {
+                        const isSelected = student.status === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => updateStudentStatus(student.studentId, opt.value)}
+                            className={`min-h-10 cursor-pointer rounded-field border px-2.5 text-xs font-semibold transition-colors sm:min-h-9 sm:px-3 ${
+                              isSelected
+                                ? STATUS_BUTTON_ACTIVE_CLASSES[opt.value]
+                                : 'border-base-300 bg-base-100 text-base-content/75 hover:bg-base-200'
+                            }`}
+                          >
+                            {ATTENDANCE_STATUS_LABELS[opt.value]}
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </Card>
+                )
+              })}
+            </div>
+          )}
+        </Card>
+      )}
           </>
         ) : null}
 
@@ -803,12 +830,20 @@ function JournalEntryFormContent({
               {(isSubmitting) => (
                 <SubmitButton
                   isSubmitting={isSubmitting || saveMutation.isPending}
-                  loadingLabel="Menyimpan jurnal & presensi..."
+                  loadingLabel={
+                    isFutureMeetingDate
+                      ? 'Menyimpan jurnal...'
+                      : 'Menyimpan jurnal & presensi...'
+                  }
                   icon={Save}
                 >
-                  {preparation.mode === 'edit'
-                    ? 'Simpan Perubahan Jurnal & Presensi'
-                    : 'Simpan Jurnal & Presensi'}
+                  {isFutureMeetingDate
+                    ? preparation.mode === 'edit'
+                      ? 'Simpan Perubahan Jurnal'
+                      : 'Simpan Jurnal'
+                    : preparation.mode === 'edit'
+                      ? 'Simpan Perubahan Jurnal & Presensi'
+                      : 'Simpan Jurnal & Presensi'}
                 </SubmitButton>
               )}
             </form.Subscribe>
@@ -816,11 +851,13 @@ function JournalEntryFormContent({
         </div>
       </form>
 
-      <AttendanceNoteModal
-        target={noteModalTarget}
-        onSave={updateStudentNotes}
-        onClose={() => setNoteModalStudentId(null)}
-      />
+      {!isFutureMeetingDate ? (
+        <AttendanceNoteModal
+          target={noteModalTarget}
+          onSave={updateStudentNotes}
+          onClose={() => setNoteModalStudentId(null)}
+        />
+      ) : null}
     </>
   )
 }

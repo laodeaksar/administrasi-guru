@@ -75,13 +75,23 @@ export function QuestionBankView({
   const deleteQuestionMutation = useDeleteQuestionItemMutation()
   const deleteBlueprintMutation = useDeleteBlueprintMutation()
 
-  const [questionModalOpen, setQuestionModalOpen] = useState(false)
-  const [editingQuestion, setEditingQuestion] = useState<QuestionItemDto | null>(null)
-  const [detailQuestion, setDetailQuestion] = useState<QuestionItemDto | null>(null)
+  const [questionFormModal, setQuestionFormModal] = useState<{
+    open: boolean
+    row: QuestionItemDto | null
+  }>({ open: false, row: null })
+  const [questionDetailModal, setQuestionDetailModal] = useState<{
+    open: boolean
+    row: QuestionItemDto | null
+  }>({ open: false, row: null })
 
-  const [blueprintModalOpen, setBlueprintModalOpen] = useState(false)
-  const [editingBlueprintId, setEditingBlueprintId] = useState<string | null>(null)
-  const [detailBlueprintId, setDetailBlueprintId] = useState<string | null>(null)
+  const [blueprintFormModal, setBlueprintFormModal] = useState<{
+    open: boolean
+    row: string | null
+  }>({ open: false, row: null })
+  const [blueprintDetailModal, setBlueprintDetailModal] = useState<{
+    open: boolean
+    row: string | null
+  }>({ open: false, row: null })
 
   const options = optionsQuery.data
   const canManage = options?.canManage ?? role === USER_ROLES.TEACHER
@@ -185,14 +195,20 @@ export function QuestionBankView({
     [confirm, deleteBlueprintMutation, toast],
   )
 
+  const handleViewQuestion = useCallback((item: QuestionItemDto) => {
+    setQuestionDetailModal({ open: true, row: item })
+  }, [])
+
   const handleEditQuestion = useCallback((item: QuestionItemDto) => {
-    setEditingQuestion(item)
-    setQuestionModalOpen(true)
+    setQuestionFormModal({ open: true, row: item })
+  }, [])
+
+  const handleViewBlueprint = useCallback((blueprintId: string) => {
+    setBlueprintDetailModal({ open: true, row: blueprintId })
   }, [])
 
   const handleEditBlueprint = useCallback((blueprintId: string) => {
-    setEditingBlueprintId(blueprintId)
-    setBlueprintModalOpen(true)
+    setBlueprintFormModal({ open: true, row: blueprintId })
   }, [])
 
   const questionColumns = useMemo(
@@ -201,11 +217,18 @@ export function QuestionBankView({
         canManage,
         isHeadmaster,
         isDeleting: deleteQuestionMutation.isPending,
-        onView: setDetailQuestion,
+        onView: handleViewQuestion,
         onEdit: handleEditQuestion,
         onDelete: (item) => void handleDeleteQuestion(item),
       }),
-    [canManage, deleteQuestionMutation.isPending, handleDeleteQuestion, handleEditQuestion, isHeadmaster],
+    [
+      canManage,
+      deleteQuestionMutation.isPending,
+      handleDeleteQuestion,
+      handleEditQuestion,
+      handleViewQuestion,
+      isHeadmaster,
+    ],
   )
 
   const blueprintColumns = useMemo(
@@ -214,11 +237,18 @@ export function QuestionBankView({
         canManage,
         isHeadmaster,
         isDeleting: deleteBlueprintMutation.isPending,
-        onView: setDetailBlueprintId,
+        onView: handleViewBlueprint,
         onEdit: handleEditBlueprint,
         onDelete: (item) => void handleDeleteBlueprint(item),
       }),
-    [canManage, deleteBlueprintMutation.isPending, handleDeleteBlueprint, handleEditBlueprint, isHeadmaster],
+    [
+      canManage,
+      deleteBlueprintMutation.isPending,
+      handleDeleteBlueprint,
+      handleEditBlueprint,
+      handleViewBlueprint,
+      isHeadmaster,
+    ],
   )
 
   const headerActions = canManage ? (
@@ -227,10 +257,7 @@ export function QuestionBankView({
         <HeaderButton
           icon={Plus}
           disabled={!activeAcademicYear || assignments.length === 0}
-          onClick={() => {
-            setEditingQuestion(null)
-            setQuestionModalOpen(true)
-          }}
+          onClick={() => setQuestionFormModal({ open: true, row: null })}
         >
           Tambah Butir Soal
         </HeaderButton>
@@ -238,10 +265,7 @@ export function QuestionBankView({
         <HeaderButton
           icon={Plus}
           disabled={!activeAcademicYear || assignments.length === 0}
-          onClick={() => {
-            setEditingBlueprintId(null)
-            setBlueprintModalOpen(true)
-          }}
+          onClick={() => setBlueprintFormModal({ open: true, row: null })}
         >
           Susun Kisi-Kisi
         </HeaderButton>
@@ -422,10 +446,7 @@ export function QuestionBankView({
                       variant="primary"
                       size="sm"
                       icon={Plus}
-                      onClick={() => {
-                        setEditingQuestion(null)
-                        setQuestionModalOpen(true)
-                      }}
+                      onClick={() => setQuestionFormModal({ open: true, row: null })}
                     >
                       Tambah Butir Soal Pertama
                     </Button>
@@ -459,10 +480,7 @@ export function QuestionBankView({
                     variant="primary"
                     size="sm"
                     icon={Plus}
-                    onClick={() => {
-                      setEditingBlueprintId(null)
-                      setBlueprintModalOpen(true)
-                    }}
+                    onClick={() => setBlueprintFormModal({ open: true, row: null })}
                   >
                     Susun Kisi-Kisi Pertama
                   </Button>
@@ -477,42 +495,41 @@ export function QuestionBankView({
       {canManage ? (
         <>
           <QuestionFormModal
-            open={questionModalOpen}
-            editingItem={editingQuestion}
+            open={questionFormModal.open}
+            editingItem={questionFormModal.row}
             assignments={assignments}
             defaultAssignmentId={
               searchState.subjectAssignmentId !== 'all'
                 ? searchState.subjectAssignmentId
                 : assignments[0]?.id
             }
-            onClose={() => {
-              setQuestionModalOpen(false)
-              setEditingQuestion(null)
-            }}
+            onClose={() => setQuestionFormModal({ open: false, row: null })}
           />
 
           <BlueprintFormModal
-            open={blueprintModalOpen}
-            editingBlueprintId={editingBlueprintId}
+            open={blueprintFormModal.open}
+            editingBlueprintId={blueprintFormModal.row}
             assignments={assignments}
             defaultAssignmentId={
               searchState.subjectAssignmentId !== 'all'
                 ? searchState.subjectAssignmentId
                 : assignments[0]?.id
             }
-            onClose={() => {
-              setBlueprintModalOpen(false)
-              setEditingBlueprintId(null)
-            }}
+            onClose={() => setBlueprintFormModal({ open: false, row: null })}
           />
         </>
       ) : null}
 
-      <QuestionDetailModal item={detailQuestion} onClose={() => setDetailQuestion(null)} />
+      <QuestionDetailModal
+        open={questionDetailModal.open}
+        item={questionDetailModal.row}
+        onClose={() => setQuestionDetailModal({ open: false, row: null })}
+      />
 
       <BlueprintDetailModal
-        blueprintId={detailBlueprintId}
-        onClose={() => setDetailBlueprintId(null)}
+        open={blueprintDetailModal.open}
+        blueprintId={blueprintDetailModal.row}
+        onClose={() => setBlueprintDetailModal({ open: false, row: null })}
         renderExportActions={renderBlueprintExport}
       />
     </div>

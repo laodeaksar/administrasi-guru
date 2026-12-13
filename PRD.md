@@ -1,12 +1,13 @@
-# PRD: Aplikasi Web Administrasi Guru
+# PRD: Kasiaar — Aplikasi Web Administrasi Guru
 
-*Dokumen spesifikasi untuk AI Coding Builder (Cursor, Bolt.new, Lovable). Bagian bertanda `[...]` belum diinformasikan dan perlu dilengkapi oleh Project Owner. Jangan mengarang isinya.*
+*Dokumen spesifikasi proyek **Kasiaar**. Bagian bertanda `[...]` belum diinformasikan dan bersifat opsional hingga dilengkapi oleh Project Owner. Jangan mengarang isinya.*
 
 ## 1. Ringkasan Produk
 
-Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksanaan kelas harian, dan pengolahan nilai siswa, dengan acuan **Kurikulum Merdeka**.
+**Kasiaar** adalah aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksanaan kelas harian, dan pengolahan nilai siswa, dengan acuan **Kurikulum Merdeka**.
 
-- **Jenjang pendidikan:** diisi Admin lewat halaman Pengaturan Sekolah (`/pengaturan/sekolah`).
+- **Nama aplikasi:** Kasiaar (Kasiaar - Administrasi Guru).
+- **Jenjang pendidikan & hari masuk:** diisi Admin lewat halaman Pengaturan Sekolah (`/pengaturan/sekolah`), termasuk pola 5 hari (Senin–Jumat) atau 6 hari (Senin–Sabtu).
 - **Masalah yang diselesaikan:** `[Masalah utama belum dijelaskan]`
 - **Platform:** Web (bisa dibuka lewat browser di HP maupun laptop).
 - **Peran pengguna:** Guru, Wali Kelas, Kepala Sekolah, Admin, dan Siswa.
@@ -29,7 +30,7 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 - Peran terpisah dari Kepala Sekolah. Mengelola data dasar (kelas, siswa, mata pelajaran, penugasan guru) dan membuat akun Guru dan Siswa beserta kata sandinya.
 - Admin juga boleh **melihat** jurnal, presensi, dan nilai.
 - Admin **tidak** memiliki akses ke catatan sikap maupun catatan konseling.
-- Akun Admin **pertama** dibuat lewat *seed* (skrip yang dijalankan sekali untuk mengisi data awal ke database). Setelah itu Admin membuat akun Admin lain dan akun Kepala Sekolah. Email dan kata sandi awal diambil dari pengaturan lingkungan, tidak ditulis di dalam kode. `[Usulan, perlu konfirmasi]`
+- Akun Admin **pertama** dibuat lewat *seed* (skrip yang dijalankan sekali untuk mengisi data awal ke database). Setelah itu Admin membuat akun Admin lain dan akun Kepala Sekolah. Email dan kata sandi awal diambil dari pengaturan lingkungan, tidak ditulis di dalam kode.
 
 ### Siswa
 - Hanya **melihat** nilai dan absensi miliknya sendiri.
@@ -68,15 +69,15 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 
 ## 4. Fitur
 
-> Pembagian MVP dan fitur masa depan di bawah adalah **usulan** agar AI Builder fokus pada alur inti terlebih dahulu. `[Perlu konfirmasi Project Owner]`
+> Pembagian fitur MVP, Tahap 2, dan Tahap 3 di bawah ini telah disepakati bersama Project Owner dan seluruhnya sudah berjalan di aplikasi.
 
 ### 4.1 Fitur MVP (Wajib ada di rilis pertama)
 
-1. **Login dan hak akses per peran**: Guru, Wali Kelas, Kepala Sekolah, Admin, dan Siswa melihat menu dan data sesuai perannya (disebut *Role-Based Access*, yaitu pembagian hak akses berdasarkan peran). Pengguna bisa mengganti kata sandi sendiri, dan **wajib** menggantinya saat login pertama.
+1. **Login dan hak akses per peran**: Guru, Wali Kelas, Kepala Sekolah, Admin, dan Siswa melihat menu dan data sesuai perannya (disebut *Role-Based Access*, yaitu pembagian hak akses berdasarkan peran). Pengguna bisa mengganti kata sandi sendiri melalui modal global Ganti Kata Sandi (juga tersedia rute kompatibilitas `/ganti-kata-sandi`), **wajib** menggantinya saat login pertama, serta memiliki **dropdown profil akun di bilah samping** (*sidebar*) berisi detail akun, pintasan Pengaturan Akun & Ganti Kata Sandi, sakelar geser Mode Gelap, dan tombol Keluar (berdampingan dengan tombol mode gelap dan keluar di tajuk atas).
 2. **Data dasar**: Admin mengelola daftar kelas, siswa, mata pelajaran, dan penugasan guru ke kelas (*CRUD*, yaitu tambah, lihat, ubah, hapus). Admin juga membuat akun Guru dan Siswa serta men-**generate** kata sandinya.
 3. **Jadwal mengajar mingguan sederhana**: guru melihat jadwal mengajarnya per hari.
 4. **Jurnal mengajar harian**: form cepat berisi tanggal, kelas, materi yang diajarkan, catatan kejadian khusus, dan refleksi pembelajaran.
-5. **Presensi siswa**: pencatatan Hadir, Sakit, Izin, Alpa per mata pelajaran, dengan persentase kehadiran bulanan dan per semester dihitung otomatis.
+5. **Presensi siswa**: pencatatan Hadir, Sakit, Izin, Alpa per mata pelajaran—dilengkapi modal keterangan opsional (maksimal 250 karakter) saat memilih status **Sakit** atau **Izin**—dengan persentase kehadiran bulanan dan per semester dihitung otomatis.
 6. **Input dan rekap nilai**: nilai formatif (tugas harian, kuis) dan sumatif (tengah dan akhir semester) dengan pembobotan otomatis.
 7. **Ekspor PDF/Excel**: jurnal mengajar, rekap absensi, dan daftar nilai siap cetak.
 8. **Dashboard ringkasan**: jadwal hari ini dan grafik kehadiran siswa.
@@ -87,7 +88,7 @@ Aplikasi web administrasi guru yang membantu perencanaan pembelajaran, pelaksana
 Empat fitur berikut telah dipindahkan ke daftar **fitur aktif** (dikerjakan bertahap sesuai arahan Project Owner):
 
 1. **Catatan sikap dan konseling** (Tahap A — aktif): pencatatan karakter positif, pelanggaran tata tertib, prestasi non-akademik, dan konseling siswa di `/catatan-sikap`. Semua guru boleh mencatat ketiga kategori untuk siswa di kelas yang diampu. Akses baca: Guru pencatat, Wali Kelas (kelas perwaliannya), dan Kepala Sekolah (hanya baca); Admin dan Siswa tidak memiliki akses.
-2. **Kalender akademik** (Tahap B — aktif): pengaturan hari efektif sekolah mengikuti pola hari masuk di `/pengaturan/sekolah` (bawaan 5 hari Senin–Jumat, dapat diubah Admin ke 6 hari Senin–Sabtu), hari libur nasional, libur sekolah, dan kegiatan non-belajar yang diisi manual oleh Admin di `/pengaturan/kalender-akademik`. Hanya `libur_nasional` dan `libur_sekolah` yang mengurangi hari efektif semester (dihitung otomatis di server). Tampilan kalender baca-saja tersedia untuk semua peran di `/kalender-akademik`, dan terhubung ke `/jadwal-mengajar`, Dasbor, Prota/Prosem, serta peringatan non-pemblokir pada form `/jurnal-mengajar/catat`.
+2. **Kalender akademik** (Tahap B — aktif): pengaturan hari efektif sekolah mengikuti pola hari masuk di `/pengaturan/sekolah` (bawaan 5 hari Senin–Jumat, dapat diubah Admin ke 6 hari Senin–Sabtu), hari libur nasional, libur sekolah, dan kegiatan non-belajar yang diisi manual oleh Admin di `/pengaturan/kalender-akademik`. Hanya `libur_nasional` dan `libur_sekolah` yang mengurangi hari efektif semester (dihitung otomatis di server). Tampilan kalender baca-saja tersedia untuk semua peran di `/kalender-akademik` dilengkapi **popover detail agenda** saat tanggal bertanda agenda diklik/diketuk (nyaman di HP dan desktop), serta terhubung ke `/jadwal-mengajar`, Dasbor, Prota/Prosem, dan **aturan pemblokiran pencatatan jurnal baru pada hari libur/akhir pekan** di `/jurnal-mengajar/catat` (bagian Catatan Jurnal Mengajar, Presensi Siswa, dan tombol Simpan disembunyikan serta ditolak di server; jurnal lama pada tanggal libur tetap tampil untuk diubah, dan *Kegiatan Non-Belajar* tidak memblokir pencatatan).
 3. **Bank materi ajar** (Tahap C — aktif): guru menyimpan presentasi, modul PDF, tautan video, dan LKPD di `/bank-materi` memakai tautan online (selalu aktif) maupun unggah file (maksimal 4 MB; format PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) melalui Supabase Storage atau Cloudflare R2 yang dipilih lewat pengaturan lingkungan (`process.env`). Guru hanya dapat mengubah/menghapus materi miliknya; Kepala Sekolah dan Siswa hanya membaca; Admin tidak memiliki akses.
 4. **Dashboard progres ketercapaian materi** (Tahap D — aktif, terhubung Prosem Tahap 3B): target pertemuan otomatis mengambil jumlah rencana pertemuan dari **Prosem yang sudah disetujui Kepala Sekolah**, dengan **target manual** (melalui modal **Atur Target** di `/dasbor`) sebagai cadangan bila belum ada Prosem disetujui atau jika Prosem dikembalikan ke draft. Progres dihitung di server dari jumlah jurnal mengajar dibagi target pertemuan aktif (maksimal 100%, kosong secara bawaan tanpa pembagian nol). Dasbor Guru menampilkan grafik ketercapaian per kelas dan mata pelajaran dengan TanStack Charts; Dasbor Kepala Sekolah menampilkan progres seluruh guru (hanya membaca) dengan penanda **Tertinggal** bagi progres di bawah 50% dari target.
 
@@ -110,8 +111,8 @@ Nilai yang bisa berbeda antar sekolah dibuat sebagai **pengaturan di dalam aplik
 | Route | Pengguna | Isi |
 | --- | --- | --- |
 | `/pengaturan` | Semua peran | Menu pengaturan. Hanya menampilkan menu yang boleh dibuka oleh perannya |
-| `/pengaturan/akun` | Semua peran | Profil (nama, email atau NISN, peran; hanya dibaca), tombol menuju `/ganti-kata-sandi`, dan Theme toggle |
-| `/pengaturan/sekolah` | Admin | Nama sekolah dan jenjang pendidikan |
+| `/pengaturan/akun` | Semua peran | Profil (nama, email atau NISN, NIP untuk staf, peran; hanya dibaca), tombol **Ganti Kata Sandi** (membuka modal global ganti kata sandi), dan Theme toggle |
+| `/pengaturan/sekolah` | Admin | Nama sekolah, jenjang pendidikan, dan pola hari masuk sekolah (5 hari Senin–Jumat atau 6 hari Senin–Sabtu) |
 | `/pengaturan/tahun-ajaran` | Admin | Tambah, ubah, hapus tahun ajaran dan semester, serta tandai satu yang **aktif** (hanya boleh satu) |
 | `/pengaturan/penilaian` | Admin | Rentang nilai (terendah dan tertinggi), batas ketuntasan, **ambang nilai pengayaan** (opsional, kosong bawaan), dan aturan nilai remedial (menggantikan nilai awal, atau dibatasi nilai maksimal) |
 | `/pengaturan/presensi` | Admin | Apakah status Sakit dihitung hadir, dan apakah status Izin dihitung hadir |
@@ -130,18 +131,18 @@ Nilai yang bisa berbeda antar sekolah dibuat sebagai **pengaturan di dalam aplik
 
 ## 5. Panduan Logika Aplikasi
 
-- **Login:** Staf (Guru, Kepala Sekolah, Admin) masuk dengan **email** dan kata sandi. Siswa masuk dengan **NISN** dan kata sandi. Saat tombol Masuk ditekan, cocokkan dengan data akun. Jika cocok, arahkan ke Dashboard sesuai peran. Jika tidak cocok, tampilkan pesan "Email/NISN atau kata sandi salah". `[Usulan: satu kolom isian berlabel Email atau NISN untuk semua pengguna]`
-- **Akun dan kata sandi:** Tidak ada pendaftaran mandiri. Akun Guru dan Siswa dibuat oleh Admin. Saat Admin menekan tombol Generate, sistem membuat kata sandi acak yang memenuhi semua syarat pada bagian 7.5, menampilkannya **satu kali** beserta tombol Salin, lalu menyimpannya dalam bentuk terenkripsi. Jika pengguna lupa kata sandi, Admin men-generate kata sandi baru. `[Usulan, perlu konfirmasi: tampil satu kali dan reset lewat generate ulang]`
-- **Ganti kata sandi:** Semua pengguna boleh mengganti kata sandinya sendiri lewat halaman Ganti Kata Sandi (`/ganti-kata-sandi`). Kata sandi hasil generate **wajib diganti saat login pertama**: sistem mencatat status wajib ganti, dan selama status itu aktif pengguna hanya bisa membuka halaman Ganti Kata Sandi. Form berisi kata sandi lama, kata sandi baru, dan konfirmasi kata sandi baru, dengan Password strength indicator dan Password requirements popover. Setelah berhasil, status wajib ganti dicabut dan pengguna masuk ke Dashboard. Status wajib ganti juga berlaku setelah Admin men-generate ulang kata sandi, dan untuk akun Admin dari seed. `[Usulan, perlu konfirmasi]`
+- **Login:** Staf (Guru, Kepala Sekolah, Admin) masuk dengan **email** dan kata sandi. Siswa masuk dengan **NISN** dan kata sandi, memakai satu kolom isian berlabel **Email atau NISN**. Saat tombol Masuk ditekan, cocokkan dengan data akun. Jika cocok, arahkan ke Dashboard sesuai peran. Jika tidak cocok, tampilkan pesan "Email/NISN atau kata sandi salah".
+- **Akun dan kata sandi:** Tidak ada pendaftaran mandiri. Akun Guru dan Siswa dibuat oleh Admin. Saat Admin menekan tombol Generate, sistem membuat kata sandi acak yang memenuhi semua syarat pada bagian 7.5, menampilkannya **satu kali** melalui modal khusus beserta tombol Salin, lalu menyimpannya dalam bentuk terenkripsi. Jika pengguna lupa kata sandi, Admin men-generate kata sandi baru (reset lewat generate ulang).
+- **Ganti kata sandi:** Semua pengguna boleh mengganti kata sandinya sendiri melalui **modal global Ganti Kata Sandi** yang dapat dibuka dari dropdown profil di bilah samping, halaman `/pengaturan/akun`, maupun tautan kompatibilitas `/ganti-kata-sandi`. Kata sandi hasil generate **wajib diganti saat login pertama**: sistem mencatat status wajib ganti, dan selama status itu aktif pengguna diarahkan ke `/dasbor` dengan modal Ganti Kata Sandi yang terbuka otomatis dan tidak dapat ditutup hingga selesai. Form berisi kata sandi lama, kata sandi baru, dan konfirmasi kata sandi baru, dengan Password strength indicator dan Password requirements popover. Setelah berhasil, status wajib ganti dicabut dan pengguna langsung memakai Dashboard. Status wajib ganti juga berlaku setelah Admin men-generate ulang kata sandi, dan untuk akun Admin dari seed.
 - **Pembatasan akses:** Guru hanya melihat dan mengubah data kelas dan mata pelajaran yang ia ampu. Wali Kelas hanya **membaca** data kelas perwaliannya. Kepala Sekolah **membaca** semua data dan memantau kelengkapan. Admin mengelola data dasar dan akun pengguna. Admin juga boleh melihat jurnal, presensi, dan nilai. Siswa hanya membaca data dirinya sendiri.
-- **Jurnal mengajar:** Saat guru memilih jadwal dan menekan Simpan, simpan tanggal, kelas, mata pelajaran, materi, catatan kejadian, dan refleksi sebagai satu entri jurnal.
-- **Presensi:** Saat guru memilih kelas, mata pelajaran, dan tanggal, tampilkan daftar siswa. Saat Simpan ditekan, simpan status tiap siswa. Jika presensi tanggal itu sudah ada, perbarui, jangan buat data ganda.
+- **Jurnal mengajar & pembatasan hari libur:** Saat guru memilih jadwal dan menekan Simpan, simpan tanggal, kelas, mata pelajaran, materi, catatan kejadian, dan refleksi sebagai satu entri jurnal. Jika tanggal pada **pencatatan jurnal baru** jatuh pada **Libur Nasional**, **Libur Sekolah**, atau **akhir pekan** di luar pola hari masuk sekolah (5 atau 6 hari/minggu), layar menampilkan peringatan serta **menyembunyikan bagian 2 (Catatan Jurnal Mengajar), bagian 3 (Presensi Siswa), dan tombol Simpan**, dan server menolak penyimpanan baru (HTTP `400`). Khusus **jurnal lama** yang sudah tercatat pada tanggal libur/akhir pekan tetap ditampilkan bagian 2 dan 3 agar bisa diperbaiki pada tanggal yang sama, namun pemindahan jurnal lama ke tanggal libur/akhir pekan tetap ditolak di server. *Kegiatan Non-Belajar* tidak memblokir pencatatan jurnal.
+- **Presensi:** Saat guru memilih kelas, mata pelajaran, dan tanggal, tampilkan daftar siswa. Khusus apabila **tanggal pertemuan melewati hari ini**, bagian **3. Presensi Siswa** disembunyikan beserta banner info singkat dan tombol berubah menjadi **Simpan Jurnal**, sehingga guru tetap bisa menyimpan jurnal mengajar saja tanpa mengisi presensi siswa (server mengizinkan presensi kosong untuk tanggal mendatang, menolak kiriman presensi baru untuk tanggal mendatang, dan tidak menghapus data presensi lama jika sudah ada). Pada tanggal hari ini atau sudah lewat, saat guru memilih status **Sakit** atau **Izin**, muncul **modal keterangan opsional** (maksimal 250 karakter) untuk mencatat alasan singkat; bila status diubah kembali ke Hadir atau Alpa, keterangan otomatis dikosongkan. Saat Simpan ditekan, simpan status dan keterangan tiap siswa. Jika presensi tanggal itu sudah ada, perbarui, jangan buat data ganda.
 - **Persentase kehadiran:** Jumlah pertemuan siswa berstatus Hadir dibagi total pertemuan, dikali 100 persen, dihitung per bulan dan per semester. Apakah Sakit dan Izin dihitung hadir mengikuti `/pengaturan/presensi`.
 - **Pembobotan nilai:** Nilai akhir adalah jumlah dari nilai tiap komponen dikali bobotnya. Bobot mengikuti kategori penilaian yang diatur Guru di `/pengaturan/kategori-penilaian`. Tolak nilai kosong atau di luar rentang yang diatur di `/pengaturan/penilaian`.
 - **Ekspor:** Saat tombol Unduh ditekan, buat file PDF atau Excel dari data yang sedang ditampilkan, memakai pustaka gratis (tanpa layanan berbayar).
 - **Pemantauan Kepala Sekolah:** Tampilkan status kelengkapan per guru: sudah atau belum mengisi jurnal, presensi, dan nilai pada periode yang dipilih.
 - **Catatan sikap dan konseling:** Guru mencatat kejadian positif, pelanggaran, atau konseling bagi siswa di kelas yang ia ampu di `/catatan-sikap`. Guru hanya melihat catatan buatannya sendiri; Wali Kelas melihat catatan buatannya sendiri serta seluruh catatan siswa di kelas perwaliannya; Kepala Sekolah hanya membaca semua catatan; Admin dan Siswa tidak memiliki akses.
-- **Kalender akademik dan hari efektif:** Pola hari masuk sekolah diatur oleh Admin di `/pengaturan/sekolah` (`5` hari Senin–Jumat sebagai bawaan, atau `6` hari Senin–Sabtu) dan otomatis menyelaraskan Kalender Akademik, perhitungan minggu efektif Prota/Prosem, serta pilihan hari pada Jadwal Mengajar. Admin mengisi manual hari libur nasional, libur sekolah, dan kegiatan non-belajar di `/pengaturan/kalender-akademik`. Server menghitung hari efektif per semester dengan mengurangi hari sekolah hanya untuk `libur_nasional` dan `libur_sekolah` (kegiatan non-belajar tidak mengurangi hari efektif). Semua peran dapat melihat kalender di `/kalender-akademik`, dan `/jadwal-mengajar`, Dasbor, serta form `/jurnal-mengajar/catat` menandai hari libur (peringatan di jurnal tidak memblokir penyimpanan).
+- **Kalender akademik dan hari efektif:** Pola hari masuk sekolah diatur oleh Admin di `/pengaturan/sekolah` (`5` hari Senin–Jumat sebagai bawaan, atau `6` hari Senin–Sabtu) dan otomatis menyelaraskan Kalender Akademik, perhitungan minggu efektif Prota/Prosem, pilihan hari pada Jadwal Mengajar, serta pemeriksaan akhir pekan pada form jurnal. Admin mengisi manual hari libur nasional, libur sekolah, dan kegiatan non-belajar di `/pengaturan/kalender-akademik`. Server menghitung hari efektif per semester dengan mengurangi hari sekolah hanya untuk `libur_nasional` dan `libur_sekolah` (kegiatan non-belajar tidak mengurangi hari efektif). Semua peran dapat melihat kalender di `/kalender-akademik` dan mengklik/mengetuk tanggal bertanda agenda untuk membuka **popover detail agenda** (tanggal, jenis, keterangan, dan rentang tanggal). Penanda hari libur juga terhubung ke `/jadwal-mengajar`, Dasbor, dan aturan pemblokiran jurnal baru pada `/jurnal-mengajar/catat`.
 - **Bank materi ajar:** Guru dapat menyimpan materi melalui tautan online (selalu aktif) atau unggah file (maksimal 4 MB; format PDF, PPT/PPTX, DOC/DOCX, JPG/PNG) di `/bank-materi` dengan pemeriksaan jenis dan ukuran file di server. Guru hanya mengubah dan menghapus materi miliknya sendiri; Kepala Sekolah dan Siswa hanya membaca; Admin tidak memiliki akses.
 - **Progres ketercapaian materi:** Server otomatis mengambil target jumlah pertemuan per semester dari **Prosem yang sudah disetujui Kepala Sekolah**, dan memakai **target manual** guru (dari modal **Atur Target** di `/dasbor`) sebagai cadangan bila belum ada Prosem disetujui. Progres dihitung dari jumlah jurnal dibagi target pertemuan aktif (maksimal 100%, aman tanpa pembagian nol saat target belum diisi). Kepala Sekolah memantau progres semua guru (hanya membaca) dengan penanda **Tertinggal** untuk progres di bawah 50%.
 - **Perangkat ajar (CP/ATP, Modul Ajar, Prota, dan Prosem):** Guru menyusun perangkat ajar untuk penugasan mengajarnya sendiri di `/perangkat-ajar` memakai komponen Standar Kurikulum Merdeka dan lampiran file opsional (mengikuti pengaturan unggah Admin). Khusus Prota dan Prosem, server menyediakan acuan **hari efektif** dan **pekan efektif** otomatis dari Kalender Akademik serta saran JP/pertemuan mingguan dari Jadwal Mengajar (boleh disesuaikan guru). Guru menyimpan sebagai `draft`, lalu mengirim ke `menunggu_review`. Hanya **Kepala Sekolah** yang dapat menyetujui (`disetujui`) atau mengembalikan ke `draft` beserta catatan review. Dokumen `disetujui` terkunci dari perubahan maupun penghapusan sampai dikembalikan ke `draft`. Form Jurnal Mengajar (`/jurnal-mengajar/catat`) mendukung pemilihan Modul Ajar secara opsional tanpa memengaruhi jurnal lama.
@@ -149,8 +150,8 @@ Nilai yang bisa berbeda antar sekolah dibuat sebagai **pengaturan di dalam aplik
 - **Analisis butir soal, remedial, dan pengayaan:** Di `/analisis-soal`, Guru memilih asesmen miliknya, mengatur daftar butir soal (impor dari Kisi-Kisi atau manual), dan mengisi skor per butir tiap siswa tanpa mengubah rumus nilai akhir di menu Nilai. Server menghitung **Tingkat Kesukaran (P)** (*rata-rata skor ÷ skor maksimal*) dan **Daya Pembeda (D)** (*rata-rata proporsi 50% kelompok atas − 50% kelompok bawah*) sesuai kategori **Standar Arikunto** dengan perlindungan penuh terhadap pembagian nol. Daftar **Remedial** mengikuti Batas Ketuntasan (dengan tombol menuju `/nilai/$assessmentId`), dan daftar **Pengayaan** mengikuti **Ambang Nilai Pengayaan** dari `/pengaturan/penilaian`. Kepala Sekolah dan Admin hanya membaca; Siswa ditolak di server.
 - **Supervisi digital Kepala Sekolah:** Di `/supervisi`, Kepala Sekolah memantau kelengkapan per guru (perangkat ajar, jurnal, presensi, dan nilai pada semester aktif atau bulan terpilih tanpa skor kinerja guru), meninjau perangkat ajar yang menunggu review lalu menyetujui atau mengembalikannya ke draft dengan catatan revisi yang tersimpan pada riwayat tabel `catatan_supervisi` (terbaca oleh Guru di `/perangkat-ajar`), serta mengekspor laporan supervisi ke PDF dan Excel. Admin hanya membaca dan mengekspor (persetujuan/pengembalian ditolak `403` di server); Guru dan Siswa ditolak (`403`) mengakses `/supervisi`. Dasbor Kepala Sekolah menampilkan ringkasan perangkat ajar menunggu review dengan tautan langsung ke antrean.
 - **Konfirmasi hapus:** Sebelum menghapus data apa pun, tampilkan pesan konfirmasi.
-- **Tampilan:** Harus nyaman dipakai di layar HP.
-- **Setelah Simpan:** Saat data berhasil disimpan, tampilkan toast berhasil lalu kembalikan pengguna ke **halaman sebelumnya**, lengkap dengan pencarian, filter, dan nomor halaman yang tadi dipakai. Jika gagal, tetap di form, tampilkan toast gagal, dan jangan hapus isian pengguna. Pengecualian: setelah ganti kata sandi wajib saat login pertama, pengguna masuk ke Dashboard.
+- **Tampilan & navigasi profil:** Harus nyaman dipakai di layar HP (*mobile first*). Bagian bawah bilah samping (sidebar desktop & laci menu HP) menyediakan **dropdown profil pengguna** berisi detail akun (nama, email/NISN, NIP, peran/Wali Kelas), pintasan **Pengaturan Akun** dan **Ganti Kata Sandi**, sakelar geser **Mode Gelap**, serta tombol **Keluar**. Tombol pengalih mode gelap dan Keluar juga tetap tersedia di tajuk atas (*header*).
+- **Setelah Simpan:** Saat data berhasil disimpan, tampilkan toast berhasil lalu kembalikan pengguna ke **halaman sebelumnya**, lengkap dengan pencarian, filter, dan nomor halaman yang tadi dipakai. Jika gagal, tetap di form, tampilkan toast gagal, dan jangan hapus isian pengguna. Pengecualian: setelah ganti kata sandi wajib saat login pertama, modal ditutup dan pengguna langsung memakai Dashboard.
 
 ## 6. Struktur Data (Database)
 
@@ -167,7 +168,7 @@ Database menyimpan semua data aplikasi dalam tabel-tabel yang saling terhubung (
 | pengampu_mapel | Guru mana mengajar mata pelajaran apa di kelas mana, beserta target pertemuan per semester (opsional) | MVP |
 | jadwal_mengajar | Hari, jam mulai, dan jam selesai untuk tiap penugasan mengajar | MVP |
 | jurnal_mengajar | Tanggal, pertemuan ke berapa, materi, catatan kejadian, refleksi | MVP |
-| presensi_siswa | Status Hadir, Sakit, Izin, Alpa per siswa di tiap jurnal | MVP |
+| presensi_siswa | Status Hadir, Sakit, Izin, Alpa beserta keterangan opsional (untuk Sakit/Izin) per siswa di tiap jurnal | MVP |
 | kategori_penilaian | Jenis penilaian (misalnya Tugas Harian, SAS) beserta bobot persennya | MVP |
 | asesmen | Satu sesi ulangan atau tugas: judul, tanggal, batas ketercapaian | MVP |
 | nilai_siswa | Nilai awal, nilai remedial, nilai akhir, dan catatan per siswa | MVP |
@@ -235,21 +236,30 @@ Database menyimpan semua data aplikasi dalam tabel-tabel yang saling terhubung (
 
 ### 7.2 Komponen Reusable (dipakai ulang di semua halaman)
 
-| Komponen | Perilaku |
-| --- | --- |
-| Modal | Di HP muncul dari bawah layar, di desktop muncul di tengah layar |
-| use-confirm | Dialog konfirmasi dari Modal, **selalu di tengah** layar baik di HP maupun desktop. Ikon, warna, dan teks menyesuaikan kondisi: hapus data (ikon sampah, tombol merah), peringatan (ikon peringatan), atau konfirmasi biasa (ikon info) |
-| Toast | Notifikasi singkat setelah aksi (berhasil atau gagal). Di HP muncul di tengah atas layar, di desktop di pojok kanan atas |
-| Page header dan header button | Judul halaman beserta tombol aksi di sampingnya, misalnya Tambah atau Unduh |
-| Data table | Tabel standar dengan pencarian, urutan, dan pembagian halaman. Otomatis menampilkan empty state saat kosong dan loading state saat memuat |
-| Empty state | Ikon dan pesan singkat saat data masih kosong |
-| Loading state | Tampilan kerangka abu-abu (skeleton) saat data sedang dimuat |
-| Form fields | Kolom isian standar (teks, angka, tanggal, pilihan) dengan label dan pesan error yang seragam |
-| Password strength indicator | Batang kekuatan kata sandi di bawah kolom password, dengan label tingkat (Lemah, Sedang, Kuat). Warnanya mengikuti tema: merah, kuning, hijau. Berubah langsung saat pengguna mengetik |
-| Password requirements popover | Kotak kecil berisi daftar syarat kata sandi, muncul saat kolom password dipilih. Syarat yang **belum terpenuhi** memakai ikon bulat kosong. Syarat yang **sudah terpenuhi** memakai ikon bulat dengan tanda centang berwarna hijau. Berubah langsung saat pengguna mengetik |
-| Theme toggle | Tombol ganti tema terang atau gelap |
+| Kelompok | Komponen | Perilaku |
+| --- | --- | --- |
+| Tata Letak | `AppShell` | Kerangka utama halaman setelah masuk (bilah samping desktop, laci menu HP, tajuk atas, serta pemasangan modal global Ganti Kata Sandi) |
+| Tata Letak | `SidebarUserDropdown` | Dropdown profil di bagian bawah bilah samping: detail akun (nama, email/NISN, NIP, peran/Wali Kelas), pintasan **Pengaturan Akun** & **Ganti Kata Sandi**, sakelar geser **Mode Gelap**, dan tombol **Keluar** |
+| Tata Letak | `ThemeToggle` | Pengalih tema terang atau gelap dalam dua bentuk: tombol (`button`) untuk tajuk atas/pengaturan dan sakelar geser (`switch`) untuk dropdown profil bilah samping |
+| Kartu & Struktur | `Card` (`card-styles`) | Kartu seragam untuk seluruh permukaan konten dengan ukuran jarak dalam (*padding*) baku (`none`, `sm`, `md`, `lg`), variasi warna tema DaisyUI, dan dukungan gaya kartu interaktif |
+| Kartu & Struktur | `StatCard` | Kartu angka ringkasan standar (label, angka utama, ikon opsional, dan keterangan) untuk Dasbor dan ringkasan laporan |
+| Kartu & Struktur | `PageHeader` & `HeaderButton` | Judul halaman, keterangan singkat, tombol kembali opsional, dan tombol aksi utama di samping judul |
+| Tombol & Navigasi | `Button` & `LinkButton` | Tombol aksi dan tombol tautan seragam dengan variasi warna tema, ukuran, ikon, serta status memuat (*loading*) |
+| Tombol & Navigasi | `Badge` & `SubjectCodeBadge` | Lencana status seragam (warna mengikuti tema) serta lencana kode mata pelajaran baku |
+| Tombol & Navigasi | `Tabs` | Navigasi tab seragam untuk berpindah sub-bagian di dalam satu halaman |
+| Tabel & Data | `DataTable` & `TableRowActions` | Tabel standar dengan pencarian, urutan, pembagian halaman (otomatis menampilkan `EmptyState` dan `LoadingState`) serta kumpulan tombol aksi baris yang seragam |
+| Tabel & Data | `EmptyState` & `LoadingState` | Tampilan ikon & pesan singkat saat data kosong serta kerangka abu-abu (*skeleton*) saat memuat |
+| Dialog & Umpan Balik | `Modal` | Dialog standar: di HP muncul dari bawah layar (*bottom sheet*), di desktop muncul di tengah layar |
+| Dialog & Umpan Balik | `ConfirmDialog` (`use-confirm`) | Dialog konfirmasi berbasis `Modal`, **selalu di tengah** layar baik di HP maupun desktop; ikon, warna, dan teks menyesuaikan kondisi (hapus, peringatan, konfirmasi biasa) |
+| Dialog & Umpan Balik | `GeneratedPasswordModal` | Modal khusus Admin yang menampilkan kata sandi hasil generate **satu kali** lengkap dengan tombol Salin |
+| Dialog & Umpan Balik | `Toast` | Notifikasi singkat setelah aksi (berhasil atau gagal). Di HP muncul di tengah atas layar, di desktop di pojok kanan atas |
+| Dialog & Umpan Balik | `RootError` | Kartu tampilan aman saat terjadi galat tak terduga di tingkat halaman/aplikasi |
+| Input & Formulir | `Input`, `Select`, `SearchInput` | Kolom input teks/angka/tanggal, daftar pilihan, dan kotak pencarian dengan gaya dan pesan galat seragam |
+| Input & Formulir | `CheckboxField`, `RadioField`, `TextareaField`, `SubmitButton`, `FormErrorAlert`, `FieldError` | Komponen formulir baku untuk kotak centang, pilihan radio, teks panjang, tombol simpan dengan status memuat, peringatan galat form, dan pesan galat kolom |
+| Kata Sandi | `PasswordStrengthIndicator` | Batang kekuatan kata sandi di bawah kolom password dengan label tingkat (Lemah, Sedang, Kuat) berwarna mengikuti tema dan berubah langsung saat mengetik |
+| Kata Sandi | `PasswordRequirementsPopover` | Daftar syarat kata sandi yang muncul saat kolom password dipilih: belum terpenuhi = bulat kosong, sudah terpenuhi = bulat bercentang hijau |
 
-> **Instruksi untuk AI Builder:** Buat komponen ini lebih dulu, lalu pakai di semua halaman. Jangan membuat versi tersendiri di tiap halaman.
+> **Instruksi untuk AI Builder:** Seluruh komponen di atas sudah tersedia di `src/components/`. Wajib pakai ulang komponen tersebut di semua halaman dan jangan membuat versi kartu, tombol, modal, atau isian formulir tersendiri.
 
 ### 7.3 Status Halaman di Alamat URL
 
@@ -261,9 +271,8 @@ Pencarian, urutan, nomor halaman, dan filter (misalnya kelas, mata pelajaran, ta
 
 Data yang dibutuhkan banyak halaman disediakan **sekali** di akar aplikasi lewat `createRootRouteWithContext` dari TanStack Router, lalu bisa dipakai semua halaman tanpa diambil berulang. Isinya antara lain:
 
-- **Session**: data login saat ini, yaitu siapa yang sedang masuk beserta perannya (dari Better Auth).
+- **Session**: data login saat ini, yaitu siapa yang sedang masuk, perannya, serta status wajib ganti kata sandi (dari Better Auth).
 - **queryClient**: pengelola data milik React Query, dibutuhkan agar data bisa disiapkan di server (SSR).
-- `[Data bersama lain bila ada]`
 
 > **Instruksi untuk AI Builder:** Ambil session satu kali saat halaman dibuka, lalu teruskan lewat context. Jangan mengambil session ulang di tiap halaman. Halaman yang butuh login memeriksa session dari context sebelum tampil: jika belum login, arahkan ke halaman Masuk. Jika perannya tidak berhak, tampilkan halaman tanpa akses. Menu dan tombol juga membaca peran dari context agar tampilannya sesuai peran (Guru, Wali Kelas, Kepala Sekolah, Admin, Siswa).
 
@@ -302,7 +311,10 @@ TanStack React Query menjadi satu-satunya jalur antara layar dan server. Istilah
 
 ## 8. Catatan Keputusan & Hal Opsional
 
-- Seluruh pembagian fitur MVP, Tahap 2, dan Tahap 3 (Tahap A–E) telah dikonfirmasi dan selesai dibangun.
-- Pengisian jadwal mengajar telah diputuskan menjadi wewenang **Admin** (Guru & Kepala Sekolah hanya membaca).
+- Seluruh pembagian fitur MVP, Tahap 2, dan Tahap 3 (Tahap A–E) telah disahkan dan selesai dibangun.
+- Identitas produk menggunakan nama **Kasiaar** (*Kasiaar - Administrasi Guru*).
+- Seluruh keputusan mekanisme akun telah disahkan: masuk lewat satu kolom **Email atau NISN**, akun Admin awal dari *seed* berbasis variabel lingkungan, kata sandi hasil generate tampil satu kali dengan tombol Salin & reset lewat generate ulang, kewajiban ganti kata sandi saat login pertama/setelah reset melalui modal global, serta pemetaan indikator kekuatan kata sandi (0–2 syarat Lemah, 3–4 Sedang, 5 Kuat).
+- Pengisian jadwal mengajar dikelola oleh **Admin** (Guru & Kepala Sekolah hanya membaca), dan pola hari masuk sekolah (5 atau 6 hari) diatur Admin di `/pengaturan/sekolah`.
+- Pencatatan jurnal baru pada hari libur kalender akademik (`libur_nasional`, `libur_sekolah`) dan akhir pekan disembunyikan form isiannya (bagian 2, 3, dan tombol Simpan) serta ditolak di server; khusus jurnal lama yang sudah ada pada tanggal tersebut tetap dapat dibuka dan diperbaiki.
+- Penyeragaman gaya kartu memakai komponen pakai ulang `Card` (padding baku `none`, `sm`, `md`, `lg`) dan `StatCard` di seluruh halaman, serta kontrol akun di bilah samping memakai `SidebarUserDropdown` berdampingan dengan tombol mode gelap dan keluar di tajuk atas.
 - `[Masalah utama yang ingin diselesaikan — opsional untuk dilengkapi di ringkasan produk]`
-- `[Aturan khusus pemetaan kekuatan kata sandi bila ingin diubah dari bawaan: 0–2 syarat Lemah, 3–4 Sedang, 5 Kuat]`

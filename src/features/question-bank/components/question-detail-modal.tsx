@@ -10,6 +10,7 @@ import {
 import type { QuestionItemDto } from '@/shared/types/question-bank'
 
 export interface QuestionDetailModalProps {
+  open: boolean
   item: QuestionItemDto | null
   onClose: () => void
 }
@@ -21,10 +22,10 @@ function getDifficultyBadgeVariant(difficulty: QuestionDifficulty): 'success' | 
 }
 
 // Modal pratinjau lengkap satu Butir Soal (beserta pilihan jawaban & kunci/pedoman)
-export function QuestionDetailModal({ item, onClose }: QuestionDetailModalProps) {
+export function QuestionDetailModal({ open, item, onClose }: QuestionDetailModalProps) {
   return (
     <Modal
-      open={Boolean(item)}
+      open={open && Boolean(item)}
       onClose={onClose}
       title="Detail Butir Soal"
       description={

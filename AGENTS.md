@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Panduan kerja untuk AI Coding Agent (Cursor, Bolt.new, Lovable, dan sejenisnya) pada proyek **Aplikasi Web Administrasi Guru**.
+Panduan kerja untuk AI Coding Agent (Cursor, Bolt.new, Lovable, dan sejenisnya) pada proyek **Kasiaar — Aplikasi Web Administrasi Guru**.
 
 Project Owner **bukan programmer**. Jelaskan hasil kerja dengan bahasa sederhana dan hindari istilah teknis tanpa penjelasan singkat.
 
@@ -40,10 +40,10 @@ TanStack Start + TanStack Redact, TanStack Router (SSR) + Router SSR Query, Reac
 ### Akun dan login
 - Satu sistem akun saja: tabel `users` digabung dengan tabel pengguna Better Auth. NIP dan peran ditambahkan di sana. Jangan buat kolom kata sandi sendiri.
 - **Tidak ada pendaftaran mandiri.** Akun Guru dan Siswa dibuat oleh Admin.
-- Kata sandi dibuat lewat tombol **Generate** di halaman Admin. Pembuatannya dilakukan di server (acak, memenuhi syarat: minimal 8 karakter, huruf besar, huruf kecil, angka, simbol). Tampilkan satu kali dengan tombol Salin dan jangan simpan dalam bentuk teks biasa. Reset dilakukan Admin dengan generate ulang. `[Usulan, perlu konfirmasi]`
-- **Login:** staf (guru, kepala sekolah, admin) memakai email dan kata sandi. Siswa memakai **NISN** dan kata sandi. Akun siswa dihubungkan ke tabel `siswa` lewat NISN. Tetap memakai Better Auth. `[Usulan: satu kolom isian Email atau NISN]`
-- **Ganti kata sandi:** semua pengguna boleh mengganti kata sandi sendiri di `/ganti-kata-sandi` (kata sandi lama, baru, konfirmasi, dengan password strength indicator dan requirements popover). Kata sandi hasil generate **wajib diganti saat login pertama**: simpan status wajib ganti di tabel pengguna, bawa lewat session di router context, dan selama aktif arahkan pengguna hanya ke halaman Ganti Kata Sandi. Berlaku juga setelah generate ulang dan untuk Admin dari seed. Setelah berhasil, status dicabut dan pengguna masuk ke Dashboard. `[Usulan, perlu konfirmasi]`
-- Akun Admin **pertama** dibuat lewat **seed** (skrip sekali jalan). Email dan kata sandi awalnya dari pengaturan lingkungan, bukan ditulis di kode, dan harus memenuhi aturan kata sandi. Setelah itu Admin membuat akun Admin lain dan Kepala Sekolah. `[Usulan, perlu konfirmasi]`
+- Kata sandi dibuat lewat tombol **Generate** di halaman Admin. Pembuatannya dilakukan di server (acak, memenuhi syarat: minimal 8 karakter, huruf besar, huruf kecil, angka, simbol). Tampilkan satu kali melalui `GeneratedPasswordModal` dengan tombol Salin dan jangan simpan dalam bentuk teks biasa. Reset dilakukan Admin dengan generate ulang.
+- **Login:** staf (guru, kepala sekolah, admin) memakai email dan kata sandi. Siswa memakai **NISN** dan kata sandi. Halaman `/masuk` memakai satu kolom isian **Email atau NISN**, dan akun siswa dihubungkan ke tabel `siswa` lewat NISN dengan tetap memakai Better Auth.
+- **Ganti kata sandi:** semua pengguna boleh mengganti kata sandi sendiri melalui **modal global Ganti Kata Sandi** (`ChangePasswordModal`) yang dapat dibuka dari `SidebarUserDropdown`, halaman `/pengaturan/akun`, atau rute kompatibilitas `/ganti-kata-sandi` (kata sandi lama, baru, konfirmasi, dengan password strength indicator dan requirements popover). Kata sandi hasil generate **wajib diganti saat login pertama**: simpan status wajib ganti di tabel pengguna, bawa lewat session di router context, dan selama aktif arahkan pengguna ke `/dasbor` dengan modal Ganti Kata Sandi terkunci (tidak bisa ditutup) hingga selesai. Berlaku juga setelah generate ulang dan untuk Admin dari seed. Setelah berhasil, status dicabut dan modal ditutup sehingga pengguna langsung memakai Dashboard.
+- Akun Admin **pertama** dibuat lewat **seed** (skrip sekali jalan). Email dan kata sandi awalnya dari pengaturan lingkungan, bukan ditulis di kode, dan harus memenuhi aturan kata sandi. Setelah itu Admin membuat akun Admin lain dan Kepala Sekolah.
 
 ### Router
 - Session dan queryClient disediakan lewat `createRootRouteWithContext`. Ambil session satu kali, jangan ambil ulang di tiap halaman.
@@ -85,21 +85,22 @@ Ikuti `ARCHITECTURE.md` bagian 9. Proyek sudah ada, jadi sesuaikan dengan strukt
 - **Routes utama (terautentikasi):**
   - `/dasbor` (semua peran; memuat progres ketercapaian materi otomatis dari Prosem disetujui dengan cadangan target manual lewat modal **Atur Target** untuk Guru serta pemantauan progres & ringkasan dokumen menunggu review untuk Kepala Sekolah)
   - `/jadwal-mengajar` (Admin kelola, Guru & Kepala Sekolah baca; terhubung penanda libur kalender)
-  - `/jurnal-mengajar` & `/jurnal-mengajar/catat` (Guru kelola milik sendiri; Admin & Kepala Sekolah baca; peringatan hari libur non-pemblokir; tautan opsional ke Modul Ajar)
+  - `/jurnal-mengajar` & `/jurnal-mengajar/catat` (Guru kelola milik sendiri; Admin & Kepala Sekolah baca; pada hari libur kalender `libur_nasional`/`libur_sekolah` atau akhir pekan di luar hari masuk sekolah, pencatatan baru menyembunyikan bagian 2, 3, dan tombol Simpan serta ditolak di server HTTP `400`, sedangkan jurnal lama pada tanggal libur tetap tampil untuk diubah dan *Kegiatan Non-Belajar* tidak memblokir; apabila tanggal pertemuan melewati hari ini, bagian 3 Presensi Siswa disembunyikan beserta banner info dan tombol **Simpan Jurnal**, sehingga server menyimpan jurnal saja tanpa menghapus presensi lama serta menolak kiriman presensi baru untuk tanggal mendatang; status presensi Sakit/Izin dilengkapi modal keterangan opsional maks. 250 karakter; tautan opsional ke Modul Ajar)
   - `/presensi` (Guru, Wali Kelas, Admin, Kepala Sekolah, dan Siswa sesuai cakupan)
   - `/nilai` & `/nilai/$assessmentId` (Guru kelola; Admin, Kepala Sekolah, Siswa sesuai cakupan)
   - `/kelas-perwalian` (khusus Wali Kelas, baca-saja)
   - `/catatan-sikap` (Guru & Wali Kelas sesuai cakupan; Kepala Sekolah baca; Admin & Siswa ditolak 403)
-  - `/kalender-akademik` (semua peran baca-saja)
+  - `/kalender-akademik` (semua peran baca-saja; klik/ketuk tanggal bertanda agenda membuka popover detail agenda)
   - `/bank-materi` (Guru kelola milik sendiri; Kepala Sekolah & Siswa baca-saja; Admin ditolak 403)
   - `/perangkat-ajar` & `/perangkat-ajar/form` (Guru kelola CP/ATP, Modul Ajar, Prota & Prosem milik penugasannya dengan bantuan hari efektif kalender & saran jadwal di server serta membaca riwayat catatan supervisi; Kepala Sekolah baca & review; Admin & Siswa ditolak 403)
   - `/bank-soal` (Guru kelola butir soal PG/Uraian & kisi-kisi milik penugasannya sendiri serta ekspor PDF/Excel; Kepala Sekolah baca & ekspor; Admin & Siswa ditolak 403)
   - `/analisis-soal` (Guru kelola daftar butir & skor per butir asesmen miliknya dengan perhitungan Indeks P & D Arikunto di server, plus daftar remedial & pengayaan; Kepala Sekolah & Admin baca-saja; Siswa ditolak 403)
   - `/supervisi` (Kepala Sekolah pantau kelengkapan per guru, tinjau/setujui/kembalikan perangkat ajar dengan catatan riwayat `catatan_supervisi`, dan ekspor PDF/Excel; Admin baca-saja & ekspor; Guru & Siswa ditolak 403)
   - `/data-dasar/kelas`, `/data-dasar/siswa`, `/data-dasar/mata-pelajaran`, `/data-dasar/penugasan-mengajar` (Admin kelola, Kepala Sekolah baca, Guru & Siswa ditolak 403)
+  - `/ganti-kata-sandi` (rute kompatibilitas yang membuka modal global Ganti Kata Sandi atau mengalihkan ke `/dasbor` bila status wajib ganti aktif)
 - **Routes pengaturan:**
-  - `/pengaturan` (menu, sesuai peran) dan `/pengaturan/akun` (semua peran).
-  - Admin: `/pengaturan/sekolah`, `/pengaturan/tahun-ajaran`, `/pengaturan/penilaian`, `/pengaturan/presensi`, `/pengaturan/pengguna`, `/pengaturan/kalender-akademik`, `/pengaturan/unggah-file`.
+  - `/pengaturan` (menu, sesuai peran) dan `/pengaturan/akun` (semua peran; memuat profil baca-saja, tombol buka modal Ganti Kata Sandi, dan Theme toggle).
+  - Admin: `/pengaturan/sekolah` (nama sekolah, jenjang, pola 5/6 hari masuk), `/pengaturan/tahun-ajaran`, `/pengaturan/penilaian`, `/pengaturan/presensi`, `/pengaturan/pengguna`, `/pengaturan/kalender-akademik`, `/pengaturan/unggah-file`.
   - Guru dan Wali Kelas: `/pengaturan/kategori-penilaian`.
   - Kepala Sekolah dan Siswa hanya `/pengaturan/akun`. Route lain menampilkan halaman tanpa akses, dan server juga memeriksa peran.
   - Presensi pada tanggal yang sama diperbarui, bukan digandakan.
@@ -111,19 +112,30 @@ Ikuti `ARCHITECTURE.md` bagian 9. Proyek sudah ada, jadi sesuaikan dengan strukt
 
 ## 5. Komponen Reusable
 
-**Buat lebih dulu, lalu pakai di semua halaman.** Jangan membuat versi tersendiri di tiap halaman.
+**Seluruh komponen berikut sudah tersedia di `src/components/` dan wajib dipakai ulang di semua halaman.** Jangan membuat versi kartu, tombol, modal, atau isian formulir tersendiri di tiap halaman.
 
-- Modal: HP dari bawah, desktop di tengah
-- use-confirm: selalu di tengah; ikon, warna, teks menyesuaikan kondisi (hapus, peringatan, konfirmasi biasa)
-- Toast: HP tengah atas, desktop pojok kanan atas
-- Page header dan header button
-- Data table: otomatis memakai empty state dan loading state
-- Empty state (ikon dan pesan)
-- Loading state (skeleton)
-- Form fields
-- Password strength indicator: Lemah, Sedang, Kuat
-- Password requirements popover: belum terpenuhi = bulat kosong, sudah = bulat bercentang hijau
-- Theme toggle
+- **Tata letak (`components/layout/`):**
+  - `AppShell`: kerangka halaman utama (sidebar desktop, laci menu HP, tajuk atas, serta modal global Ganti Kata Sandi)
+  - `SidebarUserDropdown`: dropdown profil di bagian bawah sidebar berisi detail akun (nama, email/NISN, NIP, peran/Wali Kelas), pintasan **Pengaturan Akun** & **Ganti Kata Sandi**, sakelar geser **Mode Gelap**, dan tombol **Keluar** (tetap berdampingan dengan tombol mode gelap & keluar di tajuk atas)
+  - `ThemeToggle`: mendukung varian tombol (`button`) untuk tajuk atas/pengaturan dan sakelar geser (`switch`) untuk dropdown sidebar
+- **Kartu & struktur (`components/ui/`):**
+  - `Card` (`card-styles`): kartu seragam dengan jarak dalam (*padding*) baku (`none`, `sm`, `md`, `lg`), variasi warna tema DaisyUI, dan helper `getCardClasses`
+  - `StatCard`: kartu angka ringkasan standar
+  - `PageHeader` dan `HeaderButton`
+- **Tombol, navigasi, & tabel (`components/ui/`):**
+  - `Button`, `LinkButton` (`button-styles`), `Badge`, `SubjectCodeBadge`, `Tabs`
+  - `DataTable` (otomatis memakai `EmptyState` & `LoadingState`), `TableRowActions`, `EmptyState`, `LoadingState`
+- **Dialog & umpan balik (`components/ui/` & `components/feedback/`):**
+  - `Modal`: HP dari bawah, desktop di tengah
+  - `ConfirmDialog` (`use-confirm`): selalu di tengah; ikon, warna, teks menyesuaikan kondisi (hapus, peringatan, konfirmasi biasa)
+  - `GeneratedPasswordModal`: tampilan satu kali kata sandi hasil generate oleh Admin dengan tombol Salin
+  - `Toast`: HP tengah atas, desktop pojok kanan atas
+  - `RootError`: kartu galat aman tingkat akar
+- **Input & formulir (`components/ui/` & `components/form/`):**
+  - `Input`, `Select`, `SearchInput`
+  - `CheckboxField`, `RadioField`, `TextareaField`, `SubmitButton`, `FormErrorAlert`, `FieldError`
+  - `PasswordStrengthIndicator`: Lemah, Sedang, Kuat
+  - `PasswordRequirementsPopover`: belum terpenuhi = bulat kosong, sudah = bulat bercentang hijau
 
 Syarat kata sandi: minimal 8 karakter, huruf besar, huruf kecil, angka, simbol. Aturan sama dipakai di popover, indicator, dan server.
 
@@ -131,7 +143,7 @@ Syarat kata sandi: minimal 8 karakter, huruf besar, huruf kecil, angka, simbol. 
 
 - Seluruh teks antarmuka berbahasa **Indonesia**.
 - Utamakan tampilan **HP** (mobile first), lalu pastikan nyaman di desktop.
-- Dua tema DaisyUI: terang (bawaan) dan gelap (mengikuti perangkat, bisa diganti manual).
+- Dua tema DaisyUI: terang (bawaan) dan gelap (mengikuti perangkat, bisa diganti manual lewat tajuk atas, `SidebarUserDropdown`, atau `/pengaturan/akun`).
 - Pakai file `theme.css` yang dilampirkan apa adanya (salin ke folder styles dan impor di CSS utama). Jangan ubah nilai warna atau tambah tema. Semua warna komponen mengambil dari warna tema, bukan ditulis langsung.
 - Ikon memakai Lucide.
 
@@ -161,17 +173,17 @@ Berhenti dan tanyakan jika menemukan tanda `[...]` yang menghalangi langkah beri
 ## 8. Checklist Sebelum Melaporkan Selesai
 
 - [x] Hanya fitur MVP, Tahap 2 aktif, dan Tahap 3 (Tahap A–E) yang disetujui Project Owner yang dibuat (tanpa penambahan fitur di luar daftar).
-- [x] Hak akses diperiksa di server untuk setiap peran (termasuk isolasi catatan konseling, kepemilikan materi ajar, perangkat ajar, bank soal & kisi-kisi, analisis butir soal, target pertemuan, serta persetujuan supervisi khusus Kepala Sekolah).
-- [x] Kata sandi hasil generate memenuhi semua syarat dan hanya tampil satu kali.
-- [x] Pengguna dengan status wajib ganti kata sandi tidak bisa membuka halaman lain.
+- [x] Hak akses dan aturan bisnis kritis diperiksa di server untuk setiap peran (termasuk isolasi catatan konseling, kepemilikan materi ajar, perangkat ajar, bank soal & kisi-kisi, analisis butir soal, target pertemuan, persetujuan supervisi khusus Kepala Sekolah, serta penolakan simpan jurnal baru pada hari libur/akhir pekan dengan tetap mengizinkan ubah jurnal lama).
+- [x] Kata sandi hasil generate memenuhi semua syarat dan hanya tampil satu kali lewat `GeneratedPasswordModal`.
+- [x] Pengguna dengan status wajib ganti kata sandi tidak bisa memakai halaman lain sebelum menyelesaikan modal global Ganti Kata Sandi.
 - [x] Semua data masuk divalidasi dengan Zod di server (termasuk validasi magic-byte & ukuran 1–4 MB sesuai pengaturan unggah Admin untuk file materi dan lampiran perangkat ajar).
-- [x] Komponen reusable dipakai, tidak ada duplikat.
+- [x] Seluruh komponen reusable (termasuk `Card`, `StatCard`, `SidebarUserDropdown`, tombol, lencana, tab, modal, dan form fields) dipakai seragam tanpa duplikat.
 - [x] Halaman dengan filter memakai `validateSearch`.
 - [x] Setelah Simpan kembali ke halaman sebelumnya.
 - [x] Tidak ada panggilan API langsung dari komponen: semua lewat query dan mutation di `queries/` milik fitur.
 - [x] Tampilan nyaman di HP dan desktop, tema terang dan gelap berfungsi (100% memakai warna tema DaisyUI tanpa warna ditulis langsung).
 - [x] Tidak ada layanan berbayar, tidak ada rahasia tertulis di proyek.
-- [x] Tidak ada data karangan; keputusan seluruh fitur Tahap A–E telah dikonfirmasi Project Owner sebelum dikerjakan.
+- [x] Tidak ada data karangan; keputusan seluruh fitur MVP, Tahap 2, dan Tahap 3 (Tahap A–E) telah dikonfirmasi Project Owner dan tersinkronisasi di `PRD.md`, `ARCHITECTURE.md`, serta `AGENTS.md`.
 
 ## 9. Cara Melaporkan ke Project Owner
 

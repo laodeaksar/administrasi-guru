@@ -25,12 +25,12 @@ import {
   X,
 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
 import { lockBodyScroll } from '@/lib/scroll-lock'
-import { USER_ROLE_LABELS, USER_ROLES } from '@/shared/constants/roles'
+import { USER_ROLES } from '@/shared/constants/roles'
 import type { AuthUser } from '@/shared/types/auth'
+import { SidebarUserDropdown } from './sidebar-user-dropdown'
 import { ThemeToggle } from './theme-toggle'
 
 export type AppShellNavItem =
@@ -321,49 +321,6 @@ export function AppShell({
     </nav>
   )
 
-  const renderUserCard = () => {
-    if (!user) return null
-    const roleLabel = USER_ROLE_LABELS[user.role]
-    const identifierText = user.role === 'siswa' ? `NISN ${user.nisn ?? '-'}` : user.email
-
-    return (
-      <div className="shrink-0 space-y-2.5 border-t border-base-300 bg-base-100 p-3">
-        <div className="space-y-1 px-1">
-          <p className="truncate text-sm font-semibold text-base-content">{user.name}</p>
-          <p className="truncate text-xs text-base-content/65">{identifierText}</p>
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <Badge variant="primary" size="xs">
-              {roleLabel}
-            </Badge>
-            {user.isHomeroomTeacher ? (
-              <Badge variant="info" size="xs" icon={UserCheck}>
-                Wali Kelas
-              </Badge>
-            ) : null}
-          </div>
-        </div>
-
-        {onLogout ? (
-          <Button
-            variant="outline"
-            size="sm"
-            fullWidth
-            icon={LogOut}
-            loading={isLoggingOut}
-            loadingLabel="Sedang keluar..."
-            onClick={() => {
-              setMobileMenuOpen(false)
-              onLogout()
-            }}
-            className="justify-start hover:border-error/40 hover:bg-error/10 hover:text-error"
-          >
-            Keluar
-          </Button>
-        ) : null}
-      </div>
-    )
-  }
-
   return (
     <div className="flex min-h-svh flex-col bg-base-200 text-base-content lg:flex-row">
       {/* Sidebar tetap setinggi layar untuk desktop: daftar menu digulir mandiri tanpa menggerakkan halaman utama */}
@@ -379,7 +336,14 @@ export function AppShell({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{renderNavLinks()}</div>
 
-        {renderUserCard()}
+        {user ? (
+          <SidebarUserDropdown
+            user={user}
+            onLogout={onLogout}
+            onChangePassword={openChangePasswordModal}
+            isLoggingOut={isLoggingOut}
+          />
+        ) : null}
       </aside>
 
       {/* Laci navigasi (drawer) khusus layar HP/tablet dengan isolasi gulir penuh */}
@@ -419,11 +383,16 @@ export function AppShell({
               {renderNavLinks()}
             </div>
 
-            {renderUserCard()}
-
-            <div className="shrink-0 border-t border-base-300 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <ThemeToggle showLabel className="w-full justify-start" />
-            </div>
+            {user ? (
+              <SidebarUserDropdown
+                user={user}
+                onLogout={onLogout}
+                onChangePassword={openChangePasswordModal}
+                isLoggingOut={isLoggingOut}
+                onActionComplete={() => setMobileMenuOpen(false)}
+                withSafeAreaBottom
+              />
+            ) : null}
           </aside>
         </div>
       ) : null}

@@ -9,7 +9,7 @@ import {
   RefreshCw,
   Settings,
 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -37,6 +37,7 @@ import {
   getCurrentCalendarYearMonth,
 } from '@/shared/schemas/calendar'
 import type { AcademicCalendarEventDto } from '@/shared/types/calendar'
+import { CalendarDatePopover } from './calendar-date-popover'
 import { EffectiveDaysSummaryCards } from './effective-days-summary-cards'
 
 export interface AcademicCalendarViewProps {
@@ -183,6 +184,38 @@ export function AcademicCalendarView({
     [activeMonth, events, schoolDaysPerWeek, todayDate],
   )
 
+  const [selectedDate, setSelectedDate] = useState<{
+    isoDate: string
+    anchorEl: HTMLButtonElement
+  } | null>(null)
+
+  const handleClosePopover = useCallback(() => {
+    setSelectedDate(null)
+  }, [])
+
+  const handleSearchChange = useCallback(
+    (next: CalendarViewSearchParams) => {
+      setSelectedDate(null)
+      onSearchStateChange(next)
+    },
+    [onSearchStateChange],
+  )
+
+  const handleDateCellClick = useCallback(
+    (isoDate: string, anchorEl: HTMLButtonElement) => {
+      setSelectedDate((prev) =>
+        prev && prev.isoDate === isoDate ? null : { isoDate, anchorEl },
+      )
+    },
+    [],
+  )
+
+  const selectedCell = useMemo(() => {
+    if (!selectedDate) return null
+    const found = monthCells.find((cell) => cell.isoDate === selectedDate.isoDate)
+    return found && found.events.length > 0 ? found : null
+  }, [monthCells, selectedDate])
+
   const monthEvents = useMemo(() => {
     const monthStart = `${activeMonth}-01`
     const [y, m] = activeMonth.split('-').map(Number)
@@ -306,7 +339,7 @@ export function AcademicCalendarView({
                   ariaLabel="Pilih tahun ajaran kalender"
                   value={selectedAcademicYear.id}
                   onChange={(nextAcademicYearId) =>
-                    onSearchStateChange({
+                    handleSearchChange({
                       ...searchState,
                       academicYearId: nextAcademicYearId,
                     })
@@ -323,7 +356,7 @@ export function AcademicCalendarView({
                 ariaLabel="Filter jenis agenda kalender"
                 value={searchState.type}
                 onChange={(nextType) =>
-                  onSearchStateChange({
+                  handleSearchChange({
                     ...searchState,
                     type: nextType as CalendarViewSearchParams['type'],
                   })
@@ -369,7 +402,7 @@ export function AcademicCalendarView({
                   size="xs"
                   icon={ChevronLeft}
                   onClick={() =>
-                    onSearchStateChange({
+                    handleSearchChange({
                       ...searchState,
                       month: shiftYearMonth(activeMonth, -1),
                     })
@@ -382,7 +415,7 @@ export function AcademicCalendarView({
                   variant="ghost"
                   size="xs"
                   onClick={() =>
-                    onSearchStateChange({
+                    handleSearchChange({
                       ...searchState,
                       month: todayDate ? todayDate.slice(0, 7) : getCurrentCalendarYearMonth(),
                     })
@@ -395,7 +428,7 @@ export function AcademicCalendarView({
                   size="xs"
                   trailingIcon={ChevronRight}
                   onClick={() =>
-                    onSearchStateChange({
+                    handleSearchChange({
                       ...searchState,
                       month: shiftYearMonth(activeMonth, 1),
                     })
@@ -420,62 +453,85 @@ export function AcademicCalendarView({
               ))}
 
               {monthCells.map((cell) => {
+                const hasEvents = cell.events.length > 0
+                const isSelected = selectedCell?.isoDate === cell.isoDate
                 const hasHoliday = cell.events.some(
                   (e) =>
                     e.type === CALENDAR_EVENT_TYPES.NATIONAL_HOLIDAY ||
                     e.type === CALENDAR_EVENT_TYPES.SCHOOL_HOLIDAY,
                 )
 
-                return (
-                  <div
-                    key={cell.isoDate}
-                    className={`min-h-14 rounded-field border p-1.5 transition-colors sm:min-h-24 sm:p-2 ${
+                const cellClasses = `flex min-h-14 min-w-0 flex-col items-center rounded-field border p-1.5 transition-colors sm:min-h-24 sm:p-2 ${
+                  hasEvents ? 'justify-start' : 'justify-center'
+                } ${
+                  isSelected
+                    ? 'border-primary ring-2 ring-primary/50'
+                    : cell.isToday
+                      ? 'border-primary ring-1 ring-primary/40'
+                      : hasHoliday && cell.isCurrentMonth
+                        ? 'border-error/30'
+                        : 'border-base-300'
+                } ${
+                  !cell.isCurrentMonth
+                    ? 'bg-base-200/35 opacity-45'
+                    : cell.isWeekend
+                      ? 'bg-base-200/70'
+                      : 'bg-base-100'
+                }`
+
+                const dayNumberElement = (
+                  <span
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
                       cell.isToday
-                        ? 'border-primary ring-1 ring-primary/40'
-                        : hasHoliday && cell.isCurrentMonth
-                          ? 'border-error/30'
-                          : 'border-base-300'
-                    } ${
-                      !cell.isCurrentMonth
-                        ? 'bg-base-200/35 opacity-45'
+                        ? 'bg-primary text-primary-content'
                         : cell.isWeekend
-                          ? 'bg-base-200/70'
-                          : 'bg-base-100'
+                          ? 'text-base-content/55'
+                          : hasHoliday
+                            ? 'text-error'
+                            : 'text-base-content'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
-                          cell.isToday
-                            ? 'bg-primary text-primary-content'
-                            : cell.isWeekend
-                              ? 'text-base-content/55'
-                              : hasHoliday
-                                ? 'text-error'
-                                : 'text-base-content'
-                        }`}
-                      >
-                        {cell.dayNumber}
-                      </span>
+                    {cell.dayNumber}
+                  </span>
+                )
 
-                      {cell.events.length > 0 ? (
-                        <span className="flex items-center gap-0.5 sm:hidden">
-                          {cell.events.slice(0, 3).map((ev) => (
-                            <span
-                              key={ev.id}
-                              className={`h-1.5 w-1.5 rounded-full ${getEventDotClass(ev.type)}`}
-                            />
-                          ))}
-                        </span>
-                      ) : null}
+                if (!hasEvents) {
+                  return (
+                    <div key={cell.isoDate} className={cellClasses}>
+                      {dayNumberElement}
                     </div>
+                  )
+                }
 
-                    <div className="mt-1 hidden space-y-1 sm:block">
+                return (
+                  <button
+                    key={cell.isoDate}
+                    type="button"
+                    data-calendar-date-trigger="true"
+                    aria-haspopup="dialog"
+                    aria-expanded={isSelected}
+                    aria-label={`Lihat ${cell.events.length} agenda pada ${formatDate(cell.isoDate, 'full')}`}
+                    onClick={(event) => handleDateCellClick(cell.isoDate, event.currentTarget)}
+                    className={`${cellClasses} w-full cursor-pointer text-left hover:border-primary/60 hover:bg-base-200/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none`}
+                  >
+                    {dayNumberElement}
+
+                    {/* Indikator titik agenda di bawah tanggal untuk layar HP */}
+                    <span className="mt-1 flex items-center justify-center gap-0.5 sm:hidden">
+                      {cell.events.slice(0, 3).map((ev) => (
+                        <span
+                          key={ev.id}
+                          className={`h-1.5 w-1.5 rounded-full ${getEventDotClass(ev.type)}`}
+                        />
+                      ))}
+                    </span>
+
+                    {/* Label agenda di bawah tanggal untuk layar desktop */}
+                    <div className="mt-1 hidden w-full space-y-1 sm:block">
                       {cell.events.slice(0, 2).map((ev) => (
                         <div
                           key={ev.id}
-                          title={`${CALENDAR_EVENT_LABELS[ev.type]}: ${ev.description}`}
-                          className={`truncate rounded px-1.5 py-0.5 text-[11px] font-medium ${getEventPillClasses(
+                          className={`truncate rounded px-1.5 py-0.5 text-center text-[11px] font-medium ${getEventPillClasses(
                             ev.type,
                           )}`}
                         >
@@ -483,15 +539,24 @@ export function AcademicCalendarView({
                         </div>
                       ))}
                       {cell.events.length > 2 ? (
-                        <p className="px-1 text-[10px] font-medium text-base-content/60">
+                        <p className="px-1 text-center text-[10px] font-medium text-base-content/60">
                           +{cell.events.length - 2} agenda lagi
                         </p>
                       ) : null}
                     </div>
-                  </div>
+                  </button>
                 )
               })}
             </div>
+
+            {selectedCell && selectedDate ? (
+              <CalendarDatePopover
+                isoDate={selectedCell.isoDate}
+                events={selectedCell.events}
+                anchorEl={selectedDate.anchorEl}
+                onClose={handleClosePopover}
+              />
+            ) : null}
 
             {monthEvents.length > 0 ? (
               <div className="mt-4 border-t border-base-300 pt-4">

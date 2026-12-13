@@ -12,6 +12,7 @@ import { type FormEvent, useMemo, useState } from 'react'
 import { FormErrorAlert, SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -134,7 +135,7 @@ export function AssessmentCategoriesView({
       ) : (
         <div className="space-y-5">
           {/* Pemilih Kelas & Mata Pelajaran yang diampu */}
-          <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+          <Card as="section" padding="md">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="w-full sm:max-w-md">
                 <Select
@@ -169,7 +170,7 @@ export function AssessmentCategoriesView({
                 </Badge>
               </div>
             </div>
-          </section>
+          </Card>
 
           <CategoryEditorForm
             key={`${selectedAssignment.id}-${data.categories.map((c) => `${c.id}:${c.weight}`).join('|')}`}
@@ -361,12 +362,12 @@ function CategoryEditorForm({
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5" noValidate>
       {/* Indikator real-time total bobot (wajib 100%) */}
-      <div
+      <Card
+        padding="sm"
+        tone={isWeightValid ? 'success' : 'warning'}
         role="status"
-        className={`flex flex-col gap-2 rounded-box border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between ${
-          isWeightValid
-            ? 'border-success/35 bg-success/10 text-success'
-            : 'border-warning/40 bg-warning/10 text-warning'
+        className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ${
+          isWeightValid ? 'text-success' : 'text-warning'
         }`}
       >
         <div className="flex items-start gap-2.5">
@@ -398,12 +399,12 @@ function CategoryEditorForm({
         >
           Tambah Kategori
         </Button>
-      </div>
+      </Card>
 
       <FormErrorAlert message={formError} />
 
       {/* Daftar baris kategori penilaian */}
-      <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+      <Card as="section" padding="md">
         <div className="mb-3 flex items-center justify-between gap-2 border-b border-base-300 pb-3">
           <div>
             <h2 className="text-sm font-semibold text-base-content">
@@ -506,7 +507,7 @@ function CategoryEditorForm({
             )
           })}
         </div>
-      </section>
+      </Card>
 
       {/* Tombol aksi simpan & batal */}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

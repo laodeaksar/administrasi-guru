@@ -12,6 +12,7 @@ import {
   UserCog,
   Users,
 } from 'lucide-react'
+import { getCardClasses } from '@/components/ui/card-styles'
 import { PageHeader } from '@/components/ui/page-header'
 import { USER_ROLES } from '@/shared/constants/roles'
 import type { AuthUser } from '@/shared/types/auth'
@@ -121,7 +122,11 @@ export function SettingsMenu({ user }: SettingsMenuProps) {
         key={item.to}
         to={item.to}
         search={item.to === '/pengaturan/kategori-penilaian' ? { assignmentId: '' } : undefined}
-        className="group flex items-start justify-between gap-4 rounded-box border border-base-300 bg-base-100 p-5 transition-colors hover:border-primary/50 hover:bg-base-100 focus-visible:outline-2 focus-visible:outline-primary"
+        className={getCardClasses({
+          padding: 'md',
+          interactive: true,
+          className: 'group flex items-start justify-between gap-4',
+        })}
       >
         <div className="flex min-w-0 items-start gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">

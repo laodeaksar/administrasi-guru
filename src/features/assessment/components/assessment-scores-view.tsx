@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { FormErrorAlert, SubmitButton } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -220,7 +221,10 @@ function AssessmentScoresContent({
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5" noValidate>
       {/* Info aturan penilaian & batas ketercapaian */}
-      <div className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card
+        padding="sm"
+        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div className="flex items-start gap-2.5 text-sm">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <div>
@@ -249,12 +253,12 @@ function AssessmentScoresContent({
             </Badge>
           ) : null}
         </div>
-      </div>
+      </Card>
 
       <FormErrorAlert message={serverError} />
 
       {/* Daftar input / tampilan nilai seluruh siswa di kelas */}
-      <section className="overflow-hidden rounded-box border border-base-300 bg-base-100">
+      <Card as="section" padding="none" className="overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-base-content">
             <Users className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -412,7 +416,7 @@ function AssessmentScoresContent({
             </table>
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Tombol aksi */}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

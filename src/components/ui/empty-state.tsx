@@ -1,5 +1,6 @@
 import { Inbox, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Card } from './card'
 
 export interface EmptyStateProps {
   icon?: LucideIcon
@@ -18,8 +19,9 @@ export function EmptyState({
   compact = false,
 }: EmptyStateProps) {
   return (
-    <div
-      className={`flex flex-col items-center justify-center rounded-box border border-base-300 bg-base-100 text-center ${
+    <Card
+      padding="none"
+      className={`flex flex-col items-center justify-center text-center ${
         compact ? 'px-4 py-8' : 'px-6 py-12'
       }`}
     >
@@ -31,6 +33,6 @@ export function EmptyState({
         <p className="mt-1.5 max-w-md text-sm text-base-content/70">{description}</p>
       ) : null}
       {action ? <div className="mt-4">{action}</div> : null}
-    </div>
+    </Card>
   )
 }

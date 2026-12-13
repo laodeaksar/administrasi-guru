@@ -11,6 +11,7 @@ import {
 import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
@@ -166,7 +167,10 @@ export function MaterialsView({
 
       {/* Info ringkas mode penyimpanan untuk Guru */}
       {isTeacher && optionsQuery.isSuccess ? (
-        <div className="flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-xs text-base-content/80 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <Card
+          padding="sm"
+          className="flex flex-col gap-2 text-xs text-base-content/80 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+        >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Badge variant="info" size="sm" icon={Link2}>
               Tautan Online: Aktif
@@ -190,7 +194,7 @@ export function MaterialsView({
                 ? `${MATERIAL_STORAGE_PROVIDER_LABELS[storageInfo.activeProvider]} · Format: ${storageInfo.allowedFormatsLabel} · Maks ${storageInfo.maxFileSizeLabel}`
                 : 'Hanya Tautan Online (penyimpanan file belum diaktifkan).'}
           </p>
-        </div>
+        </Card>
       ) : null}
 
       {optionsQuery.isLoading && !listQuery.data ? (

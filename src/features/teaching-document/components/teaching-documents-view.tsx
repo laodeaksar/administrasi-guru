@@ -13,6 +13,7 @@ import {
 import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { getCardClasses } from '@/components/ui/card-styles'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Select } from '@/components/ui/select'
@@ -359,11 +360,14 @@ export function TeachingDocumentsView({
                   page: 1,
                 })
               }
-              className={`flex items-center justify-between rounded-box border bg-base-100 p-4 text-left transition-colors ${
-                searchState.status === 'draft'
-                  ? 'border-primary ring-1 ring-primary/30'
-                  : 'border-base-300 hover:bg-base-200/40'
-              }`}
+              className={getCardClasses({
+                padding: 'sm',
+                className: `flex items-center justify-between text-left transition-colors ${
+                  searchState.status === 'draft'
+                    ? 'border-primary! ring-1 ring-primary/30'
+                    : 'hover:bg-base-200/40'
+                }`,
+              })}
             >
               <div>
                 <p className="text-xs font-medium text-base-content/65">Draft</p>
@@ -385,11 +389,14 @@ export function TeachingDocumentsView({
                   page: 1,
                 })
               }
-              className={`flex items-center justify-between rounded-box border bg-base-100 p-4 text-left transition-colors ${
-                searchState.status === 'menunggu_review'
-                  ? 'border-warning ring-1 ring-warning/30'
-                  : 'border-base-300 hover:bg-base-200/40'
-              }`}
+              className={getCardClasses({
+                padding: 'sm',
+                className: `flex items-center justify-between text-left transition-colors ${
+                  searchState.status === 'menunggu_review'
+                    ? 'border-warning! ring-1 ring-warning/30'
+                    : 'hover:bg-base-200/40'
+                }`,
+              })}
             >
               <div>
                 <p className="text-xs font-medium text-base-content/65">Menunggu Review</p>
@@ -411,11 +418,14 @@ export function TeachingDocumentsView({
                   page: 1,
                 })
               }
-              className={`flex items-center justify-between rounded-box border bg-base-100 p-4 text-left transition-colors ${
-                searchState.status === 'disetujui'
-                  ? 'border-success ring-1 ring-success/30'
-                  : 'border-base-300 hover:bg-base-200/40'
-              }`}
+              className={getCardClasses({
+                padding: 'sm',
+                className: `flex items-center justify-between text-left transition-colors ${
+                  searchState.status === 'disetujui'
+                    ? 'border-success! ring-1 ring-success/30'
+                    : 'hover:bg-base-200/40'
+                }`,
+              })}
             >
               <div>
                 <p className="text-xs font-medium text-base-content/65">Disetujui (Terkunci)</p>

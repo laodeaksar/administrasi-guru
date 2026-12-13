@@ -7,6 +7,7 @@ import { BarChart3, Settings } from 'lucide-react'
 import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { DashboardAttendanceChartPointDto } from '@/shared/types/dashboard'
@@ -72,7 +73,7 @@ export function AttendanceChartCard({
   }, [points])
 
   return (
-    <section className="rounded-box border border-base-300 bg-base-100 p-5">
+    <Card as="section" padding="md">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-base-content">{title}</h2>
@@ -144,6 +145,6 @@ export function AttendanceChartCard({
           </div>
         </div>
       )}
-    </section>
+    </Card>
   )
 }

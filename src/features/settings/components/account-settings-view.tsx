@@ -2,6 +2,7 @@ import { CheckCircle2, KeyRound, ShieldCheck, UserCheck } from 'lucide-react'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { HeaderButton } from '@/components/ui/header-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
@@ -38,7 +39,7 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Ringkasan profil akun (baca-saja) */}
-        <section className="space-y-4 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6 lg:col-span-2">
+        <Card as="section" padding="lg" className="space-y-4 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-base-content">Profil Akun</h2>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -90,11 +91,11 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
               </dd>
             </div>
           </dl>
-        </section>
+        </Card>
 
         {/* Tampilan dan keamanan akun */}
         <div className="space-y-5">
-          <section className="space-y-3 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6">
+          <Card as="section" padding="lg" className="space-y-3">
             <h2 className="text-base font-semibold text-base-content">Tema Tampilan</h2>
             <p className="text-sm leading-relaxed text-base-content/70">
               Ubah tampilan antara mode terang dan mode gelap sesuai kenyamanan Anda.
@@ -105,9 +106,9 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
                 className="w-full justify-start border border-base-300 bg-base-200/40"
               />
             </div>
-          </section>
+          </Card>
 
-          <section className="space-y-3 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6">
+          <Card as="section" padding="lg" className="space-y-3">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
               <h2 className="text-base font-semibold text-base-content">Keamanan Kata Sandi</h2>
@@ -125,7 +126,7 @@ export function AccountSettingsView({ user }: AccountSettingsViewProps) {
             >
               Ganti Kata Sandi
             </Button>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

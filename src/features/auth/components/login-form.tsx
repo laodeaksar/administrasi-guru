@@ -4,6 +4,7 @@ import { BookOpen, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { FormErrorAlert, SubmitButton } from '@/components/form'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { useLoginMutation } from '@/features/auth/queries/auth-queries'
@@ -72,7 +73,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
 
       {/* Kartu form login terpusat (mobile-first) */}
       <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6">
-        <div className="w-full max-w-md rounded-box border border-base-300 bg-base-100 p-6 sm:p-8">
+        <Card padding="lg" className="w-full max-w-md">
           <div className="space-y-1.5">
             <h1 className="text-xl font-bold tracking-tight text-base-content sm:text-2xl">
               Masuk ke Kasiaar
@@ -140,7 +141,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             Belum memiliki akun atau lupa kata sandi? Hubungi Admin sekolah untuk pembuatan atau
             pengaturan ulang akun.
           </p>
-        </div>
+        </Card>
       </main>
     </div>
   )

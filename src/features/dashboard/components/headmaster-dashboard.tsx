@@ -14,9 +14,11 @@ import {
 import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { StatCard } from '@/components/ui/stat-card'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import { Tabs } from '@/components/ui/tabs'
 import { createHeadmasterCompletenessColumns } from '@/features/dashboard/columns/headmaster-columns'
@@ -66,7 +68,7 @@ export function HeadmasterDashboard({
   return (
     <div className="space-y-6">
       {/* Pemilih Periode Pantauan (tersimpan di URL) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-4">
+      <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Tabs
             items={periodTabs}
@@ -107,57 +109,47 @@ export function HeadmasterDashboard({
         <p className="text-xs text-base-content/70">
           Periode aktif: <strong className="text-base-content">{periodDescription}</strong>
         </p>
-      </div>
+      </Card>
 
       {/* Ringkasan Pantauan */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Total Guru Aktif</span>
-            <Users className="h-4 w-4 text-primary" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {data.totalTeachers}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">guru terpantau di sistem</p>
-        </div>
+        <StatCard
+          label="Total Guru Aktif"
+          value={data.totalTeachers}
+          description="guru terpantau di sistem"
+          icon={Users}
+          iconTone="primary"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Administrasi Lengkap</span>
-            <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-success">
-            {data.completeTeacherCount}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">jurnal, presensi, &amp; nilai terisi</p>
-        </div>
+        <StatCard
+          label="Administrasi Lengkap"
+          value={data.completeTeacherCount}
+          valueTone="success"
+          description="jurnal, presensi, & nilai terisi"
+          icon={CheckCircle2}
+          iconTone="success"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Belum Lengkap</span>
-            <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-warning">
-            {data.incompleteTeacherCount}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">perlu tindak lanjut periode ini</p>
-        </div>
+        <StatCard
+          label="Belum Lengkap"
+          value={data.incompleteTeacherCount}
+          valueTone="warning"
+          description="perlu tindak lanjut periode ini"
+          icon={AlertTriangle}
+          iconTone="warning"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Rata-rata Kehadiran</span>
-            <ClipboardCheck className="h-4 w-4 text-info" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {formatMetricNumber(data.averageAttendancePercentage, '%')}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">seluruh kelas ({periodDescription})</p>
-        </div>
+        <StatCard
+          label="Rata-rata Kehadiran"
+          value={formatMetricNumber(data.averageAttendancePercentage, '%')}
+          description={`seluruh kelas (${periodDescription})`}
+          icon={ClipboardCheck}
+          iconTone="info"
+        />
       </div>
 
       {/* Ringkasan Dokumen Perangkat Ajar Menunggu Review (Supervisi Digital) */}
-      <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+      <Card as="section" padding="md">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -241,7 +233,7 @@ export function HeadmasterDashboard({
             Tidak ada perangkat ajar yang sedang menunggu review saat ini.
           </p>
         )}
-      </section>
+      </Card>
 
       {/* Grafik Kehadiran Seluruh Sekolah */}
       <AttendanceChartCard

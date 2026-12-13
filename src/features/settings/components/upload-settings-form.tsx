@@ -14,6 +14,7 @@ import { type FormEvent, useState } from 'react'
 import { FormErrorAlert, mapZodIssuesToFormFields } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -212,7 +213,7 @@ function UploadSettingsFormContent({
   return (
     <div className="max-w-3xl space-y-5">
       {/* Status Kesiapan Penyimpanan di Server (hanya status, tanpa menampilkan kunci rahasia) */}
-      <section className="rounded-box border border-base-300 bg-base-100 p-5">
+      <Card as="section" padding="md">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <HardDrive className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -262,12 +263,14 @@ function UploadSettingsFormContent({
             halaman ini.
           </span>
         </div>
-      </section>
+      </Card>
 
       {/* Form Kebijakan Unggah File */}
-      <form
+      <Card
+        as="form"
+        padding="lg"
         onSubmit={(event) => void handleSubmit(event)}
-        className="space-y-6 rounded-box border border-base-300 bg-base-100 p-5 sm:p-6"
+        className="space-y-6"
         noValidate
       >
         <FormErrorAlert message={serverError} />
@@ -511,7 +514,7 @@ function UploadSettingsFormContent({
             Simpan Pengaturan
           </Button>
         </div>
-      </form>
+      </Card>
     </div>
   )
 }

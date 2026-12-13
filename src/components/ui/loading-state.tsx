@@ -1,3 +1,5 @@
+import { Card } from './card'
+
 export type LoadingStateVariant = 'table' | 'card' | 'form' | 'list' | 'page'
 
 export interface LoadingStateProps {
@@ -16,8 +18,9 @@ export function LoadingState({
 }: LoadingStateProps) {
   if (variant === 'table') {
     return (
-      <div
-        className="w-full overflow-hidden rounded-box border border-base-300 bg-base-100"
+      <Card
+        padding="none"
+        className="w-full overflow-hidden"
         role="status"
         aria-label={label}
       >
@@ -45,7 +48,7 @@ export function LoadingState({
           ))}
         </div>
         <span className="sr-only">{label}</span>
-      </div>
+      </Card>
     )
   }
 
@@ -53,14 +56,11 @@ export function LoadingState({
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label={label}>
         {Array.from({ length: rows }).map((_, idx) => (
-          <div
-            key={idx}
-            className="space-y-3 rounded-box border border-base-300 bg-base-100 p-5"
-          >
+          <Card key={idx} padding="md" className="space-y-3">
             <div className="skeleton h-4 w-1/3" />
             <div className="skeleton h-7 w-1/2" />
             <div className="skeleton h-3 w-4/5" />
-          </div>
+          </Card>
         ))}
         <span className="sr-only">{label}</span>
       </div>
@@ -69,11 +69,7 @@ export function LoadingState({
 
   if (variant === 'form') {
     return (
-      <div
-        className="space-y-4 rounded-box border border-base-300 bg-base-100 p-5"
-        role="status"
-        aria-label={label}
-      >
+      <Card padding="md" className="space-y-4" role="status" aria-label={label}>
         {Array.from({ length: rows }).map((_, idx) => (
           <div key={idx} className="space-y-2">
             <div className="skeleton h-4 w-32" />
@@ -84,7 +80,7 @@ export function LoadingState({
           <div className="skeleton h-10 w-28" />
         </div>
         <span className="sr-only">{label}</span>
-      </div>
+      </Card>
     )
   }
 
@@ -104,8 +100,9 @@ export function LoadingState({
   }
 
   return (
-    <div
-      className="divide-y divide-base-300 rounded-box border border-base-300 bg-base-100"
+    <Card
+      padding="none"
+      className="divide-y divide-base-300"
       role="status"
       aria-label={label}
     >
@@ -119,6 +116,6 @@ export function LoadingState({
         </div>
       ))}
       <span className="sr-only">{label}</span>
-    </div>
+    </Card>
   )
 }

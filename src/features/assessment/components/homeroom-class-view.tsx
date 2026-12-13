@@ -17,12 +17,14 @@ import {
 import { useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
+import { StatCard } from '@/components/ui/stat-card'
 import { Tabs } from '@/components/ui/tabs'
 import {
   createHomeroomAttendanceColumns,
@@ -157,7 +159,10 @@ export function HomeroomClassView({
       ) : (
         <div className="space-y-5">
           {/* Kartu ringkasan kelas perwalian */}
-          <div className="flex flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <Card
+            padding="sm"
+            className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+          >
             <div className="flex items-center gap-3.5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
                 <UserCheck className="h-5 w-5" aria-hidden="true" />
@@ -205,10 +210,13 @@ export function HomeroomClassView({
                 />
               </div>
             ) : null}
-          </div>
+          </Card>
 
           {/* Baris tab utama (Rekap Nilai / Rekap Presensi) */}
-          <div className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <Card
+            padding="sm"
+            className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+          >
             <Tabs
               items={mainTabs}
               value={searchState.tab}
@@ -267,7 +275,7 @@ export function HomeroomClassView({
                 ) : null}
               </div>
             ) : null}
-          </div>
+          </Card>
 
           {/* Konten Tab Rekap Nilai */}
           {searchState.tab === 'grades' ? (
@@ -366,48 +374,44 @@ export function HomeroomClassView({
             <div className="space-y-4">
               {/* Ringkasan metrik kehadiran kelas perwalian */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">
-                    {searchState.period === 'month'
+                <StatCard
+                  label={
+                    searchState.period === 'month'
                       ? formatMonthLabel(activeMonth)
-                      : 'Total Pertemuan'}
-                  </p>
-                  <p className="mt-1 text-xl font-bold text-base-content tabular-nums">
-                    {data.attendanceRecap.totals.totalMeetings}
-                  </p>
-                </div>
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Hadir</p>
-                  <p className="mt-1 text-xl font-bold text-success tabular-nums">
-                    {data.attendanceRecap.totals.presentCount}
-                  </p>
-                </div>
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Sakit</p>
-                  <p className="mt-1 text-xl font-bold text-warning tabular-nums">
-                    {data.attendanceRecap.totals.sickCount}
-                  </p>
-                </div>
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Izin</p>
-                  <p className="mt-1 text-xl font-bold text-info tabular-nums">
-                    {data.attendanceRecap.totals.excusedCount}
-                  </p>
-                </div>
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Alpa</p>
-                  <p className="mt-1 text-xl font-bold text-error tabular-nums">
-                    {data.attendanceRecap.totals.absentCount}
-                  </p>
-                </div>
-                <div className="rounded-box border border-primary/30 bg-primary/5 p-3.5">
-                  <p className="text-xs font-medium text-primary">Kehadiran Kelas</p>
-                  <p className="mt-1 text-xl font-bold text-primary tabular-nums">
-                    {data.attendanceRecap.totals.totalMeetings > 0
+                      : 'Total Pertemuan'
+                  }
+                  value={data.attendanceRecap.totals.totalMeetings}
+                />
+                <StatCard
+                  label="Hadir"
+                  value={data.attendanceRecap.totals.presentCount}
+                  valueTone="success"
+                />
+                <StatCard
+                  label="Sakit"
+                  value={data.attendanceRecap.totals.sickCount}
+                  valueTone="warning"
+                />
+                <StatCard
+                  label="Izin"
+                  value={data.attendanceRecap.totals.excusedCount}
+                  valueTone="info"
+                />
+                <StatCard
+                  label="Alpa"
+                  value={data.attendanceRecap.totals.absentCount}
+                  valueTone="error"
+                />
+                <StatCard
+                  label={<span className="text-primary">Kehadiran Kelas</span>}
+                  value={
+                    data.attendanceRecap.totals.totalMeetings > 0
                       ? `${data.attendanceRecap.totals.attendancePercentage.toFixed(1)}%`
-                      : '—'}
-                  </p>
-                </div>
+                      : '—'
+                  }
+                  valueTone="primary"
+                  tone="primary"
+                />
               </div>
 
               <DataTable

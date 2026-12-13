@@ -9,6 +9,7 @@ import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { FormErrorAlert } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Select } from '@/components/ui/select'
@@ -311,7 +312,7 @@ export function QuestionBankView({
           </div>
 
           {/* Bar Filter Tersinkron ke URL */}
-          <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
+          <Card padding="sm">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               <Select
                 label="Mata Pelajaran"
@@ -391,7 +392,7 @@ export function QuestionBankView({
                 </Button>
               </div>
             ) : null}
-          </div>
+          </Card>
 
           {/* Konten Tab Aktif */}
           {isQuestionsTab ? (

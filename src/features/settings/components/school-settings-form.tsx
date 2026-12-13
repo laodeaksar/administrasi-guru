@@ -3,6 +3,7 @@ import { AlertCircle, AlertTriangle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { FormErrorAlert, mapZodIssuesToFormFields, RadioField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -159,7 +160,7 @@ function SchoolSettingsFormContent({
   })
 
   return (
-    <div className="max-w-2xl rounded-box border border-base-300 bg-base-100 p-5 sm:p-6">
+    <Card padding="lg" className="max-w-2xl">
       <FormErrorAlert message={serverError} className="mb-5" />
 
       <form
@@ -304,6 +305,6 @@ function SchoolSettingsFormContent({
           </form.Subscribe>
         </div>
       </form>
-    </div>
+    </Card>
   )
 }

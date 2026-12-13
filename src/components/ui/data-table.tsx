@@ -32,6 +32,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { TABLE_PAGE_SIZE_OPTIONS } from '@/shared/schemas/table-search'
 import type { TableSearchParams } from '@/shared/types/common'
 import { Button } from './button'
+import { Card } from './card'
 import { EmptyState } from './empty-state'
 import { LoadingState } from './loading-state'
 import { SearchInput } from './search-input'
@@ -252,7 +253,7 @@ export function DataTable<TData extends RowData>({
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-box border border-base-300 bg-base-100">
+        <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="table w-full">
               <thead className="border-b border-base-300 bg-base-200/70 text-xs font-semibold text-base-content/75">
@@ -406,7 +407,7 @@ export function DataTable<TData extends RowData>({
               </div>
             </div>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   )

@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, RotateCcw, Target, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { Select } from '@/components/ui/select'
@@ -28,7 +29,7 @@ export function HeadmasterMaterialProgressCard({
   onProgressFilterChange,
 }: HeadmasterMaterialProgressCardProps) {
   return (
-    <section className="rounded-box border border-base-300 bg-base-100 p-5">
+    <Card as="section" padding="md">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-base-content">
@@ -284,6 +285,6 @@ export function HeadmasterMaterialProgressCard({
           ))}
         </div>
       )}
-    </section>
+    </Card>
   )
 }

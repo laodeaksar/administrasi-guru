@@ -17,6 +17,7 @@ import { useMemo, useState } from 'react'
 import { FormErrorAlert } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
@@ -24,6 +25,7 @@ import { LinkButton } from '@/components/ui/link-button'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
+import { StatCard } from '@/components/ui/stat-card'
 import { Tabs } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/toast'
 import { createAnalyzedItemsColumns } from '@/features/item-analysis/columns/analyzed-items-columns'
@@ -265,9 +267,11 @@ export function ItemAnalysisView({
         <div className="space-y-5">
           {/* Peringatan jika pengaturan penilaian sekolah belum lengkap */}
           {settingsStatus && !settingsStatus.gradingConfigured ? (
-            <div
+            <Card
+              padding="sm"
+              tone="warning"
               role="status"
-              className="flex flex-col gap-3 rounded-box border border-warning/40 bg-warning/10 p-4 text-sm text-base-content sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 text-sm text-base-content sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
@@ -290,11 +294,11 @@ export function ItemAnalysisView({
                   Pengaturan Penilaian
                 </LinkButton>
               ) : null}
-            </div>
+            </Card>
           ) : null}
 
           {/* Pemilih Kelas/Mapel & Asesmen (tersinkron ke URL) */}
-          <div className="rounded-box border border-base-300 bg-base-100 p-4">
+          <Card padding="sm">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <Select
                 label="Filter Kelas & Mata Pelajaran"
@@ -328,7 +332,7 @@ export function ItemAnalysisView({
                 }))}
               />
             </div>
-          </div>
+          </Card>
 
           {/* Konten Analisis Asesmen Terpilih */}
           {analysisQuery.isLoading ? (
@@ -344,54 +348,60 @@ export function ItemAnalysisView({
             <div className="space-y-5">
               {/* Kartu Ringkasan Utama */}
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Butir Soal Dianalisis</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-base-content">
-                    {analysis.summary.totalItems}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-base-content/60 tabular-nums">
-                    {analysis.summary.analyzedStudentCount} / {analysis.summary.totalStudentsInClass}{' '}
-                    siswa terisi skor
-                  </p>
-                </div>
+                <StatCard
+                  label="Butir Soal Dianalisis"
+                  value={analysis.summary.totalItems}
+                  description={
+                    <span className="tabular-nums">
+                      {analysis.summary.analyzedStudentCount} /{' '}
+                      {analysis.summary.totalStudentsInClass} siswa terisi skor
+                    </span>
+                  }
+                />
 
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Kelompok Atas &amp; Bawah</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-base-content">
-                    {analysis.summary.upperGroupSize > 0
+                <StatCard
+                  label="Kelompok Atas & Bawah"
+                  value={
+                    analysis.summary.upperGroupSize > 0
                       ? `${analysis.summary.upperGroupSize} / ${analysis.summary.lowerGroupSize}`
-                      : '—'}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-base-content/60">
-                    {analysis.summary.upperGroupSize > 0
+                      : '—'
+                  }
+                  description={
+                    analysis.summary.upperGroupSize > 0
                       ? '50% skor tertinggi vs 50% terendah'
-                      : 'Butuh minimal 2 siswa berskor'}
-                  </p>
-                </div>
+                      : 'Butuh minimal 2 siswa berskor'
+                  }
+                />
 
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Perlu Remedial</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-error">
-                    {analysis.effectivePassingGrade !== null ? analysis.summary.remedialCount : '—'}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-base-content/60 tabular-nums">
-                    {analysis.effectivePassingGrade !== null
-                      ? `Batas ketuntasan: ${formatScoreValue(analysis.effectivePassingGrade)}`
-                      : 'Batas ketuntasan belum diatur'}
-                  </p>
-                </div>
+                <StatCard
+                  label="Perlu Remedial"
+                  value={
+                    analysis.effectivePassingGrade !== null ? analysis.summary.remedialCount : '—'
+                  }
+                  valueTone="error"
+                  description={
+                    <span className="tabular-nums">
+                      {analysis.effectivePassingGrade !== null
+                        ? `Batas ketuntasan: ${formatScoreValue(analysis.effectivePassingGrade)}`
+                        : 'Batas ketuntasan belum diatur'}
+                    </span>
+                  }
+                />
 
-                <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-                  <p className="text-xs text-base-content/65">Daftar Pengayaan</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-success">
-                    {analysis.enrichmentThreshold !== null ? analysis.summary.enrichmentCount : '—'}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-base-content/60 tabular-nums">
-                    {analysis.enrichmentThreshold !== null
-                      ? `Ambang pengayaan: ≥ ${formatScoreValue(analysis.enrichmentThreshold)}`
-                      : 'Ambang pengayaan belum diatur'}
-                  </p>
-                </div>
+                <StatCard
+                  label="Daftar Pengayaan"
+                  value={
+                    analysis.enrichmentThreshold !== null ? analysis.summary.enrichmentCount : '—'
+                  }
+                  valueTone="success"
+                  description={
+                    <span className="tabular-nums">
+                      {analysis.enrichmentThreshold !== null
+                        ? `Ambang pengayaan: ≥ ${formatScoreValue(analysis.enrichmentThreshold)}`
+                        : 'Ambang pengayaan belum diatur'}
+                    </span>
+                  }
+                />
               </div>
 
               {/* Tab Navigasi: Analisis Butir | Daftar Remedial | Daftar Pengayaan */}
@@ -460,9 +470,11 @@ export function ItemAnalysisView({
                 ) : (
                   <div className="space-y-4">
                     {analysis.summary.analyzedStudentCount === 0 ? (
-                      <div
+                      <Card
+                        padding="sm"
+                        tone="info"
                         role="status"
-                        className="flex flex-col gap-3 rounded-box border border-info/35 bg-info/10 p-4 text-sm text-base-content sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 text-sm text-base-content sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex items-start gap-2.5">
                           <Info className="mt-0.5 h-5 w-5 shrink-0 text-info" aria-hidden="true" />
@@ -485,11 +497,13 @@ export function ItemAnalysisView({
                             Input Skor Per Butir
                           </Button>
                         ) : null}
-                      </div>
+                      </Card>
                     ) : analysis.summary.analyzedStudentCount === 1 ? (
-                      <div
+                      <Card
+                        padding="sm"
+                        tone="warning"
                         role="status"
-                        className="flex items-start gap-2.5 rounded-box border border-warning/35 bg-warning/10 p-3.5 text-xs text-base-content"
+                        className="flex items-start gap-2.5 text-xs text-base-content"
                       >
                         <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
                         <span>
@@ -498,11 +512,11 @@ export function ItemAnalysisView({
                           membutuhkan minimal 2 siswa agar Kelompok Atas dan Kelompok Bawah dapat
                           dibandingkan.
                         </span>
-                      </div>
+                      </Card>
                     ) : null}
 
                     {/* Filter Kategori Kesukaran & Daya Pembeda */}
-                    <div className="flex flex-wrap items-end justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-3.5">
+                    <Card padding="sm" className="flex flex-wrap items-end justify-between gap-3">
                       <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2 lg:max-w-xl">
                         <Select
                           label="Kategori Kesukaran"
@@ -568,7 +582,7 @@ export function ItemAnalysisView({
                           </Button>
                         ) : null}
                       </div>
-                    </div>
+                    </Card>
 
                     <DataTable<AnalyzedItemRowDto>
                       data={filteredAnalyzedItems}
@@ -581,7 +595,7 @@ export function ItemAnalysisView({
                     />
 
                     {/* Legenda Acuan Kategori Standar Arikunto */}
-                    <div className="rounded-box border border-base-300 bg-base-100 p-4 text-xs text-base-content/75">
+                    <Card padding="sm" className="text-xs text-base-content/75">
                       <p className="mb-2 font-semibold text-base-content">
                         Acuan Kategori Analisis Butir Soal (Standar Arikunto)
                       </p>
@@ -601,7 +615,7 @@ export function ItemAnalysisView({
                           {ANALYSIS_DISCRIMINATION_RANGES.sangat_baik})
                         </div>
                       </div>
-                    </div>
+                    </Card>
                   </div>
                 )
               ) : null}

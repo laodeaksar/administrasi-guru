@@ -15,6 +15,7 @@ import {
 import { type ReactNode, useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
@@ -22,6 +23,7 @@ import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
+import { StatCard } from '@/components/ui/stat-card'
 import { Tabs } from '@/components/ui/tabs'
 import { createAttendanceRecapColumns } from '@/features/attendance/columns/attendance-recap-columns'
 import { useAttendanceRecapQuery } from '@/features/attendance/queries/attendance-queries'
@@ -231,7 +233,10 @@ export function AttendanceRecapView({
         <div className="space-y-5">
           {/* Kartu profil pribadi khusus Siswa */}
           {isStudent && data.studentProfile ? (
-            <div className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <Card
+              padding="sm"
+              className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
                   <GraduationCap className="h-5 w-5" aria-hidden="true" />
@@ -247,11 +252,14 @@ export function AttendanceRecapView({
               <Badge variant="info" size="sm">
                 Data Pribadi Anda
               </Badge>
-            </div>
+            </Card>
           ) : null}
 
           {/* Baris pemilih periode (Per Semester / Per Bulan) & info aturan perhitungan */}
-          <div className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <Card
+            padding="sm"
+            className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+          >
             <div className="flex flex-wrap items-center gap-3">
               <Tabs
                 items={periodTabs}
@@ -304,50 +312,32 @@ export function AttendanceRecapView({
                 </Badge>
               ) : null}
             </div>
-          </div>
+          </Card>
 
           {/* Ringkasan metrik kehadiran */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-              <p className="text-xs text-base-content/65">
-                {searchState.period === 'month' ? `Periode ${formatMonthLabel(activeMonth)}` : 'Total Pertemuan'}
-              </p>
-              <p className="mt-1 text-xl font-bold text-base-content tabular-nums">
-                {data.totals.totalMeetings}
-              </p>
-            </div>
-            <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-              <p className="text-xs text-base-content/65">Hadir</p>
-              <p className="mt-1 text-xl font-bold text-success tabular-nums">
-                {data.totals.presentCount}
-              </p>
-            </div>
-            <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-              <p className="text-xs text-base-content/65">Sakit</p>
-              <p className="mt-1 text-xl font-bold text-warning tabular-nums">
-                {data.totals.sickCount}
-              </p>
-            </div>
-            <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-              <p className="text-xs text-base-content/65">Izin</p>
-              <p className="mt-1 text-xl font-bold text-info tabular-nums">
-                {data.totals.excusedCount}
-              </p>
-            </div>
-            <div className="rounded-box border border-base-300 bg-base-100 p-3.5">
-              <p className="text-xs text-base-content/65">Alpa</p>
-              <p className="mt-1 text-xl font-bold text-error tabular-nums">
-                {data.totals.absentCount}
-              </p>
-            </div>
-            <div className="rounded-box border border-primary/30 bg-primary/5 p-3.5">
-              <p className="text-xs font-medium text-primary">Persentase Kehadiran</p>
-              <p className="mt-1 text-xl font-bold text-primary tabular-nums">
-                {data.totals.totalMeetings > 0
+            <StatCard
+              label={
+                searchState.period === 'month'
+                  ? `Periode ${formatMonthLabel(activeMonth)}`
+                  : 'Total Pertemuan'
+              }
+              value={data.totals.totalMeetings}
+            />
+            <StatCard label="Hadir" value={data.totals.presentCount} valueTone="success" />
+            <StatCard label="Sakit" value={data.totals.sickCount} valueTone="warning" />
+            <StatCard label="Izin" value={data.totals.excusedCount} valueTone="info" />
+            <StatCard label="Alpa" value={data.totals.absentCount} valueTone="error" />
+            <StatCard
+              label={<span className="text-primary">Persentase Kehadiran</span>}
+              value={
+                data.totals.totalMeetings > 0
                   ? `${data.totals.attendancePercentage.toFixed(1)}%`
-                  : '—'}
-              </p>
-            </div>
+                  : '—'
+              }
+              valueTone="primary"
+              tone="primary"
+            />
           </div>
 
           {/* Tabel rekap presensi */}

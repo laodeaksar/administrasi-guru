@@ -14,6 +14,7 @@ import {
 } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { getSchoolDaysRangeLabel } from '@/shared/constants/calendar'
@@ -335,7 +336,7 @@ export function ProtaFormSection({
   disabled,
 }: ProtaFormSectionProps) {
   return (
-    <section className="space-y-5 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+    <Card as="section" padding="lg" className="space-y-5">
       <div className="border-b border-base-300 pb-3">
         <h2 className="text-sm font-semibold text-base-content">
           Komponen Program Tahunan (Prota — Standar Kurikulum Merdeka)
@@ -619,7 +620,7 @@ export function ProtaFormSection({
           />
         )}
       </form.Field>
-    </section>
+    </Card>
   )
 }
 
@@ -642,7 +643,7 @@ export function ProsemFormSection({
   disabled,
 }: ProsemFormSectionProps) {
   return (
-    <section className="space-y-5 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+    <Card as="section" padding="lg" className="space-y-5">
       <div className="border-b border-base-300 pb-3">
         <h2 className="text-sm font-semibold text-base-content">
           Komponen Program Semester (Prosem — Standar Kurikulum Merdeka)
@@ -1077,6 +1078,6 @@ export function ProsemFormSection({
           />
         )}
       </form.Field>
-    </section>
+    </Card>
   )
 }

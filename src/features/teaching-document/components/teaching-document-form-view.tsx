@@ -24,6 +24,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getButtonClasses } from '@/components/ui/button-styles'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -485,7 +486,7 @@ function TeachingDocumentFormContent({
           return (
             <>
               {/* Bagian 1: Identitas & Jenis Perangkat Ajar */}
-              <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+              <Card as="section" padding="lg">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3">
                   <div>
                     <h2 className="text-sm font-semibold text-base-content">
@@ -567,7 +568,7 @@ function TeachingDocumentFormContent({
                     </form.Field>
                   </div>
                 </div>
-              </section>
+              </Card>
 
               {/* Bagian 2: Isi Terstruktur Kurikulum Merdeka sesuai Jenis Dokumen */}
               {docType === TEACHING_DOCUMENT_TYPES.PROTA ? (
@@ -589,7 +590,7 @@ function TeachingDocumentFormContent({
                   disabled={busy}
                 />
               ) : docType === TEACHING_DOCUMENT_TYPES.CP_ATP ? (
-                <section className="space-y-5 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+                <Card as="section" padding="lg" className="space-y-5">
                   <div className="border-b border-base-300 pb-3">
                     <h2 className="text-sm font-semibold text-base-content">
                       Komponen Capaian Pembelajaran (CP) &amp; Alur Tujuan Pembelajaran (ATP)
@@ -809,11 +810,11 @@ function TeachingDocumentFormContent({
                       />
                     )}
                   </form.Field>
-                </section>
+                </Card>
               ) : (
                 <div className="space-y-6">
                   {/* Modul Ajar — 1. Informasi Umum */}
-                  <section className="space-y-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+                  <Card as="section" padding="lg" className="space-y-4">
                     <div className="border-b border-base-300 pb-3">
                       <h2 className="text-sm font-semibold text-base-content">
                         1. Informasi Umum (Modul Ajar)
@@ -960,10 +961,10 @@ function TeachingDocumentFormContent({
                         />
                       )}
                     </form.Field>
-                  </section>
+                  </Card>
 
                   {/* Modul Ajar — 2. Komponen Inti */}
-                  <section className="space-y-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+                  <Card as="section" padding="lg" className="space-y-4">
                     <div className="border-b border-base-300 pb-3">
                       <h2 className="text-sm font-semibold text-base-content">
                         2. Komponen Inti (Modul Ajar)
@@ -1094,10 +1095,10 @@ function TeachingDocumentFormContent({
                         )}
                       </form.Field>
                     </div>
-                  </section>
+                  </Card>
 
                   {/* Modul Ajar — 3. Lampiran Teks */}
-                  <section className="space-y-3 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+                  <Card as="section" padding="lg" className="space-y-3">
                     <div className="border-b border-base-300 pb-3">
                       <h2 className="text-sm font-semibold text-base-content">
                         3. Lampiran (Bahan Bacaan, Glosarium, &amp; Daftar Pustaka)
@@ -1122,13 +1123,13 @@ function TeachingDocumentFormContent({
                         />
                       )}
                     </form.Field>
-                  </section>
+                  </Card>
                 </div>
               )}
 
               {/* Bagian 3: Lampiran File Opsional — hanya aktif jika penyimpanan file Tahap C sudah dikonfigurasi */}
               {storageInfo.fileUploadEnabled || existingDoc?.attachment ? (
-                <section className="space-y-3 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+                <Card as="section" padding="lg" className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3">
                     <div>
                       <h2 className="flex items-center gap-2 text-sm font-semibold text-base-content">
@@ -1237,7 +1238,7 @@ function TeachingDocumentFormContent({
                       sudah ada tetap dapat diunduh atau dihapus jika tidak diperlukan.
                     </p>
                   ) : null}
-                </section>
+                </Card>
               ) : null}
 
               {/* Tombol Aksi */}

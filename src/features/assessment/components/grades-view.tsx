@@ -14,6 +14,7 @@ import {
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
@@ -311,7 +312,10 @@ export function GradesView({
         <div className="space-y-5">
           {/* Kartu profil pribadi khusus Siswa */}
           {isStudent && data.studentProfile ? (
-            <div className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <Card
+              padding="sm"
+              className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
                   <GraduationCap className="h-5 w-5" aria-hidden="true" />
@@ -327,11 +331,14 @@ export function GradesView({
               <Badge variant="info" size="sm">
                 Data Pribadi Anda
               </Badge>
-            </div>
+            </Card>
           ) : null}
 
           {/* Baris Tab (Daftar Asesmen / Rekap Nilai Akhir) + ringkasan aturan sekolah */}
-          <div className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <Card
+            padding="sm"
+            className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+          >
             <Tabs
               items={tabs}
               value={searchState.tab}
@@ -358,7 +365,7 @@ export function GradesView({
                 {formatRemedialRuleLabel(data.gradingRule)}
               </Badge>
             </div>
-          </div>
+          </Card>
 
           {/* Tabel aktif sesuai tab */}
           {searchState.tab === 'assessments' ? (

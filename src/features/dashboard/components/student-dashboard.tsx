@@ -8,7 +8,9 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { StatCard } from '@/components/ui/stat-card'
 import { openChangePasswordModal } from '@/features/auth/lib/change-password-modal-store'
 import type { StudentDashboardDataDto } from '@/shared/types/dashboard'
 import { formatMetricNumber } from '../utils/dashboard-format'
@@ -34,7 +36,7 @@ export function StudentDashboard({ data }: StudentDashboardProps) {
   return (
     <div className="space-y-6">
       {/* Kartu Profil Singkat Siswa */}
-      <section className="rounded-box border border-base-300 bg-base-100 p-5">
+      <Card as="section" padding="md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">
             <div className="flex h-12 w-12 items-center justify-center rounded-box bg-primary/10 text-primary">
@@ -58,43 +60,45 @@ export function StudentDashboard({ data }: StudentDashboardProps) {
             )}
           </div>
         </div>
-      </section>
+      </Card>
 
       {/* Ringkasan Kehadiran & Nilai Pribadi */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section className="rounded-box border border-base-300 bg-base-100 p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-base-content/70">Kehadiran Semester Ini</h3>
-            <ClipboardCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-3xl font-semibold tabular-nums text-base-content">
-            {formatMetricNumber(data.attendancePercentage, '%')}
-          </p>
-          <p className="mt-1 text-xs text-base-content/70 tabular-nums">
-            {data.totalAttendanceMeetings > 0
-              ? `Hadir ${data.presentCount} · Sakit ${data.sickCount} · Izin ${data.excusedCount} · Alpa ${data.absentCount} (${data.totalAttendanceMeetings} pertemuan)`
-              : 'Belum ada catatan presensi pada semester aktif.'}
-          </p>
-        </section>
+        <StatCard
+          as="section"
+          size="md"
+          label="Kehadiran Semester Ini"
+          value={formatMetricNumber(data.attendancePercentage, '%')}
+          icon={ClipboardCheck}
+          iconTone="primary"
+          description={
+            <span className="tabular-nums">
+              {data.totalAttendanceMeetings > 0
+                ? `Hadir ${data.presentCount} · Sakit ${data.sickCount} · Izin ${data.excusedCount} · Alpa ${data.absentCount} (${data.totalAttendanceMeetings} pertemuan)`
+                : 'Belum ada catatan presensi pada semester aktif.'}
+            </span>
+          }
+        />
 
-        <section className="rounded-box border border-base-300 bg-base-100 p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-base-content/70">Rata-rata Nilai Akhir</h3>
-            <Award className="h-5 w-5 text-info" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-3xl font-semibold tabular-nums text-base-content">
-            {formatMetricNumber(data.averageFinalScore)}
-          </p>
-          <p className="mt-1 text-xs text-base-content/70 tabular-nums">
-            {data.gradedSubjectCount > 0
-              ? `${data.gradedSubjectCount} dari ${data.totalSubjectCount} mata pelajaran sudah memiliki nilai`
-              : 'Belum ada nilai akhir yang masuk pada semester aktif.'}
-          </p>
-        </section>
+        <StatCard
+          as="section"
+          size="md"
+          label="Rata-rata Nilai Akhir"
+          value={formatMetricNumber(data.averageFinalScore)}
+          icon={Award}
+          iconTone="info"
+          description={
+            <span className="tabular-nums">
+              {data.gradedSubjectCount > 0
+                ? `${data.gradedSubjectCount} dari ${data.totalSubjectCount} mata pelajaran sudah memiliki nilai`
+                : 'Belum ada nilai akhir yang masuk pada semester aktif.'}
+            </span>
+          }
+        />
       </div>
 
       {/* Pintasan Cepat Siswa */}
-      <section className="rounded-box border border-base-300 bg-base-100 p-5">
+      <Card as="section" padding="md">
         <h3 className="text-base font-semibold text-base-content">Pintasan Cepat</h3>
         <p className="mt-0.5 text-sm text-base-content/70">
           Lihat rincian presensi, nilai mata pelajaran, atau perbarui kata sandi akun Anda.
@@ -155,7 +159,7 @@ export function StudentDashboard({ data }: StudentDashboardProps) {
             />
           </button>
         </div>
-      </section>
+      </Card>
     </div>
   )
 }

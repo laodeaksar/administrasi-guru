@@ -14,7 +14,9 @@ import {
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { StatCard } from '@/components/ui/stat-card'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { CalendarHolidayMarkerDto } from '@/shared/types/calendar'
@@ -50,61 +52,49 @@ export function TeacherDashboard({
     <div className="space-y-6">
       {/* Ringkasan singkat hari ini */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Jadwal Hari Ini</span>
-            <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {data.todaySchedules.length}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">sesi mengajar terjadwal</p>
-        </div>
+        <StatCard
+          label="Jadwal Hari Ini"
+          value={data.todaySchedules.length}
+          description="sesi mengajar terjadwal"
+          icon={CalendarClock}
+          iconTone="primary"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Jurnal Hari Ini</span>
-            <BookOpenText className="h-4 w-4 text-success" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {filledTodayCount}/{data.todaySchedules.length}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">sesi sudah dicatat jurnalnya</p>
-        </div>
+        <StatCard
+          label="Jurnal Hari Ini"
+          value={`${filledTodayCount}/${data.todaySchedules.length}`}
+          description="sesi sudah dicatat jurnalnya"
+          icon={BookOpenText}
+          iconTone="success"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Rata-rata Kehadiran</span>
-            <ClipboardCheck className="h-4 w-4 text-info" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {formatMetricNumber(data.averageAttendancePercentage, '%')}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">
-            dari {data.totalAssignments} kelas &amp; mapel diampu
-          </p>
-        </div>
+        <StatCard
+          label="Rata-rata Kehadiran"
+          value={formatMetricNumber(data.averageAttendancePercentage, '%')}
+          description={`dari ${data.totalAssignments} kelas & mapel diampu`}
+          icon={ClipboardCheck}
+          iconTone="info"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Progres Materi</span>
-            <Target className="h-4 w-4 text-info" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {formatMetricNumber(data.averageMaterialProgressPercentage, '%')}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">
-            {data.configuredTargetCount}/{data.totalAssignments} kelas punya target
-            {isHomeroomTeacher && data.homeroomClasses.length > 0
-              ? ` · Wali ${data.homeroomClasses.map((c) => c.name).join(', ')}`
-              : ''}
-          </p>
-        </div>
+        <StatCard
+          label="Progres Materi"
+          value={formatMetricNumber(data.averageMaterialProgressPercentage, '%')}
+          description={
+            <>
+              {data.configuredTargetCount}/{data.totalAssignments} kelas punya target
+              {isHomeroomTeacher && data.homeroomClasses.length > 0
+                ? ` · Wali ${data.homeroomClasses.map((c) => c.name).join(', ')}`
+                : ''}
+            </>
+          }
+          icon={Target}
+          iconTone="info"
+        />
       </div>
 
       {/* Konten utama: Jadwal Hari Ini + Grafik Kehadiran */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <section className="rounded-box border border-base-300 bg-base-100 p-5 xl:col-span-5">
+        <Card as="section" padding="md" className="xl:col-span-5">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -207,7 +197,7 @@ export function TeacherDashboard({
               ))}
             </ul>
           )}
-        </section>
+        </Card>
 
         <div className="xl:col-span-7">
           <AttendanceChartCard
@@ -231,7 +221,10 @@ export function TeacherDashboard({
       />
 
       {isHomeroomTeacher && data.homeroomClasses.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-sm">
+        <Card
+          padding="sm"
+          className="flex flex-wrap items-center justify-between gap-3 text-sm"
+        >
           <div className="flex items-center gap-2 text-base-content/85">
             <UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>
@@ -247,7 +240,7 @@ export function TeacherDashboard({
           >
             Buka Kelas Perwalian
           </Button>
-        </div>
+        </Card>
       ) : null}
 
       <MaterialTargetModal

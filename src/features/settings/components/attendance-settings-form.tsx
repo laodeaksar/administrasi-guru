@@ -3,6 +3,7 @@ import { AlertCircle, Info, RefreshCw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { FormErrorAlert, mapZodIssuesToFormFields, RadioField, SubmitButton } from '@/components/form'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -146,7 +147,7 @@ function AttendanceSettingsFormContent({
   })
 
   return (
-    <div className="max-w-2xl rounded-box border border-base-300 bg-base-100 p-5 sm:p-6">
+    <Card padding="lg" className="max-w-2xl">
       {isUnconfigured ? (
         <div
           role="status"
@@ -232,6 +233,6 @@ function AttendanceSettingsFormContent({
           </form.Subscribe>
         </div>
       </form>
-    </div>
+    </Card>
   )
 }

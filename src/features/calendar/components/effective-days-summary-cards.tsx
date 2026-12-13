@@ -1,5 +1,6 @@
 import { AlertTriangle, CalendarCheck2, CalendarDays, CalendarOff, CalendarRange } from 'lucide-react'
 import { LinkButton } from '@/components/ui/link-button'
+import { StatCard } from '@/components/ui/stat-card'
 import { formatDate } from '@/lib/format'
 import { getSchoolDaysFullRangeLabel } from '@/shared/constants/calendar'
 import type { EffectiveDaysSummaryDto } from '@/shared/types/calendar'
@@ -52,60 +53,48 @@ export function EffectiveDaysSummaryCards({
       ) : null}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-box border border-primary/35 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Hari Efektif Semester</span>
-            <CalendarCheck2 className="h-4 w-4 text-primary" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-primary">
-            {summary.effectiveDays !== null ? `${summary.effectiveDays} hari` : '—'}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">
-            {summary.hasDateRange && summary.startDate && summary.endDate
+        <StatCard
+          label="Hari Efektif Semester"
+          value={summary.effectiveDays !== null ? `${summary.effectiveDays} hari` : '—'}
+          valueTone="primary"
+          tone="primary-outline"
+          icon={CalendarCheck2}
+          iconTone="primary"
+          description={
+            summary.hasDateRange && summary.startDate && summary.endDate
               ? `${formatDate(summary.startDate, 'medium')} – ${formatDate(summary.endDate, 'medium')}`
-              : 'Menunggu rentang tanggal semester'}
-          </p>
-        </div>
+              : 'Menunggu rentang tanggal semester'
+          }
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Hari Sekolah ({summary.schoolDaysPerWeek} Hari/Minggu)</span>
-            <CalendarDays className="h-4 w-4 text-success" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {summary.totalSchoolDays !== null ? `${summary.totalSchoolDays} hari` : '—'}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">
-            {getSchoolDaysFullRangeLabel(summary.schoolDaysPerWeek)} dalam semester
-          </p>
-        </div>
+        <StatCard
+          label={`Hari Sekolah (${summary.schoolDaysPerWeek} Hari/Minggu)`}
+          value={summary.totalSchoolDays !== null ? `${summary.totalSchoolDays} hari` : '—'}
+          icon={CalendarDays}
+          iconTone="success"
+          description={`${getSchoolDaysFullRangeLabel(summary.schoolDaysPerWeek)} dalam semester`}
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Pengurang Hari Libur</span>
-            <CalendarOff className="h-4 w-4 text-error" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {summary.holidayDaysCount} hari
-          </p>
-          <p className="mt-1 text-xs text-base-content/60 tabular-nums">
-            {summary.nationalHolidayDaysCount} libur nasional · {summary.schoolHolidayDaysCount}{' '}
-            libur sekolah
-          </p>
-        </div>
+        <StatCard
+          label="Pengurang Hari Libur"
+          value={`${summary.holidayDaysCount} hari`}
+          icon={CalendarOff}
+          iconTone="error"
+          description={
+            <span className="tabular-nums">
+              {summary.nationalHolidayDaysCount} libur nasional · {summary.schoolHolidayDaysCount}{' '}
+              libur sekolah
+            </span>
+          }
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Kegiatan Non-Belajar</span>
-            <CalendarRange className="h-4 w-4 text-info" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {summary.nonLearningDaysCount} hari
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">
-            Tidak mengurangi hari efektif ({summary.totalEvents} total agenda)
-          </p>
-        </div>
+        <StatCard
+          label="Kegiatan Non-Belajar"
+          value={`${summary.nonLearningDaysCount} hari`}
+          icon={CalendarRange}
+          iconTone="info"
+          description={`Tidak mengurangi hari efektif (${summary.totalEvents} total agenda)`}
+        />
       </div>
     </div>
   )

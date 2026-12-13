@@ -15,12 +15,14 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
+import { StatCard } from '@/components/ui/stat-card'
 import { Tabs } from '@/components/ui/tabs'
 import { createSupervisionDocumentsColumns } from '@/features/supervision/columns/supervision-documents-columns'
 import { createSupervisionTeachersColumns } from '@/features/supervision/columns/supervision-teachers-columns'
@@ -137,7 +139,11 @@ export function SupervisionView({
 
       {/* Info Mode Baca-Saja untuk Admin */}
       {data?.isReadOnly ? (
-        <div className="flex items-start gap-3 rounded-box border border-info/40 bg-info/10 p-4 text-sm text-base-content">
+        <Card
+          padding="sm"
+          tone="info"
+          className="flex items-start gap-3 text-sm text-base-content"
+        >
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden="true" />
           <div>
             <p className="font-semibold">Mode Baca-Saja (Admin)</p>
@@ -147,7 +153,7 @@ export function SupervisionView({
               Sekolah.
             </p>
           </div>
-        </div>
+        </Card>
       ) : null}
 
       {overviewQuery.isLoading ? (
@@ -185,7 +191,7 @@ export function SupervisionView({
       ) : (
         <>
           {/* Pemilih Periode Pemantauan */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-4">
+          <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <Tabs
                 items={periodTabs}
@@ -226,66 +232,52 @@ export function SupervisionView({
             <p className="text-xs text-base-content/70">
               Periode pantauan: <strong className="text-base-content">{periodLabel}</strong>
             </p>
-          </div>
+          </Card>
 
           {/* Kartu Ringkasan Supervisi (tanpa skor kinerja guru) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-box border border-base-300 bg-base-100 p-4">
-              <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-                <span>Guru Lengkap</span>
-                <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-success">
-                {data.summary.completeTeacherCount}
-                <span className="text-sm font-normal text-base-content/60">
-                  {' '}
-                  / {data.summary.totalTeachers}
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-base-content/60">
-                perangkat disetujui, jurnal, presensi, &amp; nilai terisi
-              </p>
-            </div>
+            <StatCard
+              label="Guru Lengkap"
+              value={
+                <>
+                  {data.summary.completeTeacherCount}
+                  <span className="text-sm font-normal text-base-content/60">
+                    {' '}
+                    / {data.summary.totalTeachers}
+                  </span>
+                </>
+              }
+              valueTone="success"
+              icon={CheckCircle2}
+              iconTone="success"
+              description="perangkat disetujui, jurnal, presensi, & nilai terisi"
+            />
 
-            <div className="rounded-box border border-base-300 bg-base-100 p-4">
-              <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-                <span>Menunggu Review</span>
-                <Clock className="h-4 w-4 text-warning" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-warning">
-                {data.summary.waitingReviewDocumentsCount}
-              </p>
-              <p className="mt-1 text-xs text-base-content/60">
-                perangkat ajar perlu ditinjau Kepala Sekolah
-              </p>
-            </div>
+            <StatCard
+              label="Menunggu Review"
+              value={data.summary.waitingReviewDocumentsCount}
+              valueTone="warning"
+              icon={Clock}
+              iconTone="warning"
+              description="perangkat ajar perlu ditinjau Kepala Sekolah"
+            />
 
-            <div className="rounded-box border border-base-300 bg-base-100 p-4">
-              <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-                <span>Perangkat Disetujui</span>
-                <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-                {data.summary.approvedDocumentsCount}
-              </p>
-              <p className="mt-1 text-xs text-base-content/60">
-                dari total {data.summary.totalDocumentsCount} dokumen ({data.summary.draftDocumentsCount}{' '}
-                draft)
-              </p>
-            </div>
+            <StatCard
+              label="Perangkat Disetujui"
+              value={data.summary.approvedDocumentsCount}
+              icon={ClipboardCheck}
+              iconTone="primary"
+              description={`dari total ${data.summary.totalDocumentsCount} dokumen (${data.summary.draftDocumentsCount} draft)`}
+            />
 
-            <div className="rounded-box border border-base-300 bg-base-100 p-4">
-              <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-                <span>Belum Ada Perangkat</span>
-                <AlertTriangle className="h-4 w-4 text-error" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-error">
-                {data.summary.teachersWithoutDocumentsCount}
-              </p>
-              <p className="mt-1 text-xs text-base-content/60">
-                guru belum menyusun perangkat ajar semester ini
-              </p>
-            </div>
+            <StatCard
+              label="Belum Ada Perangkat"
+              value={data.summary.teachersWithoutDocumentsCount}
+              valueTone="error"
+              icon={AlertTriangle}
+              iconTone="error"
+              description="guru belum menyusun perangkat ajar semester ini"
+            />
           </div>
 
           {/* Tab Utama: Kelengkapan per Guru vs Review Perangkat Ajar */}

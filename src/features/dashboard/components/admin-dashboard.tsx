@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { StatCard } from '@/components/ui/stat-card'
 import type { AdminDashboardDataDto } from '@/shared/types/dashboard'
 import type { ActiveAcademicYearSummary } from '@/shared/types/master-data'
 
@@ -92,54 +94,42 @@ export function AdminDashboard({ data, activeAcademicYear }: AdminDashboardProps
     <div className="space-y-6">
       {/* Ringkasan jumlah data dasar pada tahun ajaran aktif */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Jumlah Kelas</span>
-            <School className="h-4 w-4 text-primary" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {data.totalClasses}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">pada tahun ajaran aktif</p>
-        </div>
+        <StatCard
+          label="Jumlah Kelas"
+          value={data.totalClasses}
+          description="pada tahun ajaran aktif"
+          icon={School}
+          iconTone="primary"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Siswa Aktif</span>
-            <GraduationCap className="h-4 w-4 text-success" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {data.activeStudents}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">terdaftar berstatus aktif</p>
-        </div>
+        <StatCard
+          label="Siswa Aktif"
+          value={data.activeStudents}
+          description="terdaftar berstatus aktif"
+          icon={GraduationCap}
+          iconTone="success"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Guru Aktif</span>
-            <Users className="h-4 w-4 text-info" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {data.activeTeachers}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">akun guru yang aktif</p>
-        </div>
+        <StatCard
+          label="Guru Aktif"
+          value={data.activeTeachers}
+          description="akun guru yang aktif"
+          icon={Users}
+          iconTone="info"
+        />
 
-        <div className="rounded-box border border-base-300 bg-base-100 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-base-content/70">
-            <span>Penugasan Mengajar</span>
-            <ClipboardList className="h-4 w-4 text-primary" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold tabular-nums text-base-content">
-            {data.totalAssignments}
-          </p>
-          <p className="mt-1 text-xs text-base-content/60">pembagian kelas &amp; mapel</p>
-        </div>
+        <StatCard
+          label="Penugasan Mengajar"
+          value={data.totalAssignments}
+          description="pembagian kelas & mapel"
+          icon={ClipboardList}
+          iconTone="primary"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Status Kesiapan Pengaturan Sekolah */}
-        <section className="rounded-box border border-base-300 bg-base-100 p-5 lg:col-span-5">
+        <Card as="section" padding="md" className="lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-base-content">
@@ -181,10 +171,10 @@ export function AdminDashboard({ data, activeAcademicYear }: AdminDashboardProps
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
 
         {/* Pintasan Cepat Pengelolaan */}
-        <section className="rounded-box border border-base-300 bg-base-100 p-5 lg:col-span-7">
+        <Card as="section" padding="md" className="lg:col-span-7">
           <div className="mb-4">
             <h2 className="text-base font-semibold text-base-content">Pintasan Cepat Admin</h2>
             <p className="mt-0.5 text-sm text-base-content/70">
@@ -221,7 +211,7 @@ export function AdminDashboard({ data, activeAcademicYear }: AdminDashboardProps
               )
             })}
           </div>
-        </section>
+        </Card>
       </div>
     </div>
   )

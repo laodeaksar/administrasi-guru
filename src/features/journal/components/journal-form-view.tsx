@@ -19,6 +19,7 @@ import { z } from 'zod'
 import { FormErrorAlert, mapZodIssuesToFormFields, SubmitButton, TextareaField } from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -208,7 +209,7 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
       ) : (
         <div className="space-y-6">
           {/* Kartu pemilih jadwal, penugasan mengajar, dan tanggal pertemuan */}
-          <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+          <Card as="section" padding="md">
             <h2 className="text-sm font-semibold text-base-content">
               1. Pilih Kelas, Mata Pelajaran, dan Tanggal
             </h2>
@@ -265,7 +266,7 @@ export function JournalFormView({ searchState, onSearchStateChange }: JournalFor
                 onChange={handleSelectDate}
               />
             </div>
-          </section>
+          </Card>
 
           {/* Isi form jurnal + presensi siswa */}
           {!selectedAssignmentId ? (
@@ -538,7 +539,7 @@ function JournalEntryFormContent({
       <FormErrorAlert message={serverError} />
 
       {/* Bagian 2: Detail Jurnal Mengajar */}
-      <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+      <Card as="section" padding="lg">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3">
           <div>
             <h2 className="text-sm font-semibold text-base-content">2. Catatan Jurnal Mengajar</h2>
@@ -640,10 +641,10 @@ function JournalEntryFormContent({
             </div>
           )}
         </form.Subscribe>
-      </section>
+      </Card>
 
       {/* Bagian 3: Presensi Siswa (menempel pada jurnal yang sama) */}
-      <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+      <Card as="section" padding="lg">
         <div className="mb-4 flex flex-col gap-3 border-b border-base-300 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-base-content">
@@ -774,7 +775,7 @@ function JournalEntryFormContent({
             })}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Tombol aksi simpan & batal */}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

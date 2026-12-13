@@ -8,6 +8,7 @@ import {
   Users,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { getCardClasses } from '@/components/ui/card-styles'
 import { PageHeader } from '@/components/ui/page-header'
 import { useMasterDataOptionsQuery } from '@/features/master-data/queries/master-data-queries'
 import { USER_ROLES, type UserRole } from '@/shared/constants/roles'
@@ -102,7 +103,11 @@ export function MasterDataMenu({ role }: MasterDataMenuProps) {
             <Link
               key={item.to}
               to={item.to}
-              className="group flex items-start justify-between gap-4 rounded-box border border-base-300 bg-base-100 p-5 transition-colors hover:border-primary/50 hover:bg-base-100"
+              className={getCardClasses({
+                padding: 'md',
+                interactive: true,
+                className: 'group flex items-start justify-between gap-4',
+              })}
             >
               <div className="flex min-w-0 items-start gap-3.5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">

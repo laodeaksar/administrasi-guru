@@ -12,6 +12,7 @@ import {
 import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LinkButton } from '@/components/ui/link-button'
 import { LoadingState } from '@/components/ui/loading-state'
@@ -331,7 +332,7 @@ export function AcademicCalendarView({
           <EffectiveDaysSummaryCards summary={summary} isAdmin={isAdmin} />
 
           {/* Filter Tahun Ajaran & Jenis Agenda */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-4">
+          <Card padding="sm" className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               {academicYears.length > 0 ? (
                 <Select
@@ -380,10 +381,10 @@ export function AcademicCalendarView({
                 Kegiatan Non-Belajar
               </span>
             </div>
-          </div>
+          </Card>
 
           {/* Grid Kalender Bulanan */}
-          <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+          <Card as="section" padding="md">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold capitalize text-base-content">
@@ -585,10 +586,10 @@ export function AcademicCalendarView({
                 </ul>
               </div>
             ) : null}
-          </section>
+          </Card>
 
           {/* Daftar lengkap seluruh agenda pada semester terpilih */}
-          <section className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-5">
+          <Card as="section" padding="md">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-base-content">
@@ -663,7 +664,7 @@ export function AcademicCalendarView({
                 </table>
               </div>
             )}
-          </section>
+          </Card>
         </>
       )}
     </div>

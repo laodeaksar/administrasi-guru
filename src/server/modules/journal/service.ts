@@ -18,6 +18,7 @@ import { getActiveAcademicYear } from '@/server/modules/master-data/service'
 import { getSchoolDaysPerWeek } from '@/server/modules/settings/service'
 import { listModulAjarOptionsForAssignment } from '@/server/modules/teaching-document/service'
 import { DAY_OF_WEEK_LABELS, type AttendanceStatus } from '@/shared/constants/academic'
+import { CALENDAR_EVENT_LABELS, getSchoolDaysRangeLabel } from '@/shared/constants/calendar'
 import { USER_ROLES } from '@/shared/constants/roles'
 import type {
   JournalSearchParams,
@@ -35,7 +36,7 @@ import type {
   TeachingJournalListItemDto,
   TeachingJournalListResponse,
 } from '@/shared/types/journal'
-import { normalizeTimeHHMM } from '@/shared/utils/date-time'
+import { getIsoWeekdayFromDateString, normalizeTimeHHMM } from '@/shared/utils/date-time'
 import { isUuid } from '@/shared/utils/uuid'
 
 export type JournalServiceResult<T> =
@@ -840,6 +841,38 @@ export async function saveJournalWithAttendance(
     }
   }
 
+  // Ambil penanda hari libur kalender akademik & pola hari masuk sekolah untuk memblokir pencatatan baru pada hari libur/akhir pekan
+  const [holidaysOnDate, schoolDaysPerWeek] = await Promise.all([
+    getHolidayMarkersForDate(activeAcademicYear.id, input.date),
+    getSchoolDaysPerWeek(),
+  ])
+  const selectedWeekday = getIsoWeekdayFromDateString(input.date)
+  const isOutsideSchoolDays = selectedWeekday > schoolDaysPerWeek
+
+  const buildHolidayBlockError = () => {
+    if (holidaysOnDate.length > 0) {
+      const holidaySummary = holidaysOnDate
+        .map((holiday) => `${CALENDAR_EVENT_LABELS[holiday.type]} (${holiday.description})`)
+        .join(', ')
+      return {
+        ok: false as const,
+        status: 400 as const,
+        code: 'HOLIDAY_BLOCKED',
+        message: `Pencatatan jurnal mengajar dan presensi baru tidak diperbolehkan pada hari libur: ${holidaySummary}.`,
+      }
+    }
+    if (isOutsideSchoolDays) {
+      const dayLabel = DAY_OF_WEEK_LABELS[selectedWeekday] ?? 'Akhir Pekan'
+      return {
+        ok: false as const,
+        status: 400 as const,
+        code: 'OUTSIDE_SCHOOL_DAYS_BLOCKED',
+        message: `Pencatatan jurnal mengajar dan presensi baru tidak diperbolehkan pada hari ${dayLabel} karena di luar pola ${schoolDaysPerWeek} hari masuk sekolah (${getSchoolDaysRangeLabel(schoolDaysPerWeek)}).`,
+      }
+    }
+    return null
+  }
+
   // Transaksi atomik: seluruh penyimpanan jurnal + presensi sukses bersamaan atau batal bersamaan
   const txResult = await db.transaction(async (tx) => {
     const now = new Date()
@@ -865,6 +898,7 @@ export async function saveJournalWithAttendance(
       const editingRows = await tx
         .select({
           id: teachingJournals.id,
+          date: teachingJournals.date,
           subjectAssignmentId: teachingJournals.subjectAssignmentId,
           teacherId: subjectAssignments.teacherId,
         })
@@ -902,6 +936,14 @@ export async function saveJournalWithAttendance(
         }
       }
 
+      // Larang pemindahan tanggal jurnal lama ke hari libur / akhir pekan, namun tetap izinkan ubah jurnal lama pada tanggal yang sama
+      if (editingRow.date !== input.date) {
+        const holidayError = buildHolidayBlockError()
+        if (holidayError) {
+          return holidayError
+        }
+      }
+
       await tx
         .update(teachingJournals)
         .set({
@@ -935,6 +977,12 @@ export async function saveJournalWithAttendance(
       targetJournalId = sameDateJournal.id
       mode = 'updated'
     } else {
+      // Blokir pencatatan jurnal baru apabila tanggal jatuh pada hari libur kalender akademik atau akhir pekan
+      const holidayError = buildHolidayBlockError()
+      if (holidayError) {
+        return holidayError
+      }
+
       const inserted = await tx
         .insert(teachingJournals)
         .values({

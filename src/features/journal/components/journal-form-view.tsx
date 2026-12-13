@@ -449,50 +449,29 @@ function JournalEntryFormContent({
     },
   })
 
+  const selectedWeekday = getIsoWeekdayFromDateString(preparation.date)
+  const isOutsideSchoolDays = selectedWeekday > preparation.schoolDaysPerWeek
+  const hasCalendarHoliday = preparation.holidaysOnDate.length > 0
+  const isHolidayOrOffDay = hasCalendarHoliday || isOutsideSchoolDays
+  const isBlockedNewEntryOnOffDay = isHolidayOrOffDay && preparation.mode === 'create'
+  const selectedDayLabel = DAY_OF_WEEK_LABELS[selectedWeekday] ?? 'Akhir Pekan'
+
   return (
     <>
       <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        void form.handleSubmit()
-      }}
-      className="space-y-6"
-      noValidate
-    >
-      {/* Peringatan jika tanggal yang dipilih tercatat sebagai hari libur (tidak memblokir penyimpanan) */}
-      {preparation.holidaysOnDate.length > 0 ? (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm text-base-content"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">
-              Peringatan Hari Libur ({formatIndonesianDate(preparation.date)})
-            </p>
-            <p className="mt-0.5 text-xs text-base-content/85">
-              Tanggal ini tercatat di Kalender Akademik sebagai{' '}
-              <span className="font-medium">
-                {preparation.holidaysOnDate
-                  .map((h) => `${CALENDAR_EVENT_LABELS[h.type]} (${h.description})`)
-                  .join(', ')}
-              </span>
-              . Anda tetap dapat mengisi dan menyimpan jurnal ini apabila pembelajaran atau kegiatan
-              pengganti tetap dilaksanakan.
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Peringatan jika tanggal yang dipilih berada di luar pola hari masuk sekolah (tidak memblokir penyimpanan) */}
-      {(() => {
-        const selectedWeekday = getIsoWeekdayFromDateString(preparation.date)
-        if (selectedWeekday <= preparation.schoolDaysPerWeek) {
-          return null
-        }
-        const dayLabel = DAY_OF_WEEK_LABELS[selectedWeekday] ?? 'Akhir Pekan'
-        return (
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          if (isBlockedNewEntryOnOffDay) {
+            return
+          }
+          void form.handleSubmit()
+        }}
+        className="space-y-6"
+        noValidate
+      >
+        {/* Peringatan jika tanggal yang dipilih tercatat sebagai hari libur di Kalender Akademik */}
+        {hasCalendarHoliday ? (
           <div
             role="status"
             className="flex items-start gap-2.5 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm text-base-content"
@@ -500,8 +479,35 @@ function JournalEntryFormContent({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
             <div>
               <p className="font-semibold">
-                Di Luar Pola Hari Masuk Sekolah ({dayLabel}, {formatIndonesianDate(preparation.date)}
-                )
+                Peringatan Hari Libur ({formatIndonesianDate(preparation.date)})
+              </p>
+              <p className="mt-0.5 text-xs text-base-content/85">
+                Tanggal ini tercatat di Kalender Akademik sebagai{' '}
+                <span className="font-medium">
+                  {preparation.holidaysOnDate
+                    .map((h) => `${CALENDAR_EVENT_LABELS[h.type]} (${h.description})`)
+                    .join(', ')}
+                </span>
+                .{' '}
+                {isBlockedNewEntryOnOffDay
+                  ? 'Pencatatan jurnal mengajar dan presensi siswa baru tidak tersedia pada hari libur. Silakan pilih tanggal hari masuk sekolah lainnya.'
+                  : 'Jurnal lama yang sudah tercatat pada tanggal ini tetap dapat Anda ubah di bawah.'}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Peringatan jika tanggal yang dipilih berada di luar pola hari masuk sekolah (akhir pekan) */}
+        {isOutsideSchoolDays ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-field border border-warning/45 bg-warning/10 px-4 py-3 text-sm text-base-content"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">
+                Di Luar Pola Hari Masuk Sekolah ({selectedDayLabel},{' '}
+                {formatIndonesianDate(preparation.date)})
               </p>
               <p className="mt-0.5 text-xs text-base-content/85">
                 Sekolah saat ini menggunakan pola{' '}
@@ -509,37 +515,40 @@ function JournalEntryFormContent({
                   {preparation.schoolDaysPerWeek} hari masuk (
                   {getSchoolDaysRangeLabel(preparation.schoolDaysPerWeek)})
                 </span>
-                . Anda tetap dapat mengisi dan menyimpan jurnal ini bila ada pembelajaran tambahan
-                atau kegiatan pengganti.
+                .{' '}
+                {isBlockedNewEntryOnOffDay
+                  ? 'Pencatatan jurnal mengajar dan presensi siswa baru tidak tersedia pada akhir pekan. Silakan pilih tanggal hari masuk sekolah lainnya.'
+                  : 'Jurnal lama yang sudah tercatat pada tanggal ini tetap dapat Anda ubah di bawah.'}
               </p>
             </div>
           </div>
-        )
-      })()}
+        ) : null}
 
-      {/* Info saat jurnal untuk penugasan + tanggal ini sudah tercatat sebelumnya */}
-      {preparation.mode === 'edit' ? (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-field border border-info/30 bg-info/10 px-4 py-3 text-sm text-info"
-        >
-          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">
-              Jurnal tanggal {formatIndonesianDate(preparation.date)} sudah tercatat
-            </p>
-            <p className="mt-0.5 text-xs opacity-90">
-              Form dibuka dalam mode ubah agar tidak membuat data ganda. Perubahan pada jurnal dan
-              presensi akan memperbarui catatan yang ada secara bersamaan.
-            </p>
+        {/* Info saat jurnal untuk penugasan + tanggal ini sudah tercatat sebelumnya */}
+        {preparation.mode === 'edit' ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-field border border-info/30 bg-info/10 px-4 py-3 text-sm text-info"
+          >
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">
+                Jurnal tanggal {formatIndonesianDate(preparation.date)} sudah tercatat
+              </p>
+              <p className="mt-0.5 text-xs opacity-90">
+                Form dibuka dalam mode ubah agar tidak membuat data ganda. Perubahan pada jurnal dan
+                presensi akan memperbarui catatan yang ada secara bersamaan.
+              </p>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <FormErrorAlert message={serverError} />
+        {!isBlockedNewEntryOnOffDay ? (
+          <>
+            <FormErrorAlert message={serverError} />
 
-      {/* Bagian 2: Detail Jurnal Mengajar */}
-      <Card as="section" padding="lg">
+            {/* Bagian 2: Detail Jurnal Mengajar */}
+            <Card as="section" padding="lg">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3">
           <div>
             <h2 className="text-sm font-semibold text-base-content">2. Catatan Jurnal Mengajar</h2>
@@ -776,32 +785,36 @@ function JournalEntryFormContent({
           </div>
         )}
       </Card>
+          </>
+        ) : null}
 
-      {/* Tombol aksi simpan & batal */}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button
-          variant="outline"
-          onClick={() => void onBack()}
-          disabled={saveMutation.isPending}
-        >
-          Batal
-        </Button>
+        {/* Tombol aksi simpan & batal/kembali */}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            variant="outline"
+            onClick={() => void onBack()}
+            disabled={saveMutation.isPending}
+          >
+            {isBlockedNewEntryOnOffDay ? 'Kembali' : 'Batal'}
+          </Button>
 
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <SubmitButton
-              isSubmitting={isSubmitting || saveMutation.isPending}
-              loadingLabel="Menyimpan jurnal & presensi..."
-              icon={Save}
-            >
-              {preparation.mode === 'edit'
-                ? 'Simpan Perubahan Jurnal & Presensi'
-                : 'Simpan Jurnal & Presensi'}
-            </SubmitButton>
-          )}
-        </form.Subscribe>
-      </div>
-    </form>
+          {!isBlockedNewEntryOnOffDay ? (
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <SubmitButton
+                  isSubmitting={isSubmitting || saveMutation.isPending}
+                  loadingLabel="Menyimpan jurnal & presensi..."
+                  icon={Save}
+                >
+                  {preparation.mode === 'edit'
+                    ? 'Simpan Perubahan Jurnal & Presensi'
+                    : 'Simpan Jurnal & Presensi'}
+                </SubmitButton>
+              )}
+            </form.Subscribe>
+          ) : null}
+        </div>
+      </form>
 
       <AttendanceNoteModal
         target={noteModalTarget}

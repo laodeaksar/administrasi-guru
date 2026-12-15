@@ -10,6 +10,13 @@ export const USER_ROLES = {
 
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES]
 
+export const USER_ROLE_VALUES = [
+  USER_ROLES.ADMIN,
+  USER_ROLES.HEADMASTER,
+  USER_ROLES.TEACHER,
+  USER_ROLES.STUDENT,
+] as const
+
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Admin',
   kepala_sekolah: 'Kepala Sekolah',

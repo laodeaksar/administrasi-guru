@@ -92,6 +92,20 @@
       "when": 1796850100000,
       "tag": "0012_add_online_assignment_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796860100000,
+      "tag": "0013_add_login_rate_limit_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796870100000,
+      "tag": "0014_add_audit_log_table",
+      "breakpoints": true
     }
   ]
 }

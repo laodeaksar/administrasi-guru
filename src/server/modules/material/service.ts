@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import { subjects, teachingMaterials, users } from '@/server/db/schema'
 import {
@@ -76,7 +75,6 @@ function mapMaterialRow(
 
 // Mengambil daftar mata pelajaran dan status penyedia penyimpanan file (Guru, Kepsek, dan Siswa)
 export async function getMaterialOptions(): Promise<MaterialOptionsResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const subjectRows = await db
@@ -106,7 +104,6 @@ export async function listTeachingMaterials(
   params: TeachingMaterialSearchParams,
   user: AuthUser,
 ): Promise<TeachingMaterialListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const conditions = []
@@ -220,7 +217,6 @@ export async function createTeachingMaterialFromLink(
   input: TeachingMaterialLinkPayload,
   user: AuthUser,
 ): Promise<MaterialServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   if (!(await verifySubjectExists(input.subjectId))) {
@@ -272,7 +268,6 @@ export async function createTeachingMaterialFromFile(
   },
   user: AuthUser,
 ): Promise<MaterialServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const storageInfo = await getMaterialStorageInfo()
@@ -366,7 +361,6 @@ export async function updateTeachingMaterialFromLink(
   input: TeachingMaterialLinkPayload,
   user: AuthUser,
 ): Promise<MaterialServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -457,7 +451,6 @@ export async function updateTeachingMaterialFromFile(
   },
   user: AuthUser,
 ): Promise<MaterialServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -612,7 +605,6 @@ export async function deleteTeachingMaterial(
   id: string,
   user: AuthUser,
 ): Promise<MaterialServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -667,7 +659,6 @@ export async function downloadTeachingMaterialFile(id: string): Promise<
     mimeType: string
   }>
 > {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db

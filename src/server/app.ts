@@ -1,7 +1,25 @@
 import { Hono } from 'hono'
-import { getAuth, isRequestOriginTrusted } from '@/server/auth'
-import { getDatabaseHealth } from '@/server/db/bootstrap'
+import {
+  assertAuthSecretConfiguredInProduction,
+  getAuth,
+  isRequestOriginTrusted,
+  MissingAuthSecretError,
+} from '@/server/auth'
+import {
+  DatabaseNotReadyError,
+  getDatabaseHealth,
+  getPublicDatabaseHealth,
+  isDatabaseSchemaMissingError,
+} from '@/server/db/bootstrap'
 import { isDatabaseConfigured } from '@/server/db/client'
+import {
+  requireAuthFresh,
+  requirePasswordReady,
+  requireRole,
+} from '@/server/middleware/auth'
+import { buildSecurityHeaders } from '@/server/security/headers'
+import { USER_ROLES } from '@/shared/constants/roles'
+import { auditLogRoutes } from '@/server/modules/audit-log/routes'
 import {
   assessmentCategoryRoutes,
   assessmentRoutes,
@@ -29,9 +47,12 @@ import { userManagementRoutes } from '@/server/modules/user-management/routes'
 // Aplikasi Hono utama yang berjalan di dalam TanStack Start (satu proyek, satu deployment)
 export const apiApp = new Hono().basePath('/api')
 
-// Validasi Origin global pada seluruh rute mutasi berbasis cookie (POST/PUT/PATCH/DELETE)
-// untuk mencegah permintaan lintas-situs tidak sah saat cookie menggunakan SameSite=None di HTTPS
+// Validasi kesiapan kunci sesi produksi, header keamanan HTTP, & Origin global pada rute mutasi
 apiApp.use('*', async (c, next) => {
+  if (c.req.path !== '/api/kesehatan') {
+    assertAuthSecretConfiguredInProduction()
+  }
+
   const method = c.req.method.toUpperCase()
   const isMutating = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS'
   if (isMutating && !c.req.path.startsWith('/api/auth/')) {
@@ -47,13 +68,35 @@ apiApp.use('*', async (c, next) => {
     }
   }
   await next()
+
+  // Pasang header keamanan HTTP pada seluruh respons API (mempertahankan nosniff & Content-Disposition unduhan)
+  const securityHeaders = buildSecurityHeaders()
+  for (const [headerName, headerValue] of Object.entries(securityHeaders)) {
+    if (!c.res.headers.has(headerName)) {
+      c.res.headers.set(headerName, headerValue)
+    }
+  }
 })
 
-// Endpoint pemeriksaan kesiapan database & migrasi awal (tanpa data sensitif)
+// Endpoint kesehatan publik minimal: hanya { ok: true/false } tanpa detail konfigurasi atau pesan error mentah
 apiApp.get('/kesehatan', async (c) => {
-  const health = await getDatabaseHealth()
+  c.header('Cache-Control', 'no-store')
+  const health = await getPublicDatabaseHealth()
   return c.json(health, health.ok ? 200 : 503)
 })
+
+// Endpoint diagnostik detail khusus Admin yang sudah login dan telah mengganti kata sandi wajib
+apiApp.get(
+  '/kesehatan/diagnostik',
+  requireAuthFresh,
+  requirePasswordReady,
+  requireRole(USER_ROLES.ADMIN),
+  async (c) => {
+    c.header('Cache-Control', 'no-store')
+    const health = await getDatabaseHealth()
+    return c.json(health, health.ok ? 200 : 503)
+  },
+)
 
 // Menolak pendaftaran mandiri pada jalur Better Auth sebagai lapisan pengaman tambahan
 apiApp.all('/auth/sign-up/*', (c) => {
@@ -108,9 +151,10 @@ apiApp.route('/supervisi', supervisionRoutes)
 apiApp.route('/tugas', assignmentRoutes)
 apiApp.route('/tugas-saya', studentAssignmentRoutes)
 
-// Modul Dasbor & Ekspor Laporan (PDF dan Excel)
+// Modul Dasbor, Ekspor Laporan (PDF/Excel), & Log Audit (baca-saja Admin/Kepala Sekolah)
 apiApp.route('/dasbor', dashboardRoutes)
 apiApp.route('/ekspor', exportRoutes)
+apiApp.route('/audit-log', auditLogRoutes)
 
 // Penanganan endpoint API yang tidak ditemukan
 apiApp.notFound((c) => {
@@ -125,6 +169,31 @@ apiApp.notFound((c) => {
 
 // Penanganan error tak terduga di API agar tidak membocorkan detail internal
 apiApp.onError((error, c) => {
+  if (error instanceof MissingAuthSecretError) {
+    console.error(error.message)
+    return c.json(
+      {
+        code: 'AUTH_SECRET_NOT_CONFIGURED',
+        message: 'Konfigurasi keamanan sesi server belum lengkap. Hubungi administrator.',
+      },
+      500,
+    )
+  }
+
+  if (error instanceof DatabaseNotReadyError || isDatabaseSchemaMissingError(error)) {
+    console.error(
+      '[DB] Database belum termigrasi atau belum siap. Jalankan workflow db-migrate.yml / npm run db:migrate.',
+    )
+    return c.json(
+      {
+        code: 'DATABASE_NOT_MIGRATED',
+        message:
+          'Database belum siap atau belum dimigrasi. Hubungi administrator untuk menjalankan migrasi database.',
+      },
+      503,
+    )
+  }
+
   console.error('[API Error]', error instanceof Error ? error.message : 'Unknown error')
   return c.json(
     {

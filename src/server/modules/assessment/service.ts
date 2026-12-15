@@ -1,5 +1,4 @@
 import { and, asc, eq, gte, inArray, lte, or } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   assessmentCategories,
@@ -325,7 +324,6 @@ export async function getTeacherAssessmentCategories(
   requestedAssignmentId: string | undefined,
   user: AuthUser,
 ): Promise<AssessmentCategoriesResponse> {
-  await ensureDatabaseBootstrapped()
   const activeAcademicYear = await getActiveAcademicYear()
 
   if (!activeAcademicYear) {
@@ -373,7 +371,6 @@ export async function saveTeacherAssessmentCategories(
   payload: SaveAssessmentCategoriesPayload,
   user: AuthUser,
 ): Promise<ServiceResult<{ subjectAssignmentId: string; totalWeight: number; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const activeAcademicYear = await getActiveAcademicYear()
@@ -725,7 +722,6 @@ export async function getGradesOverview(
   params: GradePageSearchParams,
   user: AuthUser,
 ): Promise<GradeOverviewResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const isStudentView = user.role === USER_ROLES.STUDENT
@@ -1109,7 +1105,6 @@ export async function createAssessment(
   payload: SaveAssessmentPayload,
   user: AuthUser,
 ): Promise<ServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const [activeAcademicYear, gradingRule] = await Promise.all([
@@ -1213,7 +1208,6 @@ export async function updateAssessment(
   payload: SaveAssessmentPayload,
   user: AuthUser,
 ): Promise<ServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const gradingRule = await getGradingRuleSettings()
@@ -1315,7 +1309,6 @@ export async function deleteAssessment(
   assessmentId: string,
   user: AuthUser,
 ): Promise<ServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -1364,7 +1357,6 @@ export async function getAssessmentDetail(
   assessmentId: string,
   user: AuthUser,
 ): Promise<ServiceResult<AssessmentDetailResponse>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const [activeAcademicYear, gradingRule] = await Promise.all([
@@ -1543,7 +1535,6 @@ export async function saveAssessmentScores(
   payload: SaveAssessmentScoresPayload,
   user: AuthUser,
 ): Promise<ServiceResult<{ assessmentId: string; savedCount: number; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const gradingRule = await getGradingRuleSettings()
@@ -1744,7 +1735,6 @@ export async function getHomeroomClassRecap(
   params: HomeroomClassSearchParams,
   user: AuthUser,
 ): Promise<ServiceResult<HomeroomClassResponse>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const activeMonth = params.month || getCurrentYearMonth()

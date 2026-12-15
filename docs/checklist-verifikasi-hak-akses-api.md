@@ -46,13 +46,15 @@ Lapisan penjaga berikut berlaku lintas modul sebelum *endpoint* fitur dijalankan
 
 | Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| `GET /api/kesehatan` | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 *(status saja)* | Terverifikasi | [ ] |
+| `GET /api/kesehatan` | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 *(`{ ok }` saja)* | Terverifikasi | [ ] |
+| `GET /api/kesehatan/diagnostik` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `ALL /api/auth/sign-up/*` | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | Terverifikasi | [ ] |
 | `GET /api/autentikasi/sesi` | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 *(session: null)* | Terverifikasi | [ ] |
-| `POST /api/autentikasi/masuk` | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 *(NISN)* | ✅ 200 / 401 | Terverifikasi | [ ] |
+| `POST /api/autentikasi/masuk` | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 *(NISN)* | ✅ 200 / 401 / 429 | Terverifikasi | [ ] |
 | `POST /api/autentikasi/ganti-kata-sandi` | 🔒 200 | 🔒 200 | 🔒 200 | 🔒 200 | 🔒 200 | ⛔ 401 | Terverifikasi | [ ] |
 | `POST /api/autentikasi/keluar` | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | ✅ 200 | Terverifikasi | [ ] |
 | `GET /api/autentikasi/cek-peran-admin` | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/audit-log` | ✅ 200 | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 
 ---
 

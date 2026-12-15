@@ -7,12 +7,14 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { recordAuditLog } from '@/server/modules/audit-log/service'
 import {
   createManagedUser,
   listManagedUsers,
   regenerateUserPassword,
 } from '@/server/modules/user-management/service'
 import { formatZodValidationResponse } from '@/server/modules/validation'
+import { AUDIT_ACTIONS } from '@/shared/constants/audit-log'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   createManagedUserSchema,
@@ -53,11 +55,22 @@ userManagementRoutes.post(
   }),
   async (c) => {
     const body = c.req.valid('json')
+    const session = c.get('session')
     const result = await createManagedUser(body)
 
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    // Catat pembuatan akun & peran tanpa pernah menyertakan kata sandi hasil generate
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.USER_CREATED,
+      entityType: 'users',
+      entityId: result.data.user.id,
+      summary: `Membuat akun ${result.data.user.role} untuk ${result.data.user.name}.`,
+      headers: c.req.raw.headers,
+    })
 
     return c.json(result.data, 201)
   },
@@ -79,6 +92,16 @@ userManagementRoutes.post(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    // Catat reset kata sandi tanpa pernah menyertakan kata sandi baru
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.USER_PASSWORD_RESET,
+      entityType: 'users',
+      entityId: result.data.user.id,
+      summary: `Mereset kata sandi akun ${result.data.user.name} (${result.data.user.role}).`,
+      headers: c.req.raw.headers,
+    })
 
     return c.json(result.data)
   },

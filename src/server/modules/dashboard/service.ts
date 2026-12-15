@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   assessmentCategories,
@@ -1730,7 +1729,6 @@ export async function getDashboardData(
   searchState: DashboardSearchParams,
   user: AuthUser,
 ): Promise<DashboardResponse> {
-  await ensureDatabaseBootstrapped()
 
   const activeMonth = searchState.month || getCurrentYearMonth()
   const { todayDate, todayWeekday } = getTodayInfo()
@@ -1818,7 +1816,6 @@ export async function updateTeacherMaterialTargets(
   payload: UpdateMaterialTargetsPayload,
   user: AuthUser,
 ): Promise<UpdateMaterialTargetsResult> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const activeAcademicYear = await getActiveAcademicYear()

@@ -1,7 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { hashPassword } from 'better-auth/crypto'
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import { academicYears, accounts, classes, sessions, users } from '@/server/db/schema'
 import { passwordSchema } from '@/shared/schemas/password'
@@ -119,7 +118,6 @@ function mapUserRow(
 export async function listManagedUsers(
   params: UserManagementSearchParams,
 ): Promise<ManagedUserListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const conditions = []
@@ -201,7 +199,6 @@ export type UserManagementMutationResult<T> =
 export async function createManagedUser(
   input: CreateManagedUserFormValues,
 ): Promise<UserManagementMutationResult<GeneratedUserPasswordResult>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db
@@ -279,7 +276,6 @@ export async function regenerateUserPassword(
   targetUserId: string,
   actorUserId: string,
 ): Promise<UserManagementMutationResult<GeneratedUserPasswordResult>> {
-  await ensureDatabaseBootstrapped()
 
   if (targetUserId === actorUserId) {
     return {

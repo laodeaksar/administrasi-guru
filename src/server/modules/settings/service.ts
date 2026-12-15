@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, gt, ilike, ne, or, sql } from 'drizzle-orm'
 import { clearHomeroomTeacherCache } from '@/server/auth'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   academicYears,
@@ -158,7 +157,6 @@ async function getSchoolDaysImpactSummary(): Promise<SchoolDaysImpactSummaryDto>
 
 // Membaca baris tunggal pengaturan_sekolah tanpa mengisi nilai bawaan otomatis
 export async function getSchoolSettings(): Promise<SchoolSettingsDto> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const [rows, schoolDaysImpact] = await Promise.all([
     db.select().from(schoolSettings).where(eq(schoolSettings.id, 1)).limit(1),
@@ -173,7 +171,6 @@ export async function getSchoolSettings(): Promise<SchoolSettingsDto> {
 
 // Membaca pola hari masuk sekolah aktif (5 = Senin–Jumat, 6 = Senin–Sabtu) untuk Kalender, Prota/Prosem, dan Jadwal
 export async function getSchoolDaysPerWeek(): Promise<SchoolDaysPerWeek> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const rows = await db
     .select({ schoolDaysPerWeek: schoolSettings.schoolDaysPerWeek })
@@ -188,7 +185,6 @@ export async function getSchoolDaysPerWeek(): Promise<SchoolDaysPerWeek> {
 export async function updateSchoolIdentity(
   input: SchoolIdentityFormValues,
 ): Promise<SchoolSettingsDto> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const now = new Date()
   const schoolDaysPerWeek = normalizeSchoolDaysPerWeek(input.schoolDaysPerWeek)
@@ -226,7 +222,6 @@ export async function updateSchoolIdentity(
 export async function updateGradingSettings(
   input: GradingSettingsFormValues,
 ): Promise<SchoolSettingsDto> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const now = new Date()
 
@@ -273,7 +268,6 @@ export async function updateGradingSettings(
 export async function updateAttendanceSettings(
   input: AttendanceSettingsFormValues,
 ): Promise<SchoolSettingsDto> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const now = new Date()
 
@@ -302,7 +296,6 @@ export async function updateAttendanceSettings(
 export async function updateUploadSettings(
   input: UploadSettingsFormValues,
 ): Promise<ServiceMutationResult<SchoolSettingsDto>> {
-  await ensureDatabaseBootstrapped()
 
   // Validasi kesiapan penyedia penyimpanan di server saat fitur unggah diaktifkan
   if (input.uploadEnabled) {
@@ -373,7 +366,6 @@ export async function updateUploadSettings(
 export async function listAcademicYears(
   params: AcademicYearSearchParams,
 ): Promise<AcademicYearListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const trimmedSearch = params.search.trim()
@@ -436,7 +428,6 @@ export type ServiceMutationResult<T> =
 export async function createAcademicYear(
   input: AcademicYearFormValues,
 ): Promise<ServiceMutationResult<AcademicYearDto>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const duplicate = await db
@@ -486,7 +477,6 @@ export async function updateAcademicYear(
   id: string,
   input: AcademicYearFormValues,
 ): Promise<ServiceMutationResult<AcademicYearDto>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db
@@ -558,7 +548,6 @@ export async function updateAcademicYear(
 export async function activateAcademicYear(
   id: string,
 ): Promise<ServiceMutationResult<AcademicYearDto>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db
@@ -598,7 +587,6 @@ export async function activateAcademicYear(
 
 // Menghapus tahun ajaran (menolak jika masih dipakai oleh kelas, anggota kelas, atau penugasan guru)
 export async function deleteAcademicYear(id: string): Promise<ServiceMutationResult<{ id: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db

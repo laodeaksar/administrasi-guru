@@ -2,7 +2,6 @@ import { and, eq } from 'drizzle-orm'
 import ExcelJS from 'exceljs'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import { classes, schoolSettings, subjectAssignments } from '@/server/db/schema'
 import { getGradesOverview } from '@/server/modules/assessment/service'
@@ -511,7 +510,6 @@ export async function exportJournals(
   params: JournalExportQueryParams,
   user: AuthUser,
 ): Promise<ExportServiceResult> {
-  await ensureDatabaseBootstrapped()
 
   // Siswa tidak diperbolehkan mengekspor jurnal mengajar
   if (user.role === USER_ROLES.STUDENT) {
@@ -639,7 +637,6 @@ export async function exportAttendanceRecap(
   params: AttendanceExportQueryParams,
   user: AuthUser,
 ): Promise<ExportServiceResult> {
-  await ensureDatabaseBootstrapped()
 
   const activeAcademicYear = await getActiveAcademicYear()
   if (!activeAcademicYear) {
@@ -798,7 +795,6 @@ export async function exportGrades(
   params: GradeExportQueryParams,
   user: AuthUser,
 ): Promise<ExportServiceResult> {
-  await ensureDatabaseBootstrapped()
 
   const activeAcademicYear = await getActiveAcademicYear()
   if (!activeAcademicYear) {
@@ -1038,7 +1034,6 @@ export async function exportQuestionBlueprint(
   params: BlueprintExportQueryParams,
   user: AuthUser,
 ): Promise<ExportServiceResult> {
-  await ensureDatabaseBootstrapped()
 
   const detailResult = await getQuestionBlueprintDetail(params.blueprintId, user)
   if (!detailResult.ok) {
@@ -1336,7 +1331,6 @@ export async function exportSupervisionReport(
     }
   }
 
-  await ensureDatabaseBootstrapped()
 
   const overviewResult = await getSupervisionOverview(
     {

@@ -1,5 +1,4 @@
 import { and, asc, eq, gte, inArray, lte, or } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   classes,
@@ -125,7 +124,6 @@ export async function getAttendanceRecap(
   params: AttendanceRecapSearchParams,
   user: AuthUser,
 ): Promise<AttendanceRecapResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const activeMonth = params.month || getCurrentYearMonth()

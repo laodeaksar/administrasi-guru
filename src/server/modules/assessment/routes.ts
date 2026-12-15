@@ -18,7 +18,9 @@ import {
   saveTeacherAssessmentCategories,
   updateAssessment,
 } from '@/server/modules/assessment/service'
+import { recordAuditLog } from '@/server/modules/audit-log/service'
 import { formatZodValidationResponse } from '@/server/modules/validation'
+import { AUDIT_ACTIONS } from '@/shared/constants/audit-log'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   gradePageSearchSchema,
@@ -127,6 +129,15 @@ assessmentRoutes.post(
       return c.json({ code: result.code, message: result.message }, result.status)
     }
 
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.ASSESSMENT_CREATED,
+      entityType: 'asesmen',
+      entityId: result.data.id,
+      summary: `Membuat asesmen "${body.title}" (${body.date}).`,
+      headers: c.req.raw.headers,
+    })
+
     return c.json(result.data, 201)
   },
 )
@@ -175,6 +186,15 @@ assessmentRoutes.put(
       return c.json({ code: result.code, message: result.message }, result.status)
     }
 
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.ASSESSMENT_UPDATED,
+      entityType: 'asesmen',
+      entityId: id,
+      summary: `Mengubah asesmen "${body.title}" (${body.date}).`,
+      headers: c.req.raw.headers,
+    })
+
     return c.json(result.data)
   },
 )
@@ -195,6 +215,15 @@ assessmentRoutes.delete(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.ASSESSMENT_DELETED,
+      entityType: 'asesmen',
+      entityId: id,
+      summary: `Menghapus asesmen ID ${id}.`,
+      headers: c.req.raw.headers,
+    })
 
     return c.json(result.data)
   },
@@ -222,6 +251,15 @@ assessmentRoutes.put(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.GRADE_SAVED,
+      entityType: 'nilai_siswa',
+      entityId: id,
+      summary: `Menyimpan/memperbarui nilai untuk ${body.scores.length} siswa pada asesmen ${id}.`,
+      headers: c.req.raw.headers,
+    })
 
     return c.json(result.data)
   },

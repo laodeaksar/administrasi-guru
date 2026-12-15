@@ -20,6 +20,9 @@ const executeApiFetch = createIsomorphicFn()
 
     // Panggil aplikasi Hono secara in-process untuk rute /api/* agar tidak memutar lewat HTTP loopback
     if (!isAbsoluteUrl && pathWithQuery.startsWith('/api/')) {
+      if (!headers.has('sec-fetch-site')) {
+        headers.set('sec-fetch-site', 'same-origin')
+      }
       const { apiApp } = await import('@/server/app')
       const internalRequest = new Request(finalUrl, {
         method: init.method ?? 'GET',

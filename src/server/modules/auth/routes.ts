@@ -59,10 +59,14 @@ authRoutes.post(
     })
 
     if (!result.ok) {
+      if (result.retryAfterSeconds && result.retryAfterSeconds > 0) {
+        c.header('Retry-After', String(result.retryAfterSeconds))
+      }
       return c.json(
         {
           code: result.code,
           message: result.message,
+          ...(result.retryAfterSeconds ? { retryAfterSeconds: result.retryAfterSeconds } : {}),
         },
         result.status,
       )

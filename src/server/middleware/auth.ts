@@ -1,5 +1,5 @@
 import { createMiddleware } from 'hono/factory'
-import { getServerSessionFromHeaders } from '@/server/auth'
+import { type GetServerSessionOptions, getServerSessionFromHeaders } from '@/server/auth'
 import type { UserRole } from '@/shared/constants/roles'
 import type { AuthSession } from '@/shared/types/auth'
 
@@ -9,9 +9,24 @@ export interface AuthMiddlewareEnv {
   }
 }
 
+type SessionResolver = (
+  headers: Headers,
+  options?: GetServerSessionOptions,
+) => Promise<AuthSession | null>
+
+let activeSessionResolver: SessionResolver = getServerSessionFromHeaders
+
+// Khusus pengujian otomatis (NODE_ENV === 'test'): tidak pernah aktif di produksi maupun pengembangan
+export function setSessionResolverForTests(resolver: SessionResolver | null): void {
+  if (process.env.NODE_ENV !== 'test' || process.env.VERCEL === '1') {
+    throw new Error('setSessionResolverForTests hanya boleh dipanggil saat NODE_ENV=test.')
+  }
+  activeSessionResolver = resolver ?? getServerSessionFromHeaders
+}
+
 // Middleware wajib login: memastikan setiap endpoint terlindungi memeriksa sesi valid di server
 export const requireAuth = createMiddleware<AuthMiddlewareEnv>(async (c, next) => {
-  const session = await getServerSessionFromHeaders(c.req.raw.headers)
+  const session = await activeSessionResolver(c.req.raw.headers)
   if (!session) {
     return c.json(
       {
@@ -28,7 +43,7 @@ export const requireAuth = createMiddleware<AuthMiddlewareEnv>(async (c, next) =
 
 // Middleware wajib login segar (melewati cookieCache) untuk aksi sensitif seperti ganti kata sandi dan verifikasi peran
 export const requireAuthFresh = createMiddleware<AuthMiddlewareEnv>(async (c, next) => {
-  const session = await getServerSessionFromHeaders(c.req.raw.headers, {
+  const session = await activeSessionResolver(c.req.raw.headers, {
     disableCookieCache: true,
   })
   if (!session) {

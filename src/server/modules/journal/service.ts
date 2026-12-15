@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   classes,
@@ -54,7 +53,6 @@ function emptyAttendanceSummary(): JournalAttendanceSummaryDto {
 
 // Mengambil daftar opsi penugasan, jadwal guru, kelas, dan guru untuk halaman Jurnal Mengajar
 export async function getJournalOptions(user: AuthUser): Promise<JournalOptionsResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -230,7 +228,6 @@ export async function listTeachingJournals(
   params: JournalSearchParams,
   user: AuthUser,
 ): Promise<TeachingJournalListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -384,7 +381,6 @@ export async function prepareJournalForm(params: {
   date: string
   user: AuthUser
 }): Promise<JournalServiceResult<JournalPreparationResponse>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -595,7 +591,6 @@ export async function getTeachingJournalDetail(
   journalId: string,
   user: AuthUser,
 ): Promise<JournalServiceResult<TeachingJournalDetailDto>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -710,7 +705,6 @@ export async function saveJournalWithAttendance(
   input: SaveJournalWithAttendancePayload,
   user: AuthUser,
 ): Promise<JournalServiceResult<{ journalId: string; mode: 'created' | 'updated'; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -1080,7 +1074,6 @@ export async function deleteTeachingJournal(
   journalId: string,
   user: AuthUser,
 ): Promise<JournalServiceResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db

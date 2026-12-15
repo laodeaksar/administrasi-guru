@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   assessmentCategories,
@@ -161,7 +160,6 @@ export async function getSupervisionOverview(
   const roleCheck = ensureSupervisionViewerRole(user)
   if (!roleCheck.ok) return roleCheck
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 

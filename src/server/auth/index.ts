@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { eq, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import {
   academicYears,
@@ -16,12 +15,38 @@ import type { UserRole } from '@/shared/constants/roles'
 import { PASSWORD_MIN_LENGTH } from '@/shared/schemas/password'
 import type { AuthSession, AuthUser } from '@/shared/types/auth'
 
-// Fallback kunci sesi di memori jika BETTER_AUTH_SECRET belum disetel (hanya agar server bisa menyala di pengembangan)
+// Fallback kunci sesi di memori HANYA untuk pengembangan lokal (tidak pernah dipakai di produksi/Vercel)
 let ephemeralDevSecret: string | null = null
 let warnedLoopbackOnVercel = false
 
+// Error khusus saat BETTER_AUTH_SECRET belum dipasang pada lingkungan produksi/Vercel
+export class MissingAuthSecretError extends Error {
+  constructor() {
+    super(
+      '[Kasiaar] BETTER_AUTH_SECRET wajib diatur pada lingkungan produksi/Vercel. Server menolak berjalan dengan kunci sesi sementara.',
+    )
+    this.name = 'MissingAuthSecretError'
+  }
+}
+
+export function isProductionRuntime(): boolean {
+  return Boolean(
+    process.env.NODE_ENV === 'production' ||
+      process.env.VERCEL === '1' ||
+      process.env.VERCEL_ENV === 'production' ||
+      process.env.VERCEL_ENV === 'preview',
+  )
+}
+
 export function isAuthSecretConfigured(): boolean {
   return Boolean(process.env.BETTER_AUTH_SECRET?.trim())
+}
+
+// Memastikan kunci sesi tersedia di produksi; gagal tegas agar sesi tidak diam-diam memakai kunci sementara
+export function assertAuthSecretConfiguredInProduction(): void {
+  if (isProductionRuntime() && !isAuthSecretConfigured()) {
+    throw new MissingAuthSecretError()
+  }
 }
 
 function resolveAuthSecret(): string {
@@ -29,10 +54,11 @@ function resolveAuthSecret(): string {
   if (envSecret) {
     return envSecret
   }
+  assertAuthSecretConfiguredInProduction()
   if (!ephemeralDevSecret) {
     ephemeralDevSecret = randomBytes(32).toString('hex')
     console.warn(
-      '[Kasiaar] BETTER_AUTH_SECRET belum diatur di lingkungan. Memakai kunci sementara di memori (sesi tidak bertahan antar cold start serverless).',
+      '[Kasiaar] BETTER_AUTH_SECRET belum diatur di pengembangan lokal. Memakai kunci sementara di memori (khusus lokal).',
     )
   }
   return ephemeralDevSecret
@@ -140,21 +166,44 @@ function extractRequestOriginFromHeaders(headers: Headers): string | undefined {
   return `${safeProto}://${rawHost}`
 }
 
+function resolveExtraTrustedOriginsFromEnv(): string[] {
+  const raw = process.env.TRUSTED_ORIGINS?.trim()
+  if (!raw) return []
+  const parsed: string[] = []
+  for (const part of raw.split(',')) {
+    const normalized = parseValidHttpUrl(part)
+    if (normalized) {
+      parsed.push(normalized)
+    }
+  }
+  return parsed
+}
+
 export function buildTrustedOrigins(request?: Request): string[] {
-  const origins = new Set<string>(['http://localhost:3000', 'http://127.0.0.1:3000'])
+  const isProd = isProductionRuntime()
+  const origins = new Set<string>()
+
+  // Origin localhost/127.0.0.1 hanya dipercaya di pengembangan lokal, bukan produksi
+  if (!isProd) {
+    origins.add('http://localhost:3000')
+    origins.add('http://127.0.0.1:3000')
+  }
 
   for (const candidate of [
     parseValidHttpUrl(process.env.BETTER_AUTH_URL),
     parseValidHttpUrl(process.env.APP_URL),
+    ...resolveExtraTrustedOriginsFromEnv(),
     ...resolveVercelOrigins(),
   ]) {
-    if (candidate) {
-      origins.add(candidate)
+    if (!candidate) continue
+    if (isProd && isLoopbackOrigin(candidate)) {
+      continue
     }
+    origins.add(candidate)
   }
 
-  // Izinkan origin yang cocok dengan host reverse proxy (Vercel / Cloud Run) setelah validasi ketat
-  if (request) {
+  // Di pengembangan lokal/pratinjau dev, izinkan host proxy dev; di produksi JANGAN pernah percaya header Host/X-Forwarded-Host request
+  if (!isProd && request) {
     const requestOrigin = extractRequestOriginFromHeaders(request.headers)
     if (requestOrigin) {
       origins.add(requestOrigin)
@@ -164,11 +213,38 @@ export function buildTrustedOrigins(request?: Request): string[] {
   return Array.from(origins)
 }
 
-// Memverifikasi header Origin pada rute mutasi berbasis cookie terhadap Host / X-Forwarded-Host dan trustedOrigins
+// Memverifikasi header Origin pada rute mutasi berbasis cookie.
+// Di produksi: hanya menerima daftar origin eksplisit (BETTER_AUTH_URL/TRUSTED_ORIGINS/domain Vercel),
+// serta menolak mutasi berbasis cookie tanpa header Origin kecuali jelas bertanda same-origin.
 export function isRequestOriginTrusted(headers: Headers): boolean {
+  const isProd = isProductionRuntime()
   const originHeader = headers.get('origin')?.trim()
+
   if (!originHeader) {
-    return true
+    if (!isProd) {
+      return true
+    }
+
+    const hasCookie = Boolean(headers.get('cookie')?.trim())
+    if (!hasCookie) {
+      return true
+    }
+
+    // Jika mutasi membawa cookie di produksi tanpa Origin, wajib cocok Referer terpercaya atau Sec-Fetch-Site: same-origin
+    const secFetchSite = headers.get('sec-fetch-site')?.trim().toLowerCase()
+    if (secFetchSite === 'same-origin') {
+      return true
+    }
+
+    const refererHeader = headers.get('referer')?.trim()
+    if (refererHeader) {
+      const parsedReferer = parseValidHttpUrl(refererHeader)
+      if (parsedReferer && buildTrustedOrigins().includes(parsedReferer)) {
+        return true
+      }
+    }
+
+    return false
   }
 
   const parsedOrigin = parseValidHttpUrl(originHeader)
@@ -176,29 +252,39 @@ export function isRequestOriginTrusted(headers: Headers): boolean {
     return false
   }
 
-  const requestHostOrigin = extractRequestOriginFromHeaders(headers)
-  if (requestHostOrigin) {
-    if (parsedOrigin === requestHostOrigin) {
-      return true
-    }
-    // Izinkan kecocokan host yang sama jika reverse proxy meneruskan proto berbeda secara internal
-    try {
-      const originHost = new URL(parsedOrigin).host.toLowerCase()
-      const targetHost = new URL(requestHostOrigin).host.toLowerCase()
-      if (originHost === targetHost) {
+  if (buildTrustedOrigins().includes(parsedOrigin)) {
+    return true
+  }
+
+  // Hanya di lingkungan pengembangan lokal, cocokkan host reverse proxy dev
+  if (!isProd) {
+    const requestHostOrigin = extractRequestOriginFromHeaders(headers)
+    if (requestHostOrigin) {
+      if (parsedOrigin === requestHostOrigin) {
         return true
       }
-    } catch {
-      // Lanjut cek daftar trustedOrigins
+      try {
+        const originHost = new URL(parsedOrigin).host.toLowerCase()
+        const targetHost = new URL(requestHostOrigin).host.toLowerCase()
+        if (originHost === targetHost) {
+          return true
+        }
+      } catch {
+        return false
+      }
     }
   }
 
-  return buildTrustedOrigins().includes(parsedOrigin)
+  return false
 }
 
 function createAuthInstance() {
   const baseURL = resolveBaseUrl()
+  const isProd = isProductionRuntime()
   const isSecureContext = baseURL.startsWith('https://') || isVercelRuntime()
+  // Keputusan Project Owner: produksi dipakai langsung di browser (tanpa iframe), jadi cookie memakai SameSite=Lax.
+  // Hanya pada pengembangan HTTPS di dalam iframe pratinjau (non-produksi) dipakai SameSite=None; Partitioned.
+  const useIframeDevCookie = !isProd && isSecureContext
 
   return betterAuth({
     secret: resolveAuthSecret(),
@@ -262,8 +348,8 @@ function createAuthInstance() {
       defaultCookieAttributes: {
         httpOnly: true,
         secure: isSecureContext,
-        sameSite: isSecureContext ? 'none' : 'lax',
-        partitioned: isSecureContext,
+        sameSite: useIframeDevCookie ? 'none' : 'lax',
+        ...(useIframeDevCookie ? { partitioned: true } : {}),
       },
     },
   })
@@ -393,7 +479,6 @@ export async function getServerSessionFromHeaders(
   }
 
   try {
-    await ensureDatabaseBootstrapped()
     const auth = getAuth()
     const rawSession = await auth.api.getSession({
       headers,
@@ -450,6 +535,9 @@ export async function getServerSessionFromHeaders(
       user,
     }
   } catch (error) {
+    if (error instanceof MissingAuthSecretError) {
+      throw error
+    }
     console.error(
       '[Kasiaar] Gagal membaca sesi autentikasi:',
       error instanceof Error ? error.message : 'Unknown error',

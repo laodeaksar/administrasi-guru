@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import { academicCalendar, academicYears } from '@/server/db/schema'
 import { getSchoolDaysPerWeek } from '@/server/modules/settings/service'
@@ -259,7 +258,6 @@ export async function getHolidayMarkersForDate(
     return []
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const rows = await db
     .select({
@@ -295,7 +293,6 @@ export async function getCurrentWeekHolidayMarkers(
   todayHolidays: CalendarHolidayMarkerDto[]
   weekHolidays: WeekDayHolidayDto[]
 }> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeSchoolDays =
     schoolDaysPerWeek !== undefined
@@ -360,7 +357,6 @@ export async function getCurrentWeekHolidayMarkers(
 export async function getAcademicCalendarOverview(
   params: CalendarViewSearchParams,
 ): Promise<AcademicCalendarOverviewResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const { todayDate } = getTodayCalendarInfo()
   const [{ selected, allOptions }, schoolDaysPerWeek] = await Promise.all([
@@ -430,7 +426,6 @@ export async function getAcademicCalendarOverview(
 export async function listAdminCalendarEvents(
   params: AdminCalendarSearchParams,
 ): Promise<AdminCalendarListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const [{ selected, allOptions }, schoolDaysPerWeek] = await Promise.all([
     resolveSelectedAcademicYear(params.academicYearId),
@@ -532,7 +527,6 @@ export type CalendarMutationResult<T> =
 export async function createCalendarEvent(
   input: AcademicCalendarPayload,
 ): Promise<CalendarMutationResult<{ item: AcademicCalendarEventDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const yearRows = await db
@@ -580,7 +574,6 @@ export async function updateCalendarEvent(
   id: string,
   input: AcademicCalendarPayload,
 ): Promise<CalendarMutationResult<{ item: AcademicCalendarEventDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -644,7 +637,6 @@ export async function updateCalendarEvent(
 export async function deleteCalendarEvent(
   id: string,
 ): Promise<CalendarMutationResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db

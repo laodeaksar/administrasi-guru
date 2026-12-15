@@ -1,74 +1,29 @@
-import { existsSync } from 'node:fs'
-import path from 'node:path'
 import { eq, sql } from 'drizzle-orm'
-import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import { users } from '@/server/db/schema'
-import { inspectSeedAdminEnv, seedInitialAdmin } from '@/server/db/seed-service'
+import { inspectSeedAdminEnv } from '@/server/db/seed-service'
 
-let bootstrapPromise: Promise<void> | null = null
-let migrationsCompleted = false
-let seedSyncCompleted = false
-
-// Menjalankan migrasi Drizzle sekali per proses dan seed Admin awal secara idempoten (tanpa pernah mereset Admin yang sudah ada)
-export async function ensureDatabaseBootstrapped(): Promise<void> {
-  if (!isDatabaseConfigured()) {
-    return
+// Error 503 saat database belum terkonfigurasi atau struktur tabel belum dimigrasi lewat workflow db-migrate.yml
+export class DatabaseNotReadyError extends Error {
+  constructor(
+    message = 'Database belum siap atau belum dimigrasi. Jalankan workflow migrasi database (db-migrate.yml) terlebih dahulu.',
+  ) {
+    super(message)
+    this.name = 'DatabaseNotReadyError'
   }
-
-  if (migrationsCompleted && seedSyncCompleted) {
-    return
-  }
-
-  if (!bootstrapPromise) {
-    bootstrapPromise = runBootstrap().finally(() => {
-      bootstrapPromise = null
-    })
-  }
-
-  await bootstrapPromise
 }
 
-async function runBootstrap(): Promise<void> {
-  const db = getDb()
-
-  if (!migrationsCompleted) {
-    const migrationsFolder = path.resolve(process.cwd(), 'drizzle')
-    // Jalankan migrasi Drizzle yang belum diterapkan bila folder migrasi tersedia di runtime
-    if (existsSync(migrationsFolder)) {
-      await migrate(db, { migrationsFolder })
-      console.info('[Kasiaar] Pemeriksaan dan migrasi database selesai.')
+// Mendeteksi error PostgreSQL saat tabel/kolom belum dimigrasi (42P01 = undefined_table, 42703 = undefined_column)
+export function isDatabaseSchemaMissingError(error: unknown): boolean {
+  let current: unknown = error
+  for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth += 1) {
+    const record = current as { code?: unknown; cause?: unknown }
+    if (record.code === '42P01' || record.code === '42703') {
+      return true
     }
-    migrationsCompleted = true
+    current = record.cause
   }
-
-  // Jalankan seed akun Admin pertama HANYA jika belum ada satu pun akun admin di database
-  const existingAdmin = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.role, 'admin'))
-    .limit(1)
-
-  if (existingAdmin[0]) {
-    seedSyncCompleted = true
-    return
-  }
-
-  if (process.env.SEED_ADMIN_EMAIL?.trim() || process.env.SEED_ADMIN_PASSWORD) {
-    const result = await seedInitialAdmin()
-    if (result.ok) {
-      console.info(`[Seed] ${result.message}`)
-      seedSyncCompleted = true
-    } else {
-      // Jangan kunci seedSyncCompleted agar perbaikan env atau diagnosa tetap terdeteksi
-      console.error(`[Seed] ${result.message}`)
-      if (result.issues) {
-        for (const issue of result.issues) {
-          console.error(`  - ${issue}`)
-        }
-      }
-    }
-  }
+  return false
 }
 
 export interface DatabaseHealthStatus {
@@ -84,7 +39,52 @@ export interface DatabaseHealthStatus {
   errorMessage?: string
 }
 
-// Mengecek kesiapan database & seed Admin tanpa membocorkan informasi sensitif
+export interface PublicDatabaseHealthStatus {
+  ok: boolean
+}
+
+// Pemeriksaan kesehatan publik minimal (baca-saja, tidak pernah menjalankan migrasi atau seed)
+export async function getPublicDatabaseHealth(): Promise<PublicDatabaseHealthStatus> {
+  const isProd =
+    process.env.NODE_ENV === 'production' ||
+    process.env.VERCEL === '1' ||
+    process.env.VERCEL_ENV === 'production' ||
+    process.env.VERCEL_ENV === 'preview'
+
+  if (isProd && !process.env.BETTER_AUTH_SECRET?.trim()) {
+    console.error(
+      '[Kesehatan] BETTER_AUTH_SECRET belum diatur pada lingkungan produksi/Vercel.',
+    )
+    return { ok: false }
+  }
+
+  if (!isDatabaseConfigured()) {
+    console.error('[Kesehatan] DATABASE_URL belum diatur.')
+    return { ok: false }
+  }
+
+  try {
+    const db = getDb()
+    await db.execute(sql`SELECT 1`)
+    // Verifikasi baca-saja bahwa skema inti sudah termigrasi tanpa menjalankan migrasi dari jalur request
+    await db.select({ id: users.id }).from(users).limit(1)
+    return { ok: true }
+  } catch (error) {
+    if (isDatabaseSchemaMissingError(error)) {
+      console.error(
+        '[Kesehatan] Struktur tabel database belum termigrasi. Jalankan workflow db-migrate.yml / npm run db:migrate.',
+      )
+    } else {
+      console.error(
+        '[Kesehatan] Gagal memeriksa koneksi database:',
+        error instanceof Error ? error.message : 'Unknown error',
+      )
+    }
+    return { ok: false }
+  }
+}
+
+// Pemeriksaan diagnostik detail khusus Admin yang sudah login (baca-saja, tanpa migrasi/seed)
 export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
   const configured = isDatabaseConfigured()
   const authSecretConfigured = Boolean(process.env.BETTER_AUTH_SECRET?.trim())
@@ -105,10 +105,12 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
     }
   }
 
+  let databaseConnected = false
   try {
-    await ensureDatabaseBootstrapped()
     const db = getDb()
     await db.execute(sql`SELECT 1`)
+    databaseConnected = true
+
     const adminRows = await db
       .select({ id: users.id })
       .from(users)
@@ -127,17 +129,24 @@ export async function getDatabaseHealth(): Promise<DatabaseHealthStatus> {
       ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
     }
   } catch (error) {
+    const schemaMissing = isDatabaseSchemaMissingError(error)
+    console.error(
+      '[Kesehatan Diagnostik] Pemeriksaan database gagal:',
+      error instanceof Error ? error.message : 'Unknown error',
+    )
     return {
       ok: false,
       databaseConfigured: true,
-      databaseConnected: false,
+      databaseConnected,
       tablesReady: false,
       adminSeeded: false,
       authSecretConfigured,
       seedEnvConfigured: seedDiag.configured,
       seedEnvValid: seedDiag.valid,
       ...(seedDiag.issues.length > 0 ? { seedIssues: seedDiag.issues } : {}),
-      errorMessage: error instanceof Error ? error.message : 'Gagal terhubung ke database.',
+      errorMessage: schemaMissing
+        ? 'Struktur tabel database belum termigrasi. Jalankan workflow db-migrate.yml terlebih dahulu.'
+        : 'Gagal terhubung ke database. Periksa log server.',
     }
   }
 }

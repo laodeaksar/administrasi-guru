@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   attitudeNotes,
@@ -121,7 +120,6 @@ export async function getAttitudeNoteOptions(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -249,7 +247,6 @@ export async function listAttitudeNotes(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -429,7 +426,6 @@ export async function getAttitudeNoteDetail(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -523,7 +519,6 @@ export async function createAttitudeNote(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -596,7 +591,6 @@ export async function updateAttitudeNote(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -676,7 +670,6 @@ export async function deleteAttitudeNote(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db

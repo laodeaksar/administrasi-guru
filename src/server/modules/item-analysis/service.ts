@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   assessmentAnalysisItems,
@@ -151,7 +150,6 @@ async function resolveAccessibleAssessment(
   const roleCheck = requireOwnerTeacher ? ensureTeacherRole(user) : ensureViewerRole(user)
   if (!roleCheck.ok) return roleCheck
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -222,7 +220,6 @@ export async function getItemAnalysisOptions(
   const roleCheck = ensureViewerRole(user)
   if (!roleCheck.ok) return roleCheck
 
-  await ensureDatabaseBootstrapped()
   const [activeAcademicYear, settingsStatus] = await Promise.all([
     getActiveAcademicYear(),
     getGradingSettingsSnapshot(),
@@ -1137,7 +1134,6 @@ export async function getOnlineAssignmentItemAnalysis(
   const roleCheck = ensureViewerRole(user)
   if (!roleCheck.ok) return roleCheck
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const taskRows = await db

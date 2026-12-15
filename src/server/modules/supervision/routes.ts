@@ -7,7 +7,9 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { recordAuditLog } from '@/server/modules/audit-log/service'
 import { formatZodValidationResponse } from '@/server/modules/validation'
+import { AUDIT_ACTIONS } from '@/shared/constants/audit-log'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   supervisionReviewPayloadSchema,
@@ -102,6 +104,16 @@ supervisionRoutes.post(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    await recordAuditLog({
+      actor: user,
+      action: AUDIT_ACTIONS.TEACHING_DOC_REVIEWED,
+      entityType: 'perangkat_ajar',
+      entityId: id,
+      summary: `Keputusan supervisi perangkat ajar: ${payload.decision}.`,
+      headers: c.req.raw.headers,
+    })
+
     return c.json(result.data, 200)
   },
 )

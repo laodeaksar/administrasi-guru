@@ -1,9 +1,16 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { getAuth, getAuthUserById } from '@/server/auth'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
+import { getAuth, getAuthUserById, MissingAuthSecretError } from '@/server/auth'
 import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import { users } from '@/server/db/schema'
 import { inspectSeedAdminEnv } from '@/server/db/seed-service'
+import {
+  checkLoginRateLimit,
+  clearLoginRateLimitOnSuccess,
+  extractClientIp,
+  formatRetryAfterMessage,
+  maskLoginIdentifier,
+  recordFailedLoginAttempt,
+} from '@/server/modules/auth/rate-limit'
 import type { AuthUser } from '@/shared/types/auth'
 
 const INVALID_CREDENTIALS_MESSAGE = 'Email/NISN atau kata sandi salah'
@@ -41,9 +48,10 @@ export interface SignInResult {
 
 export interface AuthServiceError {
   ok: false
-  status: 400 | 401 | 403 | 500 | 503
+  status: 400 | 401 | 403 | 429 | 500 | 503
   code: string
   message: string
+  retryAfterSeconds?: number
 }
 
 // Masuk dengan satu kolom pengenal: staf memakai email, siswa memakai NISN (keduanya diautentikasi lewat Better Auth)
@@ -62,9 +70,32 @@ export async function signInWithIdentifier(params: {
     }
   }
 
-  await ensureDatabaseBootstrapped()
 
   const trimmedIdentifier = params.identifier.trim()
+  const clientIp = extractClientIp(params.headers)
+  const maskedIdentifier = maskLoginIdentifier(trimmedIdentifier)
+
+  // Periksa pembatasan percobaan masuk (per IP + pengenal) di database sebelum verifikasi kredensial
+  const rateLimit = await checkLoginRateLimit({
+    ip: clientIp,
+    identifier: trimmedIdentifier,
+  })
+  if (!rateLimit.allowed) {
+    console.warn('[Auth] login_rate_limited', {
+      ip: clientIp,
+      identifier: maskedIdentifier,
+      scope: rateLimit.blockedScope ?? 'unknown',
+      retryAfterSeconds: rateLimit.retryAfterSeconds,
+    })
+    return {
+      ok: false,
+      status: 429,
+      code: 'TOO_MANY_LOGIN_ATTEMPTS',
+      message: formatRetryAfterMessage(rateLimit.retryAfterSeconds),
+      retryAfterSeconds: rateLimit.retryAfterSeconds,
+    }
+  }
+
   const db = getDb()
   let resolvedEmail: string | null = null
   let expectedUserId: string | null = null
@@ -92,7 +123,7 @@ export async function signInWithIdentifier(params: {
       resolvedEmail = normalizedEmail
       expectedUserId = emailMatches[0].id
     } else {
-      // Periksa apakah database belum memiliki satu pun akun Admin agar pesan lebih jelas pada deployment baru
+      // Periksa apakah database belum memiliki satu pun akun Admin (detail seed hanya ke log server, tidak ke publik)
       const adminExists = await db
         .select({ id: users.id })
         .from(users)
@@ -109,11 +140,8 @@ export async function signInWithIdentifier(params: {
           ok: false,
           status: 503,
           code: 'ADMIN_NOT_SEEDED',
-          message: !seedDiag.configured
-            ? 'Akun Admin awal belum tersedia. Lengkapi SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD di pengaturan lingkungan server lalu muat ulang.'
-            : !seedDiag.valid
-              ? 'Akun Admin awal belum terbentuk karena SEED_ADMIN_EMAIL atau SEED_ADMIN_PASSWORD belum memenuhi 5 syarat keamanan kata sandi. Periksa /api/kesehatan.'
-              : 'Akun Admin awal belum tersedia di database. Periksa /api/kesehatan untuk status koneksi dan seed.',
+          message:
+            'Akun Admin awal belum tersedia di sistem. Hubungi pengelola server untuk menyelesaikan pengaturan awal.',
         }
       }
 
@@ -131,6 +159,15 @@ export async function signInWithIdentifier(params: {
       .limit(1)
 
     if (!studentMatches[0]) {
+      await recordFailedLoginAttempt({
+        ip: clientIp,
+        identifier: trimmedIdentifier,
+      })
+      console.info('[Auth] login_failed', {
+        ip: clientIp,
+        identifier: maskedIdentifier,
+        reason: 'INVALID_CREDENTIALS',
+      })
       return {
         ok: false,
         status: 401,
@@ -155,6 +192,9 @@ export async function signInWithIdentifier(params: {
       asResponse: true,
     })
   } catch (error) {
+    if (error instanceof MissingAuthSecretError) {
+      throw error
+    }
     console.error('[Auth] Pengecualian saat memproses masuk Better Auth:', {
       errorName: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -198,8 +238,15 @@ export async function signInWithIdentifier(params: {
       }
     }
 
-    // Catat kode non-sensitif (tanpa kredensial) untuk memudahkan pelacakan di Vercel Function Logs
-    console.info('[Auth] Gagal masuk karena kredensial tidak cocok:', {
+    await recordFailedLoginAttempt({
+      ip: clientIp,
+      identifier: trimmedIdentifier,
+    })
+
+    // Catat kegagalan masuk non-sensitif (tanpa kata sandi) untuk pemantauan keamanan
+    console.info('[Auth] login_failed', {
+      ip: clientIp,
+      identifier: maskedIdentifier,
       status: signInResponse.status,
       code: errorCode ?? 'INVALID_CREDENTIALS',
     })
@@ -218,6 +265,10 @@ export async function signInWithIdentifier(params: {
 
   const userId = payload?.user?.id ?? expectedUserId
   if (!userId) {
+    await recordFailedLoginAttempt({
+      ip: clientIp,
+      identifier: trimmedIdentifier,
+    })
     return {
       ok: false,
       status: 401,
@@ -228,6 +279,10 @@ export async function signInWithIdentifier(params: {
 
   const user = await getAuthUserById(userId)
   if (!user) {
+    await recordFailedLoginAttempt({
+      ip: clientIp,
+      identifier: trimmedIdentifier,
+    })
     return {
       ok: false,
       status: 401,
@@ -235,6 +290,18 @@ export async function signInWithIdentifier(params: {
       message: INVALID_CREDENTIALS_MESSAGE,
     }
   }
+
+  // Hapus hitungan gagal setelah masuk berhasil dan catat log keberhasilan (tanpa kata sandi)
+  await clearLoginRateLimitOnSuccess({
+    ip: clientIp,
+    identifier: trimmedIdentifier,
+  })
+  console.info('[Auth] login_success', {
+    userId: user.id,
+    role: user.role,
+    ip: clientIp,
+    identifier: maskedIdentifier,
+  })
 
   return {
     ok: true,

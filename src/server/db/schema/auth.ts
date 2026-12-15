@@ -1,4 +1,14 @@
-import { boolean, index, pgEnum, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core'
 
 // Daftar peran akun sesuai PRD bagian 6 dan ARCHITECTURE bagian 4
 // Wali Kelas bukan peran akun, melainkan ditentukan dari kolom wali_kelas_id di tabel kelas
@@ -83,4 +93,44 @@ export const verifications = pgTable(
     updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('verifications_identifier_idx').on(table.identifier)],
+)
+
+// Tabel pembatasan percobaan masuk (rate limit bersama antar instance serverless, tanpa menyimpan kata sandi)
+export const loginAttempts = pgTable(
+  'percobaan_masuk',
+  {
+    key: text('kunci').primaryKey(),
+    scope: varchar('cakupan', { length: 24 }).notNull(),
+    failedCount: integer('jumlah_gagal').notNull().default(0),
+    windowStartedAt: timestamp('jendela_mulai_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    blockedUntil: timestamp('diblokir_sampai', { withTimezone: true }),
+    lastAttemptAt: timestamp('percobaan_terakhir_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('percobaan_masuk_terakhir_idx').on(table.lastAttemptAt)],
+)
+
+// Tabel log audit aksi sensitif (hanya tambah & baca oleh Admin/Kepala Sekolah; tidak pernah menyimpan kata sandi, token, atau isi konseling)
+export const auditLogs = pgTable(
+  'log_audit',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorId: text('pelaku_id').references(() => users.id, { onDelete: 'set null' }),
+    actorName: varchar('nama_pelaku', { length: 160 }).notNull(),
+    actorRole: varchar('peran_pelaku', { length: 32 }).notNull(),
+    action: varchar('aksi', { length: 64 }).notNull(),
+    entityType: varchar('tipe_objek', { length: 64 }).notNull(),
+    entityId: varchar('objek_id', { length: 120 }),
+    summary: text('ringkasan').notNull(),
+    ipAddress: varchar('alamat_ip', { length: 64 }),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('log_audit_dibuat_idx').on(table.createdAt),
+    index('log_audit_aksi_idx').on(table.action),
+    index('log_audit_pelaku_idx').on(table.actorId),
+  ],
 )

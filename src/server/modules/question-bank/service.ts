@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   classes,
@@ -217,7 +216,6 @@ export async function getQuestionBankOptions(
   const roleCheck = ensureAllowedViewerRole(user)
   if (!roleCheck.ok) return roleCheck
 
-  await ensureDatabaseBootstrapped()
   const activeAcademicYear = await getActiveAcademicYear()
 
   if (!activeAcademicYear) {
@@ -373,7 +371,6 @@ export async function listQuestionItems(
   const roleCheck = ensureAllowedViewerRole(user)
   if (!roleCheck.ok) return roleCheck
 
-  await ensureDatabaseBootstrapped()
   const activeAcademicYear = await getActiveAcademicYear()
 
   if (!activeAcademicYear) {
@@ -570,7 +567,6 @@ export async function getQuestionItemDetail(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -749,7 +745,6 @@ export async function createQuestionItem(
   const writeCheck = ensureTeacherWriteRole(user)
   if (!writeCheck.ok) return writeCheck
 
-  await ensureDatabaseBootstrapped()
   const verify = await verifyTeacherAssignmentAndCpLink({
     subjectAssignmentId: payload.subjectAssignmentId,
     teachingDocumentId: payload.teachingDocumentId ?? null,
@@ -809,7 +804,6 @@ export async function updateQuestionItem(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -914,7 +908,6 @@ export async function deleteQuestionItem(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -967,7 +960,6 @@ export async function listQuestionBlueprints(
   const roleCheck = ensureAllowedViewerRole(user)
   if (!roleCheck.ok) return roleCheck
 
-  await ensureDatabaseBootstrapped()
   const activeAcademicYear = await getActiveAcademicYear()
 
   if (!activeAcademicYear) {
@@ -1156,7 +1148,6 @@ export async function getQuestionBlueprintDetail(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -1334,7 +1325,6 @@ export async function createQuestionBlueprint(
   const writeCheck = ensureTeacherWriteRole(user)
   if (!writeCheck.ok) return writeCheck
 
-  await ensureDatabaseBootstrapped()
   const verify = await verifyBlueprintOwnershipAndQuestions(payload, user)
   if (!verify.ok) return verify
 
@@ -1389,7 +1379,6 @@ export async function updateQuestionBlueprint(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -1473,7 +1462,6 @@ export async function deleteQuestionBlueprint(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db

@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Layers,
   type LucideIcon,
+  ShieldAlert,
   SlidersHorizontal,
   UploadCloud,
   UserCog,
@@ -32,10 +33,12 @@ interface SettingsMenuItem {
     | '/pengaturan/kalender-akademik'
     | '/pengaturan/unggah-file'
     | '/pengaturan/kategori-penilaian'
+    | '/pengaturan/log-audit'
   title: string
   description: string
   icon: LucideIcon
   adminOnly?: boolean
+  adminOrHeadmasterOnly?: boolean
   teacherOnly?: boolean
 }
 
@@ -104,14 +107,29 @@ const SETTINGS_MENU_ITEMS: ReadonlyArray<SettingsMenuItem> = [
     icon: Layers,
     teacherOnly: true,
   },
+  {
+    to: '/pengaturan/log-audit',
+    title: 'Log Audit Keamanan',
+    description:
+      'Telusuri riwayat baca-saja aktivitas sensitif seperti reset kata sandi, perubahan nilai, persetujuan supervisi, dan ekspor data.',
+    icon: ShieldAlert,
+    adminOrHeadmasterOnly: true,
+  },
 ]
 
 // Menu pengaturan yang hanya menampilkan item sesuai peran pengguna aktif
 export function SettingsMenu({ user }: SettingsMenuProps) {
   const isAdmin = user.role === USER_ROLES.ADMIN
+  const isHeadmaster = user.role === USER_ROLES.HEADMASTER
   const isTeacher = user.role === USER_ROLES.TEACHER
-  const accountItems = SETTINGS_MENU_ITEMS.filter((item) => !item.adminOnly && !item.teacherOnly)
+  const accountItems = SETTINGS_MENU_ITEMS.filter(
+    (item) => !item.adminOnly && !item.teacherOnly && !item.adminOrHeadmasterOnly,
+  )
   const teacherItems = isTeacher ? SETTINGS_MENU_ITEMS.filter((item) => item.teacherOnly) : []
+  const auditItems =
+    isAdmin || isHeadmaster
+      ? SETTINGS_MENU_ITEMS.filter((item) => item.adminOrHeadmasterOnly)
+      : []
   const adminItems = isAdmin ? SETTINGS_MENU_ITEMS.filter((item) => item.adminOnly) : []
 
   const renderCard = (item: SettingsMenuItem) => {
@@ -177,6 +195,18 @@ export function SettingsMenu({ user }: SettingsMenuProps) {
             Pengaturan Pembelajaran (Guru &amp; Wali Kelas)
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{teacherItems.map(renderCard)}</div>
+        </section>
+      ) : null}
+
+      {auditItems.length > 0 ? (
+        <section className="space-y-3" aria-labelledby="settings-audit-heading">
+          <h2
+            id="settings-audit-heading"
+            className="text-xs font-semibold tracking-wider text-base-content/65 uppercase"
+          >
+            Keamanan &amp; Audit (Admin &amp; Kepala Sekolah)
+          </h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{auditItems.map(renderCard)}</div>
         </section>
       ) : null}
 

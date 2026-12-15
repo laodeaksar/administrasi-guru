@@ -5,7 +5,9 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { recordAuditLog } from '@/server/modules/audit-log/service'
 import { formatZodValidationResponse } from '@/server/modules/validation'
+import { AUDIT_ACTIONS } from '@/shared/constants/audit-log'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   attendanceExportQuerySchema,
@@ -56,6 +58,14 @@ exportRoutes.get(
       return c.json({ code: result.code, message: result.message }, result.status)
     }
 
+    await recordAuditLog({
+      actor: user,
+      action: AUDIT_ACTIONS.DATA_EXPORTED,
+      entityType: 'ekspor_jurnal',
+      summary: `Mengekspor laporan jurnal mengajar (${parsed.data.format.toUpperCase()}).`,
+      headers: c.req.raw.headers,
+    })
+
     return buildBinaryResponse(result.data)
   },
 )
@@ -75,6 +85,14 @@ exportRoutes.get(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    await recordAuditLog({
+      actor: user,
+      action: AUDIT_ACTIONS.DATA_EXPORTED,
+      entityType: 'ekspor_presensi',
+      summary: `Mengekspor rekap presensi siswa (${parsed.data.format.toUpperCase()}).`,
+      headers: c.req.raw.headers,
+    })
 
     return buildBinaryResponse(result.data)
   },
@@ -96,6 +114,14 @@ exportRoutes.get(
       return c.json({ code: result.code, message: result.message }, result.status)
     }
 
+    await recordAuditLog({
+      actor: user,
+      action: AUDIT_ACTIONS.DATA_EXPORTED,
+      entityType: 'ekspor_nilai',
+      summary: `Mengekspor rekap nilai siswa (${parsed.data.format.toUpperCase()}).`,
+      headers: c.req.raw.headers,
+    })
+
     return buildBinaryResponse(result.data)
   },
 )
@@ -116,6 +142,15 @@ exportRoutes.get(
       return c.json({ code: result.code, message: result.message }, result.status)
     }
 
+    await recordAuditLog({
+      actor: user,
+      action: AUDIT_ACTIONS.DATA_EXPORTED,
+      entityType: 'ekspor_kisi_kisi',
+      entityId: parsed.data.blueprintId,
+      summary: `Mengekspor dokumen kisi-kisi soal (${parsed.data.format.toUpperCase()}).`,
+      headers: c.req.raw.headers,
+    })
+
     return buildBinaryResponse(result.data)
   },
 )
@@ -135,6 +170,14 @@ exportRoutes.get(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    await recordAuditLog({
+      actor: user,
+      action: AUDIT_ACTIONS.DATA_EXPORTED,
+      entityType: 'ekspor_supervisi',
+      summary: `Mengekspor laporan supervisi (${parsed.data.format.toUpperCase()}).`,
+      headers: c.req.raw.headers,
+    })
 
     return buildBinaryResponse(result.data)
   },

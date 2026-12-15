@@ -5,7 +5,9 @@ import {
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
+import { recordAuditLog } from '@/server/modules/audit-log/service'
 import { formatZodValidationResponse } from '@/server/modules/validation'
+import { AUDIT_ACTIONS } from '@/shared/constants/audit-log'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   assignmentSubmissionsSearchSchema,
@@ -156,7 +158,8 @@ assignmentRoutes.post('/:id/kirim-nilai', requireRole(USER_ROLES.TEACHER), async
   }
 
   const { user } = c.get('session')
-  const result = await syncTaskScoresToAssessment(c.req.param('id'), parsed.data, user)
+  const assignmentId = c.req.param('id')
+  const result = await syncTaskScoresToAssessment(assignmentId, parsed.data, user)
   if (!result.ok) {
     return c.json(
       {
@@ -167,26 +170,58 @@ assignmentRoutes.post('/:id/kirim-nilai', requireRole(USER_ROLES.TEACHER), async
       result.status,
     )
   }
+
+  await recordAuditLog({
+    actor: user,
+    action: AUDIT_ACTIONS.ASSIGNMENT_SCORES_SYNCED,
+    entityType: 'tugas_online',
+    entityId: assignmentId,
+    summary: `Mengirim ${result.data.syncedCount} nilai tugas ke rekap nilai${parsed.data.overwriteExisting ? ' (menimpa nilai lama)' : ''}.`,
+    headers: c.req.raw.headers,
+  })
+
   return c.json(result.data)
 })
 
 // POST /api/tugas/:id/terbitkan-hasil — Terbitkan nilai & kunci jawaban ke siswa
 assignmentRoutes.post('/:id/terbitkan-hasil', requireRole(USER_ROLES.TEACHER), async (c) => {
   const { user } = c.get('session')
-  const result = await publishAssignmentResults(c.req.param('id'), user)
+  const assignmentId = c.req.param('id')
+  const result = await publishAssignmentResults(assignmentId, user)
   if (!result.ok) {
     return c.json({ code: result.code, message: result.message }, result.status)
   }
+
+  await recordAuditLog({
+    actor: user,
+    action: AUDIT_ACTIONS.ASSIGNMENT_RESULTS_PUBLISHED,
+    entityType: 'tugas_online',
+    entityId: assignmentId,
+    summary: `Menerbitkan hasil penilaian & kunci jawaban tugas online ID ${assignmentId}.`,
+    headers: c.req.raw.headers,
+  })
+
   return c.json(result.data)
 })
 
 // POST /api/tugas/:id/tarik-hasil — Sembunyikan kembali hasil penilaian & kunci jawaban dari siswa
 assignmentRoutes.post('/:id/tarik-hasil', requireRole(USER_ROLES.TEACHER), async (c) => {
   const { user } = c.get('session')
-  const result = await unpublishAssignmentResults(c.req.param('id'), user)
+  const assignmentId = c.req.param('id')
+  const result = await unpublishAssignmentResults(assignmentId, user)
   if (!result.ok) {
     return c.json({ code: result.code, message: result.message }, result.status)
   }
+
+  await recordAuditLog({
+    actor: user,
+    action: AUDIT_ACTIONS.ASSIGNMENT_RESULTS_UNPUBLISHED,
+    entityType: 'tugas_online',
+    entityId: assignmentId,
+    summary: `Menarik kembali hasil penilaian tugas online ID ${assignmentId}.`,
+    headers: c.req.raw.headers,
+  })
+
   return c.json(result.data)
 })
 

@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { hashPassword } from 'better-auth/crypto'
 import { and, asc, desc, eq, ilike, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { clearHomeroomTeacherCache } from '@/server/auth'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   academicYears,
@@ -61,7 +60,6 @@ export type MasterDataMutationResult<T> =
 
 // Mengambil ringkasan tahun ajaran yang sedang aktif (hanya boleh satu)
 export async function getActiveAcademicYear(): Promise<ActiveAcademicYearSummary | null> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -89,7 +87,6 @@ export async function getActiveAcademicYear(): Promise<ActiveAcademicYearSummary
 
 // Mengambil daftar opsi dropdown untuk seluruh halaman Data Dasar
 export async function getMasterDataOptions(): Promise<MasterDataOptionsResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const [allAcademicYears, teacherRows, subjectRows] = await Promise.all([
@@ -170,7 +167,6 @@ export async function getMasterDataOptions(): Promise<MasterDataOptionsResponse>
 // ============================================================================
 
 export async function listClasses(params: ClassSearchParams): Promise<ClassListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -310,7 +306,6 @@ async function getClassDtoById(id: string): Promise<ClassDto | null> {
 export async function createClass(
   input: ClassFormValues,
 ): Promise<MasterDataMutationResult<{ item: ClassDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const yearExists = await db
@@ -399,7 +394,6 @@ export async function updateClass(
   id: string,
   input: ClassFormValues,
 ): Promise<MasterDataMutationResult<{ item: ClassDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db
@@ -504,7 +498,6 @@ export async function updateClass(
 export async function deleteClass(
   id: string,
 ): Promise<MasterDataMutationResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db
@@ -562,7 +555,6 @@ export async function deleteClass(
 // ============================================================================
 
 export async function listStudents(params: StudentSearchParams): Promise<StudentListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -732,7 +724,6 @@ async function getStudentDtoById(
 export async function createStudent(
   input: StudentFormValues,
 ): Promise<MasterDataMutationResult<{ item: StudentDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -826,7 +817,6 @@ export async function updateStudent(
   id: string,
   input: StudentFormValues,
 ): Promise<MasterDataMutationResult<{ item: StudentDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -985,7 +975,6 @@ export async function updateStudent(
 export async function deleteStudent(
   id: string,
 ): Promise<MasterDataMutationResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -1049,7 +1038,6 @@ export async function deleteStudent(
 export async function createStudentAccount(
   studentId: string,
 ): Promise<MasterDataMutationResult<GeneratedUserPasswordResult>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const studentRows = await db
@@ -1175,7 +1163,6 @@ export async function regenerateStudentAccountPassword(
   studentId: string,
   actorUserId: string,
 ): Promise<MasterDataMutationResult<GeneratedUserPasswordResult>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const studentRows = await db
@@ -1215,7 +1202,6 @@ export async function regenerateStudentAccountPassword(
 // ============================================================================
 
 export async function listSubjects(params: SubjectSearchParams): Promise<SubjectListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const trimmedSearch = params.search.trim()
@@ -1273,7 +1259,6 @@ export async function listSubjects(params: SubjectSearchParams): Promise<Subject
 export async function createSubject(
   input: SubjectFormValues,
 ): Promise<MasterDataMutationResult<{ item: SubjectDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const duplicate = await db
@@ -1319,7 +1304,6 @@ export async function updateSubject(
   id: string,
   input: SubjectFormValues,
 ): Promise<MasterDataMutationResult<{ item: SubjectDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db
@@ -1386,7 +1370,6 @@ export async function updateSubject(
 export async function deleteSubject(
   id: string,
 ): Promise<MasterDataMutationResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db
@@ -1438,7 +1421,6 @@ export async function deleteSubject(
 export async function listSubjectAssignments(
   params: SubjectAssignmentSearchParams,
 ): Promise<SubjectAssignmentListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -1600,7 +1582,6 @@ async function getSubjectAssignmentDtoById(id: string): Promise<SubjectAssignmen
 export async function createSubjectAssignment(
   input: SubjectAssignmentFormValues,
 ): Promise<MasterDataMutationResult<{ item: SubjectAssignmentDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -1713,7 +1694,6 @@ export async function updateSubjectAssignment(
   id: string,
   input: SubjectAssignmentFormValues,
 ): Promise<MasterDataMutationResult<{ item: SubjectAssignmentDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -1841,7 +1821,6 @@ export async function updateSubjectAssignment(
 export async function deleteSubjectAssignment(
   id: string,
 ): Promise<MasterDataMutationResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db

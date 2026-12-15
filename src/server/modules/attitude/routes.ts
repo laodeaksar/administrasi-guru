@@ -15,7 +15,9 @@ import {
   listAttitudeNotes,
   updateAttitudeNote,
 } from '@/server/modules/attitude/service'
+import { recordAuditLog } from '@/server/modules/audit-log/service'
 import { formatZodValidationResponse } from '@/server/modules/validation'
+import { AUDIT_ACTIONS } from '@/shared/constants/audit-log'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { attitudeNotePayloadSchema, attitudeNoteSearchSchema } from '@/shared/schemas/attitude'
 
@@ -97,6 +99,17 @@ attitudeRoutes.post(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    // Hanya catat metadata (kategori & tanggal), JANGAN pernah menyimpan isi catatan konseling ke log audit
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.ATTITUDE_NOTE_CREATED,
+      entityType: 'catatan_sikap',
+      entityId: result.data.id,
+      summary: `Membuat catatan kategori "${body.category}" (${body.date}).`,
+      headers: c.req.raw.headers,
+    })
+
     return c.json(result.data, 201)
   },
 )
@@ -122,6 +135,16 @@ attitudeRoutes.put(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.ATTITUDE_NOTE_UPDATED,
+      entityType: 'catatan_sikap',
+      entityId: id,
+      summary: `Memperbarui catatan kategori "${body.category}" (${body.date}).`,
+      headers: c.req.raw.headers,
+    })
+
     return c.json(result.data)
   },
 )
@@ -141,6 +164,16 @@ attitudeRoutes.delete(
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }
+
+    await recordAuditLog({
+      actor: session.user,
+      action: AUDIT_ACTIONS.ATTITUDE_NOTE_DELETED,
+      entityType: 'catatan_sikap',
+      entityId: id,
+      summary: `Menghapus catatan sikap/konseling ID ${id}.`,
+      headers: c.req.raw.headers,
+    })
+
     return c.json(result.data)
   },
 )

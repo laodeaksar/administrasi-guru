@@ -1,5 +1,4 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   assessmentCategories,
@@ -519,7 +518,6 @@ export async function getAssignmentSubmissions(
   params: AssignmentSubmissionsSearchParams,
   user: AuthUser,
 ): Promise<GradingServiceResult<AssignmentSubmissionsResponse>> {
-  await ensureDatabaseBootstrapped()
 
   const auth = await loadAuthorizedGradingAssignment(assignmentId, user)
   if (!auth.ok) return auth
@@ -821,7 +819,6 @@ export async function getAttemptDetailForGrading(
   attemptId: string,
   user: AuthUser,
 ): Promise<GradingServiceResult<AssignmentAttemptDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (!isUuid(attemptId)) {
     return {
@@ -996,7 +993,6 @@ export async function saveAttemptGrades(
   payload: GradeAttemptPayload,
   user: AuthUser,
 ): Promise<GradingServiceResult<AssignmentAttemptDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -1221,7 +1217,6 @@ export async function syncTaskScoresToAssessment(
   payload: SyncAssessmentScoresPayload,
   user: AuthUser,
 ): Promise<GradingServiceResult<SyncAssessmentScoresResponse>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -1468,7 +1463,6 @@ export async function publishAssignmentResults(
   assignmentId: string,
   user: AuthUser,
 ): Promise<GradingServiceResult<OnlineAssignmentDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -1531,7 +1525,6 @@ export async function unpublishAssignmentResults(
   assignmentId: string,
   user: AuthUser,
 ): Promise<GradingServiceResult<OnlineAssignmentDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {

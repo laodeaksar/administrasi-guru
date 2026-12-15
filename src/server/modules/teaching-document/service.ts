@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   academicCalendar,
@@ -227,7 +226,6 @@ function buildRowPermissions(
 export async function getTeachingDocumentOptions(
   user: AuthUser,
 ): Promise<TeachingDocumentOptionsResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const [activeAcademicYear, storageInfo, schoolRows] = await Promise.all([
     getActiveAcademicYear(),
@@ -441,7 +439,6 @@ export async function listTeachingDocuments(
   params: TeachingDocumentSearchParams,
   user: AuthUser,
 ): Promise<TeachingDocumentListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const activeAcademicYear = await getActiveAcademicYear()
 
@@ -629,7 +626,6 @@ export async function getTeachingDocumentDetail(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const reviewerUsers = alias(users, 'reviewer_users')
 
@@ -871,7 +867,6 @@ export async function createTeachingDocument(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const ownership = await verifyTeacherOwnsActiveAssignment(
     params.payload.subjectAssignmentId,
     user.id,
@@ -999,7 +994,6 @@ export async function updateTeachingDocument(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existingRows = await db
@@ -1179,7 +1173,6 @@ export async function deleteTeachingDocument(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -1243,7 +1236,6 @@ export async function submitTeachingDocumentForReview(
   documentId: string,
   user: AuthUser,
 ): Promise<TeachingDocumentServiceResult<{ id: string; status: TeachingDocumentStatus; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -1307,7 +1299,6 @@ export async function recallTeachingDocumentToDraft(
   documentId: string,
   user: AuthUser,
 ): Promise<TeachingDocumentServiceResult<{ id: string; status: TeachingDocumentStatus; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -1379,7 +1370,6 @@ export async function reviewTeachingDocument(
     }
   }
 
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -1468,7 +1458,6 @@ export async function downloadTeachingDocumentAttachment(
     mimeType: string
   }>
 > {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db
@@ -1540,7 +1529,6 @@ export async function downloadTeachingDocumentAttachment(
 export async function listModulAjarOptionsForAssignment(
   subjectAssignmentId: string,
 ): Promise<JournalTeachingDocumentOptionDto[]> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const rows = await db

@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   assessmentCategories,
@@ -189,7 +188,6 @@ async function getAttemptStatsMap(
 export async function getOnlineAssignmentOptions(
   user: AuthUser,
 ): Promise<AssignmentServiceResult<OnlineAssignmentOptionsResponse>> {
-  await ensureDatabaseBootstrapped()
 
   if (
     user.role !== USER_ROLES.TEACHER &&
@@ -325,7 +323,6 @@ export async function listBankQuestionsForAssignment(
   search: string,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<AssignmentBankQuestionListResponse>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -437,7 +434,6 @@ export async function listOnlineAssignments(
   params: OnlineAssignmentSearchParams,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<OnlineAssignmentListResponse>> {
-  await ensureDatabaseBootstrapped()
 
   if (
     user.role !== USER_ROLES.TEACHER &&
@@ -664,7 +660,6 @@ export async function getOnlineAssignmentDetail(
   id: string,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<OnlineAssignmentDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (
     user.role !== USER_ROLES.TEACHER &&
@@ -948,7 +943,6 @@ export async function createOnlineAssignment(
   payload: OnlineAssignmentPayload,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<OnlineAssignmentDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -1021,7 +1015,6 @@ export async function updateOnlineAssignment(
   payload: OnlineAssignmentPayload,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<OnlineAssignmentDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -1197,7 +1190,6 @@ export async function publishOnlineAssignment(
   id: string,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<OnlineAssignmentDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -1276,7 +1268,6 @@ export async function unpublishOnlineAssignment(
   id: string,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<OnlineAssignmentDetailDto>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {
@@ -1338,7 +1329,6 @@ export async function deleteOnlineAssignment(
   id: string,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<{ id: string }>> {
-  await ensureDatabaseBootstrapped()
 
   if (user.role !== USER_ROLES.TEACHER) {
     return {

@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gt, ilike, ne, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   classes,
@@ -36,7 +35,6 @@ export type ScheduleMutationResult<T> =
 
 // Mengambil opsi penugasan, kelas, dan guru untuk halaman Jadwal Mengajar (mengikuti hak akses peran)
 export async function getScheduleOptions(user: AuthUser): Promise<ScheduleOptionsResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
     getActiveAcademicYear(),
@@ -133,7 +131,6 @@ export async function listTeachingSchedules(
   params: TeachingScheduleSearchParams,
   user: AuthUser,
 ): Promise<TeachingScheduleListResponse> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
     getActiveAcademicYear(),
@@ -410,7 +407,6 @@ async function checkScheduleConflict(params: {
 export async function createTeachingSchedule(
   input: TeachingScheduleFormValues,
 ): Promise<ScheduleMutationResult<{ item: TeachingScheduleDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
     getActiveAcademicYear(),
@@ -510,7 +506,6 @@ export async function updateTeachingSchedule(
   id: string,
   input: TeachingScheduleFormValues,
 ): Promise<ScheduleMutationResult<{ item: TeachingScheduleDto; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
   const [activeAcademicYear, schoolDaysPerWeek] = await Promise.all([
     getActiveAcademicYear(),
@@ -626,7 +621,6 @@ export async function updateTeachingSchedule(
 export async function deleteTeachingSchedule(
   id: string,
 ): Promise<ScheduleMutationResult<{ id: string; message: string }>> {
-  await ensureDatabaseBootstrapped()
   const db = getDb()
 
   const existing = await db

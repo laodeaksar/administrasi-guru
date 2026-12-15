@@ -1,5 +1,4 @@
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm'
-import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
   classes,
@@ -262,7 +261,6 @@ export async function listStudentAssignments(
   params: StudentAssignmentSearchParams,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<StudentAssignmentListResponse>> {
-  await ensureDatabaseBootstrapped()
 
   const now = new Date()
   const ctxResult = await resolveActiveStudentContext(user)
@@ -613,7 +611,6 @@ export async function getStudentAssignmentWorkspace(
   assignmentId: string,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<StudentAssignmentWorkspaceDto>> {
-  await ensureDatabaseBootstrapped()
 
   const authTask = await loadAuthorizedStudentTask(assignmentId, user)
   if (!authTask.ok) return authTask
@@ -866,7 +863,6 @@ export async function startStudentAssignment(
   assignmentId: string,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<StudentAssignmentWorkspaceDto>> {
-  await ensureDatabaseBootstrapped()
 
   const authTask = await loadAuthorizedStudentTask(assignmentId, user)
   if (!authTask.ok) return authTask
@@ -953,7 +949,6 @@ export async function saveStudentAssignmentDraft(
   payload: StudentAssignmentDraftPayload,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<StudentAssignmentDraftResponse>> {
-  await ensureDatabaseBootstrapped()
 
   const authTask = await loadAuthorizedStudentTask(assignmentId, user)
   if (!authTask.ok) return authTask
@@ -1102,7 +1097,6 @@ export async function submitStudentAssignment(
   payload: StudentAssignmentSubmitPayload,
   user: AuthUser,
 ): Promise<AssignmentServiceResult<StudentAssignmentSubmitResponse>> {
-  await ensureDatabaseBootstrapped()
 
   const authTask = await loadAuthorizedStudentTask(assignmentId, user)
   if (!authTask.ok) return authTask

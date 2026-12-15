@@ -75,11 +75,11 @@ Aturan: tidak ada layanan berbayar tanpa persetujuan Project Owner.
 
 | Peran | Hak |
 | --- | --- |
-| Guru | Mengelola jurnal, presensi, target pertemuan per semester, perangkat ajar (CP/ATP, Modul Ajar, Prota & Prosem), bank soal & kisi-kisi (`/bank-soal`), analisis butir soal & daftar remedial/pengayaan (`/analisis-soal`), dan nilai untuk kelas dan mata pelajaran yang ia ampu; membuat, mengubah, dan menghapus catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu; melihat kalender akademik (`/kalender-akademik`); melihat bank materi ajar serta mengelola materi miliknya sendiri |
-| Wali Kelas | Guru, ditambah **hanya membaca** rekap lintas mata pelajaran serta seluruh catatan sikap & konseling siswa di kelas perwaliannya |
-| Kepala Sekolah | **Hanya membaca** semua data, memantau kelengkapan administrasi dan progres ketercapaian materi guru, membaca seluruh catatan sikap & konseling, kalender akademik, bank materi ajar, bank soal & kisi-kisi (termasuk ekspor kisi-kisi), serta analisis butir soal & daftar remedial/pengayaan; menjadi satu-satunya peninjau (*reviewer*) pada `/perangkat-ajar` dan `/supervisi` yang menyetujui atau mengembalikan perangkat ajar guru ke draft beserta riwayat catatan supervisi, serta mengekspor laporan supervisi PDF/Excel |
-| Admin | Mengelola data dasar, kalender akademik (`/pengaturan/kalender-akademik`), membuat akun Guru dan Siswa, serta men-generate kata sandinya. Boleh juga **melihat** jurnal, presensi, nilai, analisis butir soal & daftar remedial/pengayaan, kalender akademik, serta **membaca dan mengekspor** ringkasan supervisi di `/supervisi` (tidak dapat menyetujui/mengembalikan perangkat ajar). **Tidak** memiliki akses ke catatan sikap & konseling, bank materi ajar, rincian perangkat ajar, maupun bank soal & kisi-kisi. |
-| Siswa | Hanya membaca nilai dan absensi miliknya sendiri, kalender akademik (`/kalender-akademik`), serta **hanya membaca** bank materi ajar (`/bank-materi`). **Tidak** memiliki akses ke catatan sikap & konseling, perangkat ajar, bank soal & kisi-kisi, analisis butir soal, maupun supervisi digital. |
+| Guru | Mengelola jurnal, presensi, target pertemuan per semester, perangkat ajar (CP/ATP, Modul Ajar, Prota & Prosem), bank soal & kisi-kisi (`/bank-soal`), **tugas online & penilaiannya (`/tugas`, `/tugas/$tugasId/pengerjaan`)**, analisis butir soal & daftar remedial/pengayaan (`/analisis-soal`), dan nilai untuk kelas dan mata pelajaran yang ia ampu; membuat, mengubah, dan menghapus catatan sikap & konseling buatannya sendiri untuk siswa di kelas yang ia ampu; melihat kalender akademik (`/kalender-akademik`); melihat bank materi ajar serta mengelola materi miliknya sendiri |
+| Wali Kelas | Guru, ditambah **hanya membaca** rekap lintas mata pelajaran, **hasil pengerjaan tugas online lintas mapel**, serta seluruh catatan sikap & konseling siswa di kelas perwaliannya |
+| Kepala Sekolah | **Hanya membaca** semua data, memantau kelengkapan administrasi dan progres ketercapaian materi guru, membaca seluruh catatan sikap & konseling, kalender akademik, bank materi ajar, bank soal & kisi-kisi (termasuk ekspor kisi-kisi), **tugas online & hasil pengerjaannya (`/tugas`, `/tugas/$tugasId/pengerjaan`)**, serta analisis butir soal & daftar remedial/pengayaan; menjadi satu-satunya peninjau (*reviewer*) pada `/perangkat-ajar` dan `/supervisi` yang menyetujui atau mengembalikan perangkat ajar guru ke draft beserta riwayat catatan supervisi, serta mengekspor laporan supervisi PDF/Excel |
+| Admin | Mengelola data dasar, kalender akademik (`/pengaturan/kalender-akademik`), membuat akun Guru dan Siswa, serta men-generate kata sandinya. Boleh juga **melihat** jurnal, presensi, nilai, **tugas online & hasil pengerjaannya (`/tugas`, `/tugas/$tugasId/pengerjaan` — baca-saja)**, analisis butir soal & daftar remedial/pengayaan, kalender akademik, serta **membaca dan mengekspor** ringkasan supervisi di `/supervisi` (tidak dapat menyetujui/mengembalikan perangkat ajar). **Tidak** memiliki akses ke catatan sikap & konseling, bank materi ajar, rincian perangkat ajar, maupun bank soal & kisi-kisi. |
+| Siswa | Membaca nilai dan absensi miliknya sendiri, kalender akademik (`/kalender-akademik`), **hanya membaca** bank materi ajar (`/bank-materi`), serta **mengerjakan, mengumpulkan, dan melihat hasil penilaian & kunci jawaban (setelah diterbitkan guru)** untuk tugas online yang sudah diterbitkan di kelasnya melalui `/tugas-saya` dan `/tugas-saya/$tugasId` (tugas *draft* tidak pernah terlihat; kunci jawaban dan nilai hanya dikirim setelah guru menerbitkan hasil). **Tidak** memiliki akses ke catatan sikap & konseling, perangkat ajar, bank soal & kisi-kisi, analisis butir soal, supervisi digital, maupun pengelolaan `/tugas`. |
 
 ## 5. Alur Data dan Routing
 
@@ -159,6 +159,7 @@ Daftar lengkap tabel dan hubungan ada di `PRD.md` bagian 6. Ringkasan prinsipnya
 - `butir_soal`, `kisi_kisi`, dan `butir_kisi_kisi` menyimpan koleksi butir soal (Pilihan Ganda & Uraian; Mudah/Sedang/Sulit; tautan opsional ke dokumen CP/ATP `perangkat_ajar_id` atau TP manual) serta dokumen kisi-kisi per `pengampu_mapel` lengkap dengan nomor urut, indikator opsional, dan bobot skor.
 - `butir_analisis_asesmen` dan `hasil_butir_siswa` menyimpan daftar nomor soal/skor maksimal serta skor per butir tiap siswa untuk perhitungan **Tingkat Kesukaran (P)** dan **Daya Pembeda (D)** (Standar Arikunto) di server, terpisah dari `nilai_siswa`. Kolom opsional `pengaturan_sekolah.batas_pengayaan` (tanpa nilai bawaan) menentukan daftar siswa **Pengayaan**.
 - `catatan_supervisi` menyimpan riwayat kronologis persetujuan (`disetujui`) dan pengembalian ke draft (`dikembalikan`) perangkat ajar oleh Kepala Sekolah beserta catatan revisinya (tanpa skor kinerja guru), sehingga guru dan Kepala Sekolah dapat menelusuri setiap catatan perbaikan.
+- `tugas`, `soal_tugas`, `pengerjaan_tugas`, dan `jawaban_siswa` menyimpan fitur **Tugas Online**: `tugas` menempel pada `pengampu_mapel` (tautan opsional `asesmen_id`, status `draft`/`terbit`, waktu buka & tenggat tutup, penanda terbit hasil), `soal_tugas` menyimpan urutan soal, skor maksimal, salinan isi/opsi/kunci soal, dan tautan opsional ke `butir_soal`, `pengerjaan_tugas` unik per `(tugas_id, siswa_id)`, dan `jawaban_siswa` unik per `(pengerjaan_tugas_id, soal_tugas_id)`. Apabila `tugas` berstatus `terbit` dan sudah ada baris `pengerjaan_tugas` dengan status bukan `belum_mulai`, layanan server mengunci perubahan soal maupun penghapusan tugas.
 
 ### Tahap Pengerjaan Tabel
 
@@ -170,8 +171,9 @@ Daftar lengkap tabel dan hubungan ada di `PRD.md` bagian 6. Ringkasan prinsipnya
 | Tahap 3 (Aktif — Tahap C) | butir_soal, kisi_kisi, butir_kisi_kisi |
 | Tahap 3 (Aktif — Tahap D) | butir_analisis_asesmen, hasil_butir_siswa (serta kolom opsional `pengaturan_sekolah.batas_pengayaan`) |
 | Tahap 3 (Aktif — Tahap E) | catatan_supervisi (riwayat catatan review & supervisi perangkat ajar oleh Kepala Sekolah) |
+| Tahap 4 (Aktif — Tahap A–D) | tugas, soal_tugas, pengerjaan_tugas, jawaban_siswa (Tahap D membaca langsung tabel ini untuk `/analisis-soal` & `/dasbor` tanpa mengubah tabel analisis asesmen biasa) |
 
-Seluruh tabel MVP, Tahap 2, dan Tahap 3 (Tahap A–E) telah dikelola melalui migrasi Drizzle.
+Seluruh tabel MVP, Tahap 2, Tahap 3 (Tahap A–E), dan Tahap 4 (Tahap A–D) telah dikelola melalui migrasi Drizzle.
 
 ## 7. Komponen UI Reusable
 
@@ -237,6 +239,8 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │       ├── bank-materi
     │       ├── perangkat-ajar     daftar, form CP/ATP, Modul Ajar, Prota & Prosem, serta alur review Kepala Sekolah
     │       ├── bank-soal          bank butir soal (PG & Uraian) dan penyusun kisi-kisi + ekspor PDF/Excel
+    │       ├── tugas/             daftar, form, & penilaian pengerjaan Tugas Online (/tugas, /tugas/form, /tugas/$tugasId/pengerjaan — Tahap 4 aktif)
+    │       ├── tugas-saya/        daftar, pengerjaan, & hasil terbit Tugas Online Siswa (/tugas-saya, /tugas-saya/$tugasId — Tahap 4 aktif)
     │       ├── analisis-soal      analisis butir soal (Indeks P & D Arikunto), daftar remedial & pengayaan
     │       ├── supervisi          supervisi digital Kepala Sekolah (kelengkapan guru, review perangkat ajar, ekspor PDF/Excel)
     │       ├── data-dasar/        kelas, siswa, mata-pelajaran, penugasan-mengajar
@@ -245,7 +249,7 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │
     ├── features/                  TAMPILAN per fitur (hanya sisi layar)
     │   ├── auth/                  login, modal global ganti kata sandi & store pemicunya
-    │   ├── dashboard/             dasbor peran + progres ketercapaian materi + ringkasan dokumen menunggu review Kepala Sekolah
+    │   ├── dashboard/             dasbor peran + progres ketercapaian materi + ringkasan dokumen menunggu review Kepala Sekolah + ringkasan Tugas Online (Siswa, Guru, Kepala Sekolah)
     │   ├── master-data/           kelas, siswa, mata pelajaran, penugasan mengajar
     │   ├── schedule/
     │   ├── journal/               daftar & form jurnal + presensi + modal keterangan sakit/izin + aturan blokir hari libur
@@ -256,7 +260,8 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │   ├── material/              bank materi ajar (Tahap 2 aktif)
     │   ├── teaching-document/     perangkat ajar CP/ATP, Modul Ajar, Prota & Prosem (Tahap 3 Tahap A & B aktif)
     │   ├── question-bank/         bank soal & penyusun kisi-kisi (Tahap 3 Tahap C aktif)
-    │   ├── item-analysis/         analisis butir soal, remedial & pengayaan (Tahap 3 Tahap D aktif)
+    │   ├── assignment/            tugas online guru (/tugas), penilaian (/tugas/$tugasId/pengerjaan), & pengerjaan siswa (/tugas-saya) (Tahap 4 aktif)
+    │   ├── item-analysis/         analisis butir soal, remedial & pengayaan dari Asesmen Nilai maupun Tugas Online (Tahap 3 Tahap D & Tahap 4 Tahap D aktif)
     │   ├── supervision/           supervisi digital & review perangkat ajar Kepala Sekolah (Tahap 3 Tahap E aktif)
     │   ├── settings/              sekolah (termasuk 5/6 hari masuk), tahun ajaran, penilaian, presensi, unggah file
     │   ├── user-management/       daftar akun, generate kata sandi
@@ -288,7 +293,7 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
     │   │   ├── auth/         master-data/  schedule/  journal/
     │   │   ├── attendance/   assessment/   settings/  user-management/
     │   │   ├── dashboard/    export/       attitude/  calendar/
-    │   │   └── material/     teaching-document/  question-bank/  item-analysis/  supervision/
+    │   │   └── material/     teaching-document/  question-bank/  assignment/  item-analysis/  supervision/
     │   └── db/
     │       ├── schema/            Skema Drizzle per kelompok tabel
     │       ├── seed               Akun Admin pertama
@@ -335,7 +340,7 @@ Prinsip: folder dikelompokkan menurut **fungsi** (halaman, fitur, komponen umum,
 
 ## 12. Status Kelengkapan Tahap
 
-Seluruh fitur **MVP**, **Tahap 2 (Bagian 1: Tahap A–D)**, dan **Tahap 3 (Bagian 2: Tahap A–E)** pada `PRD.md` telah selesai dibangun, diuji, dan diverifikasi—termasuk penyempurnaan antarmuka dan aturan bisnis terbaru: popover detail agenda di Kalender Akademik, dropdown profil pengguna di bilah samping (`SidebarUserDropdown`) dengan sakelar Mode Gelap, modal global Ganti Kata Sandi, modal keterangan opsional Sakit/Izin pada presensi, penyeragaman komponen kartu (`Card` & `StatCard`), serta pemblokiran pencatatan jurnal baru pada hari libur kalender dan akhir pekan di layar maupun server. Fitur tambahan di luar daftar tersebut hanya dikerjakan apabila ada permintaan baru dari Project Owner.
+Seluruh fitur **MVP**, **Tahap 2 (Bagian 1: Tahap A–D)**, **Tahap 3 (Bagian 2: Tahap A–E)**, dan **Tahap 4 — Tugas Online (Bagian 3: Tahap A–E)** pada `PRD.md` telah dibangun dan melalui pemeriksaan akhir keamanan & kualitas—mencakup penyusunan dan penerbitan tugas oleh Guru (`/tugas`, `/tugas/form`), pengerjaan satu soal per layar dengan simpan draft otomatis & manual untuk Siswa (`/tugas-saya`, `/tugas-saya/$tugasId`), koreksi otomatis Pilihan Ganda + penilaian manual Uraian + kirim nilai berkonfirmasi ke asesmen + penerbitan hasil (`/tugas/$tugasId/pengerjaan`), integrasi hasil Tugas Online ke `/analisis-soal` (Indeks P & D Arikunto, daftar Remedial & Pengayaan) dan Dasbor Siswa/Guru/Kepala Sekolah, serta pengamanan penuh di server (validasi Origin lintas-situs global, pembaruan status atomik anti-duplikasi & anti-bentrok autosave, pemeriksaan jam server, isolasi kelas/siswa, dan pencegahan kebocoran kunci jawaban).
 
 ## 13. Catatan Keputusan Teknis
 

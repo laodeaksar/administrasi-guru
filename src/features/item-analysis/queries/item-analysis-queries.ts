@@ -8,6 +8,7 @@ import type {
 import type {
   AssessmentItemAnalysisResponse,
   ItemAnalysisOptionsResponse,
+  OnlineAssignmentItemAnalysisResponse,
 } from '@/shared/types/item-analysis'
 
 // Kunci query tunggal untuk fitur Analisis Butir Soal, Remedial, & Pengayaan
@@ -15,6 +16,8 @@ export const itemAnalysisQueryKeys = {
   all: ['item-analysis'] as const,
   options: () => ['item-analysis', 'options'] as const,
   detail: (assessmentId: string) => ['item-analysis', 'detail', assessmentId] as const,
+  onlineAssignmentDetail: (onlineAssignmentId: string) =>
+    ['item-analysis', 'online-assignment', onlineAssignmentId] as const,
 }
 
 export function itemAnalysisOptionsQueryOptions() {
@@ -40,6 +43,23 @@ export function useAssessmentItemAnalysisQuery(assessmentId: string) {
   return useQuery({
     ...assessmentItemAnalysisQueryOptions(assessmentId),
     enabled: Boolean(assessmentId),
+  })
+}
+
+export function onlineAssignmentItemAnalysisQueryOptions(onlineAssignmentId: string) {
+  return queryOptions({
+    queryKey: itemAnalysisQueryKeys.onlineAssignmentDetail(onlineAssignmentId),
+    queryFn: () =>
+      apiRequest<OnlineAssignmentItemAnalysisResponse>(
+        `/api/analisis-soal/tugas/${onlineAssignmentId}`,
+      ),
+  })
+}
+
+export function useOnlineAssignmentItemAnalysisQuery(onlineAssignmentId: string) {
+  return useQuery({
+    ...onlineAssignmentItemAnalysisQueryOptions(onlineAssignmentId),
+    enabled: Boolean(onlineAssignmentId),
   })
 }
 

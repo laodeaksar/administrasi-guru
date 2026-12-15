@@ -20,6 +20,7 @@ export type TextInputType =
   | 'time'
   | 'url'
   | 'date'
+  | 'datetime-local'
   | 'month'
 
 export type InputType = TextInputType | 'number'
@@ -141,7 +142,13 @@ const LABEL_CLASSES: Record<InputSize, string> = {
   md: 'mb-1.5 block text-sm font-medium text-base-content',
 }
 
-const TABULAR_NUMS_TYPES = new Set<InputType>(['number', 'date', 'month', 'time'])
+const TABULAR_NUMS_TYPES = new Set<InputType>([
+  'number',
+  'date',
+  'datetime-local',
+  'month',
+  'time',
+])
 
 function isNumberFormProps(props: InputProps): props is InputFormNumberProps {
   return Boolean(props.field && props.type === 'number')

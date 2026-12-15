@@ -60,6 +60,31 @@ export interface DashboardTodayScheduleItemDto {
   todayJournalId: string | null
 }
 
+// Ringkasan satu Tugas Online terbit pada Dasbor Guru
+export interface TeacherDashboardPublishedAssignmentDto {
+  id: string
+  title: string
+  classId: string
+  className: string
+  subjectCode: string
+  subjectName: string
+  publishedAt: string | null
+  dueAt: string | null
+  totalStudents: number
+  submittedCount: number
+  gradedCount: number
+  pendingGradingCount: number
+  resultPublished: boolean
+}
+
+export interface TeacherDashboardOnlineAssignmentsDto {
+  totalPublished: number
+  totalDraft: number
+  totalSubmittedAttempts: number
+  totalPendingGradingAttempts: number
+  publishedAssignments: TeacherDashboardPublishedAssignmentDto[]
+}
+
 // Ringkasan data Dasbor khusus Guru & Wali Kelas
 export interface TeacherDashboardDataDto {
   totalAssignments: number
@@ -71,6 +96,7 @@ export interface TeacherDashboardDataDto {
   configuredTargetCount: number
   laggingAssignmentCount: number
   averageMaterialProgressPercentage: number | null
+  onlineAssignments: TeacherDashboardOnlineAssignmentsDto
 }
 
 // Satu baris status kelengkapan administrasi per guru untuk Dasbor Kepala Sekolah
@@ -135,6 +161,30 @@ export interface HeadmasterPendingReviewSummaryDto {
   recentPendingDocuments: HeadmasterPendingReviewDocumentDto[]
 }
 
+// Ringkasan Tugas Online seluruh sekolah pada Dasbor Kepala Sekolah (hanya baca)
+export interface HeadmasterDashboardAssignmentItemDto {
+  id: string
+  title: string
+  teacherName: string
+  className: string
+  subjectCode: string
+  subjectName: string
+  dueAt: string | null
+  publishedAt: string | null
+  totalStudents: number
+  submittedCount: number
+  gradedCount: number
+}
+
+export interface HeadmasterOnlineAssignmentsSummaryDto {
+  totalPublished: number
+  totalDraft: number
+  teachersWithPublishedCount: number
+  totalSubmittedAttempts: number
+  totalGradedAttempts: number
+  recentPublishedAssignments: HeadmasterDashboardAssignmentItemDto[]
+}
+
 // Ringkasan data Dasbor khusus Kepala Sekolah
 export interface HeadmasterDashboardDataDto {
   totalTeachers: number
@@ -149,6 +199,7 @@ export interface HeadmasterDashboardDataDto {
   materialProgressSummary: HeadmasterMaterialProgressSummaryDto
   teacherMaterialProgress: HeadmasterTeacherMaterialProgressRowDto[]
   pendingReviewSummary: HeadmasterPendingReviewSummaryDto
+  onlineAssignmentsSummary: HeadmasterOnlineAssignmentsSummaryDto
 }
 
 // Ringkasan data Dasbor khusus Admin
@@ -160,6 +211,29 @@ export interface AdminDashboardDataDto {
   schoolProfileConfigured: boolean
   attendanceRuleConfigured: boolean
   gradingRuleConfigured: boolean
+}
+
+// Satu item tugas yang belum selesai dikerjakan pada Dasbor Siswa
+export interface StudentDashboardPendingAssignmentDto {
+  id: string
+  title: string
+  subjectCode: string
+  subjectName: string
+  teacherName: string
+  attemptStatus: 'belum_mulai' | 'sedang_dikerjakan'
+  openAt: string | null
+  dueAt: string | null
+  isNotOpenYet: boolean
+  isNearDeadline: boolean
+}
+
+export interface StudentDashboardOnlineAssignmentsDto {
+  totalPublished: number
+  pendingCount: number
+  nearDeadlineCount: number
+  submittedCount: number
+  gradedCount: number
+  upcomingAssignments: StudentDashboardPendingAssignmentDto[]
 }
 
 // Ringkasan data Dasbor khusus Siswa (hanya data milik siswa tersebut)
@@ -177,6 +251,7 @@ export interface StudentDashboardDataDto {
   gradedSubjectCount: number
   totalSubjectCount: number
   averageFinalScore: number | null
+  onlineAssignments: StudentDashboardOnlineAssignmentsDto
 }
 
 // Respons utama endpoint GET /api/dasbor (berisi data sesuai peran pengguna yang sedang login)

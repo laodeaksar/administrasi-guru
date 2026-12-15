@@ -8,6 +8,7 @@ import {
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
+  ClipboardList,
   FileQuestion,
   FileText,
   FolderOpen,
@@ -124,11 +125,19 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
   }
 
   if (canViewTeachingMenus) {
-    mainItems.push({
-      to: '/analisis-soal',
-      label: 'Analisis Soal',
-      icon: BarChart3,
-    })
+    mainItems.push(
+      {
+        to: '/analisis-soal',
+        label: 'Analisis Soal',
+        icon: BarChart3,
+      },
+      {
+        to: '/tugas',
+        label: 'Tugas Online',
+        icon: ClipboardList,
+        matchPrefix: true,
+      },
+    )
   }
 
   if (role === USER_ROLES.TEACHER || role === USER_ROLES.HEADMASTER) {
@@ -150,6 +159,15 @@ function getAvailableNavSections(user?: AuthUser | null): AppShellNavSection[] {
         icon: HeartHandshake,
       },
     )
+  }
+
+  if (role === USER_ROLES.STUDENT) {
+    mainItems.push({
+      to: '/tugas-saya',
+      label: 'Tugas Saya',
+      icon: ClipboardList,
+      matchPrefix: true,
+    })
   }
 
   if (

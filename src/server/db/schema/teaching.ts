@@ -485,4 +485,126 @@ export const supervisionNotes = pgTable(
   ],
 )
 
+export const onlineAssignmentStatusEnum = pgEnum('status_tugas', ['draft', 'terbit'])
+
+export const studentAssignmentAttemptStatusEnum = pgEnum('status_pengerjaan_tugas', [
+  'belum_mulai',
+  'sedang_dikerjakan',
+  'dikumpulkan',
+  'sudah_dinilai',
+])
+
+// Tabel tugas (Tahap 4 — Tahap A): tugas online per penugasan mengajar, dapat terhubung opsional ke asesmen di menu Nilai
+export const onlineAssignments = pgTable(
+  'tugas',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    subjectAssignmentId: uuid('pengampu_mapel_id')
+      .notNull()
+      .references(() => subjectAssignments.id, { onDelete: 'cascade' }),
+    assessmentId: uuid('asesmen_id').references(() => assessments.id, { onDelete: 'set null' }),
+    title: varchar('judul', { length: 200 }).notNull(),
+    instructions: text('petunjuk'),
+    status: onlineAssignmentStatusEnum('status').notNull().default('draft'),
+    openAt: timestamp('waktu_buka', { withTimezone: true }),
+    dueAt: timestamp('waktu_tutup', { withTimezone: true }),
+    publishedAt: timestamp('diterbitkan_pada', { withTimezone: true }),
+    resultPublishedAt: timestamp('hasil_diterbitkan_pada', { withTimezone: true }),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('tugas_pengampu_idx').on(table.subjectAssignmentId),
+    index('tugas_status_idx').on(table.status),
+    index('tugas_asesmen_idx').on(table.assessmentId),
+    index('tugas_diperbarui_idx').on(table.updatedAt),
+  ],
+)
+
+// Tabel soal_tugas (Tahap 4 — Tahap A): daftar soal pilihan ganda/uraian dalam satu tugas (salinan mandiri, boleh merujuk ke butir_soal)
+export const onlineAssignmentQuestions = pgTable(
+  'soal_tugas',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    assignmentId: uuid('tugas_id')
+      .notNull()
+      .references(() => onlineAssignments.id, { onDelete: 'cascade' }),
+    questionItemId: uuid('butir_soal_id').references(() => questionItems.id, {
+      onDelete: 'set null',
+    }),
+    orderNumber: integer('urutan').notNull(),
+    questionType: questionTypeEnum('jenis').notNull(),
+    questionText: text('isi_soal').notNull(),
+    options: jsonb('pilihan_jawaban').$type<Array<{ label: string; text: string }> | null>(),
+    answerKey: text('kunci_jawaban').notNull(),
+    scoringRubric: text('pedoman_penskoran'),
+    maxScore: numeric('skor_maksimal', { precision: 6, scale: 2 }).notNull().default('10.00'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('soal_tugas_tugas_urutan_unik_idx').on(table.assignmentId, table.orderNumber),
+    index('soal_tugas_tugas_idx').on(table.assignmentId),
+    index('soal_tugas_butir_soal_idx').on(table.questionItemId),
+    check('soal_tugas_urutan_positif_check', sql`${table.orderNumber} >= 1`),
+    check('soal_tugas_skor_maks_positif_check', sql`${table.maxScore} > 0`),
+  ],
+)
+
+// Tabel pengerjaan_tugas (Tahap 4 — siap untuk Tahap B & C): 1 pengerjaan unik per siswa per tugas
+export const studentAssignmentAttempts = pgTable(
+  'pengerjaan_tugas',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    assignmentId: uuid('tugas_id')
+      .notNull()
+      .references(() => onlineAssignments.id, { onDelete: 'cascade' }),
+    studentId: uuid('siswa_id')
+      .notNull()
+      .references(() => students.id, { onDelete: 'cascade' }),
+    status: studentAssignmentAttemptStatusEnum('status').notNull().default('belum_mulai'),
+    startedAt: timestamp('waktu_mulai', { withTimezone: true }),
+    submittedAt: timestamp('waktu_kumpul', { withTimezone: true }),
+    totalScore: numeric('nilai_total', { precision: 6, scale: 2 }),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('pengerjaan_tugas_tugas_siswa_unik_idx').on(table.assignmentId, table.studentId),
+    index('pengerjaan_tugas_tugas_status_idx').on(table.assignmentId, table.status),
+    index('pengerjaan_tugas_siswa_idx').on(table.studentId),
+    check(
+      'pengerjaan_tugas_nilai_non_negatif_check',
+      sql`${table.totalScore} IS NULL OR ${table.totalScore} >= 0`,
+    ),
+  ],
+)
+
+// Tabel jawaban_siswa (Tahap 4 — siap untuk Tahap B & C): jawaban siswa per soal tugas beserta skor & catatan guru
+export const studentAssignmentAnswers = pgTable(
+  'jawaban_siswa',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    attemptId: uuid('pengerjaan_tugas_id')
+      .notNull()
+      .references(() => studentAssignmentAttempts.id, { onDelete: 'cascade' }),
+    questionId: uuid('soal_tugas_id')
+      .notNull()
+      .references(() => onlineAssignmentQuestions.id, { onDelete: 'cascade' }),
+    answerText: text('isi_jawaban'),
+    selectedOption: varchar('pilihan_dipilih', { length: 10 }),
+    score: numeric('skor', { precision: 6, scale: 2 }),
+    teacherNotes: text('catatan_guru'),
+    createdAt: timestamp('dibuat_pada', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('diperbarui_pada', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('jawaban_siswa_pengerjaan_soal_unik_idx').on(table.attemptId, table.questionId),
+    index('jawaban_siswa_pengerjaan_idx').on(table.attemptId),
+    index('jawaban_siswa_soal_idx').on(table.questionId),
+    check('jawaban_siswa_skor_non_negatif_check', sql`${table.score} IS NULL OR ${table.score} >= 0`),
+  ],
+)
+
+
 

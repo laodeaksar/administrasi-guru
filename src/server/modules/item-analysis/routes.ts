@@ -18,6 +18,7 @@ import {
   configureAssessmentAnalysisItems,
   getAssessmentItemAnalysis,
   getItemAnalysisOptions,
+  getOnlineAssignmentItemAnalysis,
   importBlueprintToAnalysis,
   resetAssessmentAnalysis,
   saveStudentItemScores,
@@ -25,6 +26,10 @@ import {
 
 const assessmentParamSchema = z.object({
   assessmentId: z.string().uuid('ID asesmen tidak valid'),
+})
+
+const onlineAssignmentParamSchema = z.object({
+  onlineAssignmentId: z.string().uuid('ID tugas online tidak valid'),
 })
 
 // Router Hono untuk fitur Analisis Butir Soal, Remedial, & Pengayaan (/api/analisis-soal)
@@ -40,6 +45,26 @@ itemAnalysisRoutes.get(
   async (c) => {
     const { user } = c.get('session')
     const result = await getItemAnalysisOptions(user)
+    if (!result.ok) {
+      return c.json({ code: result.code, message: result.message }, result.status)
+    }
+    return c.json(result.data, 200)
+  },
+)
+
+// Detail analisis butir soal, daftar remedial & pengayaan langsung dari hasil Tugas Online (Tahap 4 — Tahap D)
+itemAnalysisRoutes.get(
+  '/tugas/:onlineAssignmentId',
+  requireRole(USER_ROLES.TEACHER, USER_ROLES.HEADMASTER, USER_ROLES.ADMIN),
+  zValidator('param', onlineAssignmentParamSchema, (res, c) => {
+    if (!res.success) {
+      return c.json(formatZodValidationResponse(res.error.issues), 400)
+    }
+  }),
+  async (c) => {
+    const { user } = c.get('session')
+    const { onlineAssignmentId } = c.req.valid('param')
+    const result = await getOnlineAssignmentItemAnalysis(onlineAssignmentId, user)
     if (!result.ok) {
       return c.json({ code: result.code, message: result.message }, result.status)
     }

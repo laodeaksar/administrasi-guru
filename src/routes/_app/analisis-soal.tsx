@@ -3,8 +3,10 @@ import { ItemAnalysisView } from '@/features/item-analysis/components/item-analy
 import {
   assessmentItemAnalysisQueryOptions,
   itemAnalysisOptionsQueryOptions,
+  onlineAssignmentItemAnalysisQueryOptions,
 } from '@/features/item-analysis/queries/item-analysis-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { ITEM_ANALYSIS_SOURCES } from '@/shared/constants/item-analysis'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type ItemAnalysisSearchParams,
@@ -13,7 +15,7 @@ import {
 import { isUuid } from '@/shared/utils/uuid'
 
 // Halaman Analisis Butir Soal, Remedial & Pengayaan (/analisis-soal)
-// Akses: Guru (kelola asesmen miliknya), Kepala Sekolah & Admin (baca-saja). Siswa ditolak.
+// Akses: Guru (kelola asesmen & analisis tugas miliknya), Kepala Sekolah & Admin (baca-saja). Siswa ditolak.
 export const Route = createFileRoute('/_app/analisis-soal')({
   validateSearch: itemAnalysisSearchSchema,
   beforeLoad: ({ context }) => {
@@ -26,6 +28,25 @@ export const Route = createFileRoute('/_app/analisis-soal')({
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
     const options = await context.queryClient.ensureQueryData(itemAnalysisOptionsQueryOptions())
+
+    if (deps.source === ITEM_ANALYSIS_SOURCES.ONLINE_ASSIGNMENT) {
+      const targetOnlineAssignmentId =
+        deps.onlineAssignmentId && isUuid(deps.onlineAssignmentId)
+          ? deps.onlineAssignmentId
+          : options.onlineAssignments[0]?.id
+
+      if (targetOnlineAssignmentId) {
+        try {
+          await context.queryClient.ensureQueryData(
+            onlineAssignmentItemAnalysisQueryOptions(targetOnlineAssignmentId),
+          )
+        } catch {
+          // Biarkan komponen menangani pesan error jika ID tugas di URL bukan milik guru atau tidak ditemukan
+        }
+      }
+      return
+    }
+
     const targetAssessmentId =
       deps.assessmentId && isUuid(deps.assessmentId)
         ? deps.assessmentId

@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { getAuth } from '@/server/auth'
+import { getAuth, isRequestOriginTrusted } from '@/server/auth'
 import { getDatabaseHealth } from '@/server/db/bootstrap'
 import { isDatabaseConfigured } from '@/server/db/client'
 import {
@@ -7,6 +7,8 @@ import {
   assessmentRoutes,
   homeroomRoutes,
 } from '@/server/modules/assessment/routes'
+import { assignmentRoutes } from '@/server/modules/assignment/routes'
+import { studentAssignmentRoutes } from '@/server/modules/assignment/student-routes'
 import { attendanceRoutes } from '@/server/modules/attendance/routes'
 import { attitudeRoutes } from '@/server/modules/attitude/routes'
 import { authRoutes } from '@/server/modules/auth/routes'
@@ -26,6 +28,26 @@ import { userManagementRoutes } from '@/server/modules/user-management/routes'
 
 // Aplikasi Hono utama yang berjalan di dalam TanStack Start (satu proyek, satu deployment)
 export const apiApp = new Hono().basePath('/api')
+
+// Validasi Origin global pada seluruh rute mutasi berbasis cookie (POST/PUT/PATCH/DELETE)
+// untuk mencegah permintaan lintas-situs tidak sah saat cookie menggunakan SameSite=None di HTTPS
+apiApp.use('*', async (c, next) => {
+  const method = c.req.method.toUpperCase()
+  const isMutating = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS'
+  if (isMutating && !c.req.path.startsWith('/api/auth/')) {
+    if (!isRequestOriginTrusted(c.req.raw.headers)) {
+      console.warn('[API] Permintaan mutasi ditolak karena header Origin tidak dipercaya.')
+      return c.json(
+        {
+          code: 'ORIGIN_NOT_ALLOWED',
+          message: 'Permintaan ditolak karena asal domain tidak dikenali.',
+        },
+        403,
+      )
+    }
+  }
+  await next()
+})
 
 // Endpoint pemeriksaan kesiapan database & migrasi awal (tanpa data sensitif)
 apiApp.get('/kesehatan', async (c) => {
@@ -83,6 +105,8 @@ apiApp.route('/perangkat-ajar', teachingDocumentRoutes)
 apiApp.route('/bank-soal', questionBankRoutes)
 apiApp.route('/analisis-soal', itemAnalysisRoutes)
 apiApp.route('/supervisi', supervisionRoutes)
+apiApp.route('/tugas', assignmentRoutes)
+apiApp.route('/tugas-saya', studentAssignmentRoutes)
 
 // Modul Dasbor & Ekspor Laporan (PDF dan Excel)
 apiApp.route('/dasbor', dashboardRoutes)

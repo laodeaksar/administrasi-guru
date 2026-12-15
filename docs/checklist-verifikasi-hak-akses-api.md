@@ -2,7 +2,7 @@
 
 Dokumen ini digunakan untuk melacak dan memverifikasi bahwa **pengecekan hak akses peran dilakukan langsung di server** pada seluruh alamat (*endpoint*) API aplikasi **Kasiaar**, bukan sekadar menyembunyikan menu di layar. Tujuannya adalah memastikan **Admin**, **Kepala Sekolah**, **Guru**, **Wali Kelas**, dan **Siswa** hanya dapat mengakses dan mengubah data yang menjadi haknya.
 
-> **Status Audit Kode Sumber:** Seluruh **113 *endpoint* API pada 18 kelompok modul** (MVP + Tahap 2 Aktif + Tahap 3 Bagian 2 Tahap A–E) telah diperiksa langsung terhadap kode server (*middleware* autentikasi, pengecekan peran, validasi Zod/magic-byte file, dan penyaringan data di lapisan *service*). Kolom **Uji QA** dibiarkan kosong (`[ ]`) agar penguji dapat mencentangnya saat pengujian manual dengan akun nyata di lingkungan target (lokal / staging / produksi).
+> **Status Audit Kode Sumber:** Seluruh **134 *endpoint* API pada 20 kelompok modul** (MVP + Tahap 2 Aktif + Tahap 3 Bagian 2 Tahap A–E + Tahap 4 Bagian 3 Tugas Online Tahap A–E) telah diperiksa langsung terhadap kode server (*middleware* autentikasi, validasi Origin lintas-situs global, pengecekan peran, validasi Zod/magic-byte file, pembaruan status atomik, dan penyaringan data di lapisan *service*). Kolom **Uji QA** dibiarkan kosong (`[ ]`) agar penguji dapat mencentangnya saat pengujian manual dengan akun nyata di lingkungan target (lokal / staging / produksi).
 
 ---
 
@@ -36,6 +36,7 @@ Lapisan penjaga berikut berlaku lintas modul sebelum *endpoint* fitur dijalankan
 | G-3 | Pengguna dengan status `mustChangePassword = true` memanggil `POST /api/autentikasi/ganti-kata-sandi` | `200` (sandi berubah & status wajib ganti dimatikan) | Terverifikasi | [ ] |
 | G-4 | Siapa pun (tanpa login maupun sudah login) mencoba mendaftar mandiri ke `POST /api/auth/sign-up/email` atau jalur `/api/auth/sign-up/*` | `403 FORBIDDEN` | Terverifikasi (diblokir di router & Better Auth) | [ ] |
 | G-5 | Mengakses halaman uji pengembangan `/uji-komponen` yang sudah dihapus | `404` | Terverifikasi | [ ] |
+| G-6 | Mengirim permintaan mutasi (`POST`/`PUT`/`PATCH`/`DELETE`) ke endpoint `/api/*` dengan header `Origin` dari situs asing | `403 ORIGIN_NOT_ALLOWED` | Terverifikasi (validasi Origin global di `server/app.ts`) | [ ] |
 
 ---
 
@@ -200,8 +201,6 @@ Khusus Guru yang tercatat sebagai Wali Kelas di tahun ajaran aktif (**hanya memb
 | `GET /api/ekspor/nilai` | 👁️ 200 | 👁️ 200 | 🔒 200 *(penugasan sendiri)* | 🔒 200 *(penugasan sendiri)* | 🔒 200 *(NISN sendiri)* | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/ekspor/kisi-kisi` | 🚫 403 | 👁️ 200 | 🔒 200 *(kisi-kisi sendiri)* | 🔒 200 *(kisi-kisi sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/ekspor/supervisi` | 👁️ 200 | 👁️ 200 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
-| `GET /api/ekspor/kisi-kisi` | 🚫 403 | 👁️ 200 | 🔒 200 *(kisi-kisi sendiri)* | 🔒 200 *(kisi-kisi sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
-| `GET /api/ekspor/supervisi` | 👁️ 200 | 👁️ 200 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 
 ---
 
@@ -294,7 +293,8 @@ Khusus **Guru** (mengelola butir soal dan kisi-kisi milik penugasannya sendiri) 
 
 | Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| `GET /api/analisis-soal/opsi` | 👁️ 200 | 👁️ 200 | 🔒 200 *(asesmen sendiri)* | 🔒 200 *(asesmen sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/analisis-soal/opsi` | 👁️ 200 | 👁️ 200 | 🔒 200 *(asesmen & tugas sendiri)* | 🔒 200 *(asesmen & tugas sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/analisis-soal/tugas/:onlineAssignmentId` | 👁️ 200 | 👁️ 200 | 🔒 200 *(tugas terbit sendiri)* | 🔒 200 *(tugas terbit sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/analisis-soal/:assessmentId` | 👁️ 200 | 👁️ 200 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `PUT /api/analisis-soal/:assessmentId/butir` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `POST /api/analisis-soal/:assessmentId/impor-kisi-kisi` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
@@ -312,6 +312,44 @@ Khusus **Guru** (mengelola butir soal dan kisi-kisi milik penugasannya sendiri) 
 | `GET /api/supervisi` | 👁️ 200 *(isReadOnly: true)* | ✅ 200 *(canReview: true)* | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `GET /api/supervisi/dokumen/:id` | 🚫 403 | ✅ 200 | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
 | `POST /api/supervisi/dokumen/:id/review` | 🚫 403 | ✅ 200 *(setujui / kembalikan draft)* | 🚫 403 | 🚫 403 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+
+---
+
+### Modul 19: Tugas Online — Kelola & Penilaian (`/api/tugas/*`)
+
+**Guru pengampu** mengelola penuh tugas, penilaian uraian, pengiriman nilai ke asesmen terhubung (dengan konfirmasi timpa), dan penerbitan hasil untuk penugasannya sendiri. **Wali Kelas** hanya membaca tugas & hasil lintas mapel di kelas perwaliannya; **Kepala Sekolah** dan **Admin** hanya membaca; **Siswa** ditolak (`403 FORBIDDEN`). Seluruh respons membawa header `Cache-Control: no-store`.
+
+| Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `GET /api/tugas/opsi` | 👁️ 200 | 👁️ 200 | 🔒 200 | 🔒 200 | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/tugas/butir-soal` | 🚫 403 | 🚫 403 | 🔒 200 *(Bank Soal sendiri)* | 🔒 200 *(Bank Soal sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/tugas` | 👁️ 200 | 👁️ 200 | 🔒 200 *(sendiri)* | 🔒 200 *(sendiri + kelas wali)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/tugas/:id` | 👁️ 200 | 👁️ 200 | 🔒 200 *(sendiri)* | 🔒 200 *(sendiri + kelas wali)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas` | 🚫 403 | 🚫 403 | 🔒 201 *(penugasan sendiri)* | 🔒 201 *(penugasan sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/tugas/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas/:id/terbitkan` | 🚫 403 | 🚫 403 | 🔒 200 *(milik sendiri)* | 🔒 200 *(milik sendiri)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas/:id/tarik-draft` | 🚫 403 | 🚫 403 | 🔒 200 *(belum dikerjakan)* | 🔒 200 *(belum dikerjakan)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `DELETE /api/tugas/:id` | 🚫 403 | 🚫 403 | 🔒 200 *(belum dikerjakan)* | 🔒 200 *(belum dikerjakan)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/tugas/:id/pengerjaan` | 👁️ 200 | 👁️ 200 | 🔒 200 *(sendiri)* | 🔒 200 *(sendiri + kelas wali)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/tugas/:id/pengerjaan/:attemptId` | 👁️ 200 | 👁️ 200 | 🔒 200 *(sendiri)* | 🔒 200 *(sendiri + kelas wali)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/tugas/:id/pengerjaan/:attemptId/nilai` | 🚫 403 | 🚫 403 | 🔒 200 *(pengampu saja)* | 🔒 200 *(pengampu saja)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas/:id/kirim-nilai` | 🚫 403 | 🚫 403 | 🔒 200 *(pengampu saja)* | 🔒 200 *(pengampu saja)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas/:id/terbitkan-hasil` | 🚫 403 | 🚫 403 | 🔒 200 *(pengampu saja)* | 🔒 200 *(pengampu saja)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas/:id/tarik-hasil` | 🚫 403 | 🚫 403 | 🔒 200 *(pengampu saja)* | 🔒 200 *(pengampu saja)* | 🚫 403 | ⛔ 401 | Terverifikasi | [ ] |
+
+---
+
+### Modul 20: Tugas Online — Pengerjaan Siswa (`/api/tugas-saya/*`)
+
+Khusus peran **Siswa** (diikat ke identitas siswa dari sesi login di server, hanya tugas berstatus `terbit` untuk kelasnya, jam buka/tenggat dihitung di server, validasi Zod maks. 10.000 karakter/uraian, pembaruan status atomik anti-duplikasi & anti-bentrok autosave, `Cache-Control: no-store`, serta kunci jawaban & nilai tidak pernah dikirim sebelum hasil diterbitkan guru).
+
+| Metode & Endpoint | Admin | Kepala Sekolah | Guru | Wali Kelas | Siswa | Tanpa Login | Audit Kode | Uji QA |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| `GET /api/tugas-saya` | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | 🔒 200 *(tugas terbit kelas sendiri)* | ⛔ 401 | Terverifikasi | [ ] |
+| `GET /api/tugas-saya/:id` | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | 🔒 200 *(tanpa kunci sebelum hasil terbit)* | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas-saya/:id/mulai` | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | 🔒 200 *(idempoten, cek jam server)* | ⛔ 401 | Terverifikasi | [ ] |
+| `PUT /api/tugas-saya/:id/draft` | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | 🔒 200 *(atomik, maks. 10.000 kar)* | ⛔ 401 | Terverifikasi | [ ] |
+| `POST /api/tugas-saya/:id/kumpulkan` | 🚫 403 | 🚫 403 | 🚫 403 | 🚫 403 | 🔒 200 *(1x atomik, tolak terlambat)* | ⛔ 401 | Terverifikasi | [ ] |
 
 ---
 
@@ -350,13 +388,14 @@ Bagian ini memverifikasi bahwa meskipun sebuah *endpoint* mengizinkan peran tert
 | ISO-27 | **Admin / Kepala Sekolah** | Mencoba mengubah butir soal atau menginput skor analisis di `/api/analisis-soal/:assessmentId/*` | `403 FORBIDDEN` (hanya membaca) | Terverifikasi | [ ] |
 | ISO-28 | **Admin** | Mencoba membuka detail atau menyetujui/mengembalikan perangkat ajar di `/api/supervisi/dokumen/:id*` atau `/api/perangkat-ajar/:id/review` | `403 FORBIDDEN` (khusus Kepala Sekolah) | Terverifikasi | [ ] |
 | ISO-29 | **Guru A / Siswa A** | Mencoba membuka `/api/supervisi*` atau mengekspor `/api/ekspor/supervisi` | `403 FORBIDDEN` | Terverifikasi | [ ] |
-| ISO-23 | **Guru A** | Membaca, mengubah, atau menghapus butir soal maupun kisi-kisi milik **Guru B** (`/api/bank-soal/:id`, `/api/bank-soal/kisi-kisi/:id`, `/api/ekspor/kisi-kisi`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
-| ISO-24 | **Siswa A / Admin** | Mencoba membuka daftar atau detail Bank Soal dan Kisi-Kisi (`/api/bank-soal*`, `/api/ekspor/kisi-kisi`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
-| ISO-25 | **Guru A** | Membaca, mengatur butir, mengimpor kisi-kisi, menyimpan skor butir, atau mereset analisis pada asesmen milik **Guru B** (`/api/analisis-soal/:assessmentId*`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
-| ISO-26 | **Siswa A** | Mencoba membuka halaman atau API Analisis Butir Soal (`/api/analisis-soal*`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
-| ISO-27 | **Admin / Kepala Sekolah** | Mencoba mengubah butir soal atau menginput skor analisis di `/api/analisis-soal/:assessmentId/*` | `403 FORBIDDEN` (hanya membaca) | Terverifikasi | [ ] |
-| ISO-28 | **Admin** | Mencoba membuka detail atau menyetujui/mengembalikan perangkat ajar di `/api/supervisi/dokumen/:id*` atau `/api/perangkat-ajar/:id/review` | `403 FORBIDDEN` (khusus Kepala Sekolah) | Terverifikasi | [ ] |
-| ISO-29 | **Guru A / Siswa A** | Mencoba membuka `/api/supervisi*` atau mengekspor `/api/ekspor/supervisi` | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-30 | **Siswa A** | Mencoba membuka, memulai, menyimpan draft, atau mengumpulkan tugas milik **kelas lain** (`GET/POST/PUT /api/tugas-saya/:id*`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-31 | **Siswa A** | Mencoba membuka atau mengerjakan tugas berstatus **`draft`** milik kelasnya sendiri (`/api/tugas-saya/:id*`) | `404 NOT_FOUND` (keberadaan draft tidak dibocorkan) | Terverifikasi | [ ] |
+| ISO-32 | **Siswa A** | Memeriksa respons mentah JSON `GET /api/tugas-saya`, `GET /api/tugas-saya/:id`, dan `POST /api/tugas-saya/:id/kumpulkan` sebelum hasil diterbitkan guru | Tidak mengandung `answerKey`, `scoringRubric`, `awardedScore`, `teacherNotes`, maupun `totalScore` | Terverifikasi | [ ] |
+| ISO-33 | **Siswa A** | Mengirim `PUT /api/tugas-saya/:id/draft` atau `POST /api/tugas-saya/:id/kumpulkan` setelah melewati jam tenggat server (meski jam perangkat dimundurkan) | `409 ASSIGNMENT_PAST_DUE` | Terverifikasi | [ ] |
+| ISO-34 | **Siswa A** | Menekan Kumpulkan berulang kali atau mengirim `PUT /draft` bersamaan saat `POST /kumpulkan` sedang berjalan | Hanya terbentuk 1 baris unik `pengerjaan_tugas`; permintaan kedua & autosave susulan ditolak `409 ALREADY_SUBMITTED` tanpa menimpa jawaban | Terverifikasi | [ ] |
+| ISO-35 | **Siswa A** | Mengirim jawaban uraian melebihi 10.000 karakter, pilihan PG di luar opsi soal, atau `questionId` milik tugas lain | `400` (ditolak Zod & validasi soal di server) | Terverifikasi | [ ] |
+| ISO-36 | **Guru A (Non-Wali)** | Mencoba membaca, mengubah, menilai, mengirim nilai, atau menerbitkan hasil Tugas Online milik **Guru B** (`/api/tugas/:id*`, `/api/analisis-soal/tugas/:id`) | `403 FORBIDDEN` | Terverifikasi | [ ] |
+| ISO-37 | **Wali Kelas / Admin / Kepala Sekolah** | Mencoba mengubah nilai uraian (`PUT .../nilai`), mengirim nilai (`POST .../kirim-nilai`), atau menerbitkan hasil (`POST .../terbitkan-hasil`) Tugas Online | `403 FORBIDDEN` (hanya membaca) | Terverifikasi | [ ] |
 
 ---
 
@@ -367,12 +406,12 @@ Untuk mencentang kolom **Uji QA** sebelum penayangan ke sekolah:
 1. **Siapkan 6 Akun Uji:**
    - 1 akun **Admin** (dari skrip `npm run db:seed`, sudah ganti kata sandi).
    - 1 akun **Kepala Sekolah**.
-   - 2 akun **Guru** (misalnya **Guru A** yang ditetapkan sebagai **Wali Kelas VII-A**, dan **Guru B** yang **bukan** wali kelas) dengan masing-masing memiliki penugasan mengajar, jurnal, nilai, catatan sikap/konseling, materi ajar, dan perangkat ajar (CP/ATP & Modul Ajar).
+   - 2 akun **Guru** (misalnya **Guru A** yang ditetapkan sebagai **Wali Kelas VII-A**, dan **Guru B** yang **bukan** wali kelas) dengan masing-masing memiliki penugasan mengajar, jurnal, nilai, catatan sikap/konseling, materi ajar, perangkat ajar, bank soal, dan tugas online.
    - 2 akun **Siswa** (**Siswa A** di kelas VII-A dan **Siswa B** di kelas berbeda atau sama) yang masuk memakai **NISN**.
    - 1 akun baru yang **belum mengganti kata sandi awal** untuk menguji skenario `G-2` dan `G-3`.
-2. **Uji Tanpa Login:** Buka jendela penyamaran (*Incognito/Private*) lalu akses alamat API terproteksi (misalnya `/api/dasbor`, `/api/pengaturan/sekolah`, `/api/nilai`, `/api/catatan-sikap`, `/api/kalender-akademik`, `/api/bank-materi`, `/api/perangkat-ajar`, `/api/ekspor/nilai?format=pdf`) — pastikan seluruhnya mengembalikan **`401`**.
+2. **Uji Tanpa Login:** Buka jendela penyamaran (*Incognito/Private*) lalu akses alamat API terproteksi (misalnya `/api/dasbor`, `/api/pengaturan/sekolah`, `/api/nilai`, `/api/tugas`, `/api/tugas-saya`, `/api/analisis-soal/opsi`, `/api/ekspor/nilai?format=pdf`) — pastikan seluruhnya mengembalikan **`401`**.
 3. **Uji Lintas Peran:** Masuk bergantian memakai setiap akun uji, lalu gunakan tab *Network* pada *Developer Tools* browser (atau *HTTP client* seperti curl/Hoppscotch dengan cookie sesi masing-masing akun) untuk memastikan permintaan di luar wewenang mengembalikan **`403`** dan bukan sekadar tersembunyi di tampilan.
-4. **Uji Isolasi Kepemilikan (`ISO-01` s.d. `ISO-22`):** Salin ID penugasan, ID jurnal, ID asesmen, ID catatan konseling, ID materi ajar, ID perangkat ajar, atau ID kelas milik Guru B, lalu coba kirimkan menggunakan sesi login Guru A (dan sebaliknya untuk Siswa A terhadap Siswa B). Pastikan seluruhnya ditolak **`403`** / **`409`** atau tersaring ketat pada data pribadi.
+4. **Uji Isolasi Kepemilikan (`ISO-01` s.d. `ISO-37`):** Salin ID penugasan, ID jurnal, ID asesmen, ID tugas online, atau ID kelas milik pengguna/kelas lain, lalu coba kirimkan menggunakan sesi login yang berbeda. Pastikan seluruhnya ditolak **`403`** / **`404`** / **`409`** atau tersaring ketat pada data pribadi, dan periksa respons jaringan Siswa bahwa kunci jawaban tidak pernah muncul sebelum hasil diterbitkan.
 
 ---
 
@@ -380,4 +419,4 @@ Untuk mencentang kolom **Uji QA** sebelum penayangan ke sekolah:
 
 | Tanggal | Penguji | Lingkungan (Lokal / Staging / Produksi) | Modul Diuji | Temuan / Catatan | Status |
 | --- | --- | --- | --- | --- | --- |
-| _YYYY-MM-DD_ | _Nama Penguji_ | _Contoh: Staging Vercel_ | _Seluruh Modul 1–18 & ISO 01–29_ | _Belum ada temuan / jelaskan jika ada_ | _Lulus / Perlu Perbaikan_ |
+| _YYYY-MM-DD_ | _Nama Penguji_ | _Contoh: Staging Vercel_ | _Seluruh Modul 1–20 & ISO 01–37_ | _Belum ada temuan / jelaskan jika ada_ | _Lulus / Perlu Perbaikan_ |

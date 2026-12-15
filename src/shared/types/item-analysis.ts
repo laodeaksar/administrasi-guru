@@ -35,11 +35,31 @@ export interface AnalysisBlueprintOptionDto {
   questionCount: number
 }
 
+export interface AnalysisOnlineAssignmentOptionDto {
+  id: string
+  title: string
+  publishedAt: string | null
+  dueAt: string | null
+  subjectAssignmentId: string
+  classId: string
+  className: string
+  subjectName: string
+  subjectCode: string
+  teacherId: string
+  teacherName: string
+  linkedAssessmentId: string | null
+  linkedAssessmentTitle: string | null
+  questionCount: number
+  submittedStudentCount: number
+  gradedStudentCount: number
+}
+
 export interface ItemAnalysisOptionsResponse {
   activeAcademicYear: ActiveAcademicYearSummary | null
   canManage: boolean
   assignments: AnalysisAssignmentOptionDto[]
   assessments: AnalysisAssessmentOptionDto[]
+  onlineAssignments: AnalysisOnlineAssignmentOptionDto[]
   settingsStatus: {
     gradingConfigured: boolean
     passingGrade: number | null
@@ -136,4 +156,23 @@ export interface AssessmentItemAnalysisResponse {
   remedialStudents: RemedialStudentRowDto[]
   enrichmentStudents: EnrichmentStudentRowDto[]
   summary: ItemAnalysisSummaryDto
+}
+
+export interface OnlineAssignmentItemAnalysisSummaryDto extends ItemAnalysisSummaryDto {
+  submittedCount: number
+  gradedCount: number
+  pendingEssayCount: number
+}
+
+export interface OnlineAssignmentItemAnalysisResponse {
+  onlineAssignment: AnalysisOnlineAssignmentOptionDto
+  canManage: boolean
+  effectivePassingGrade: number | null
+  enrichmentThreshold: number | null
+  gradingConfigured: boolean
+  items: AnalysisItemDefinitionDto[]
+  analyzedItems: AnalyzedItemRowDto[]
+  remedialStudents: RemedialStudentRowDto[]
+  enrichmentStudents: EnrichmentStudentRowDto[]
+  summary: OnlineAssignmentItemAnalysisSummaryDto
 }

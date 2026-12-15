@@ -1,11 +1,13 @@
 import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
+  BarChart3,
   BookOpenText,
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  FileCheck2,
   Pencil,
   Plus,
   Target,
@@ -16,12 +18,18 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { LinkButton } from '@/components/ui/link-button'
 import { StatCard } from '@/components/ui/stat-card'
 import { SubjectLabel } from '@/components/ui/subject-code-badge'
+import { ITEM_ANALYSIS_SOURCES } from '@/shared/constants/item-analysis'
 import type { AttendanceRuleSummaryDto } from '@/shared/types/attendance'
 import type { CalendarHolidayMarkerDto } from '@/shared/types/calendar'
 import type { TeacherDashboardDataDto } from '@/shared/types/dashboard'
-import { formatDashboardDateLong, formatMetricNumber } from '../utils/dashboard-format'
+import {
+  formatDashboardDateLong,
+  formatDashboardDateTimeShort,
+  formatMetricNumber,
+} from '../utils/dashboard-format'
 import { AttendanceChartCard } from './attendance-chart-card'
 import { MaterialProgressChartCard } from './material-progress-chart-card'
 import { MaterialTargetModal } from './material-target-modal'
@@ -210,6 +218,159 @@ export function TeacherDashboard({
           />
         </div>
       </div>
+
+      {/* Ringkasan Tugas Online Terbit & Jumlah Pengumpulan Siswa */}
+      <Card as="section" padding="md">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-base-content">
+                <FileCheck2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                Tugas Online Terbit
+              </h2>
+              <Badge variant="primary" size="sm">
+                {data.onlineAssignments.totalPublished} Terbit
+              </Badge>
+              {data.onlineAssignments.totalPendingGradingAttempts > 0 ? (
+                <Badge variant="warning" size="sm">
+                  {data.onlineAssignments.totalPendingGradingAttempts} Menunggu Nilai
+                </Badge>
+              ) : null}
+            </div>
+            <p className="text-xs text-base-content/70 sm:text-sm">
+              Total pengumpulan masuk:{' '}
+              <strong className="text-base-content tabular-nums">
+                {data.onlineAssignments.totalSubmittedAttempts}
+              </strong>
+              {' · '}Draft:{' '}
+              <strong className="text-base-content tabular-nums">
+                {data.onlineAssignments.totalDraft}
+              </strong>
+              {' · '}Pantau progres pengumpulan siswa dan lanjutkan penilaian atau analisis butir
+              soal.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <LinkButton to="/tugas" variant="outline" size="xs" icon={FileCheck2}>
+              Kelola Tugas
+            </LinkButton>
+            <LinkButton
+              to="/analisis-soal"
+              search={{ source: ITEM_ANALYSIS_SOURCES.ONLINE_ASSIGNMENT }}
+              variant="ghost"
+              size="xs"
+              icon={BarChart3}
+              className="text-primary"
+            >
+              Analisis Soal
+            </LinkButton>
+          </div>
+        </div>
+
+        {data.onlineAssignments.publishedAssignments.length === 0 ? (
+          <EmptyState
+            icon={FileCheck2}
+            title="Belum ada tugas online terbit"
+            description="Buat dan terbitkan tugas online untuk kelas yang Anda ampu agar progres pengumpulan siswa tampil di sini."
+            action={
+              <LinkButton to="/tugas" variant="primary" size="sm" icon={Plus}>
+                Buat Tugas Online
+              </LinkButton>
+            }
+          />
+        ) : (
+          <ul className="space-y-3">
+            {data.onlineAssignments.publishedAssignments.map((task) => {
+              const submissionPercent =
+                task.totalStudents > 0
+                  ? Math.min(100, Math.round((task.submittedCount / task.totalStudents) * 100))
+                  : 0
+              return (
+                <li
+                  key={task.id}
+                  className="flex flex-col gap-3 rounded-field border border-base-300 bg-base-200/40 p-3.5 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="neutral" size="xs">
+                        Kelas {task.className}
+                      </Badge>
+                      {task.pendingGradingCount > 0 ? (
+                        <Badge variant="warning" size="xs">
+                          {task.pendingGradingCount} Menunggu Nilai
+                        </Badge>
+                      ) : null}
+                      {task.resultPublished ? (
+                        <Badge variant="success" size="xs" icon={CheckCircle2}>
+                          Hasil Terbit
+                        </Badge>
+                      ) : null}
+                      <span className="inline-flex items-center gap-1 text-xs text-base-content/65 tabular-nums">
+                        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {task.dueAt
+                          ? `Tenggat: ${formatDashboardDateTimeShort(task.dueAt)}`
+                          : 'Tanpa tenggat'}
+                      </span>
+                    </div>
+
+                    <p className="truncate text-sm font-semibold text-base-content">{task.title}</p>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-base-content/70">
+                      <SubjectLabel
+                        code={task.subjectCode}
+                        name={task.subjectName}
+                        truncate
+                        nameClassName="font-medium text-base-content/85"
+                      />
+
+                      <div className="flex items-center gap-2 tabular-nums">
+                        <span>
+                          Mengumpulkan:{' '}
+                          <strong className="text-base-content">
+                            {task.submittedCount}/{task.totalStudents}
+                          </strong>{' '}
+                          siswa ({submissionPercent}%)
+                        </span>
+                        <progress
+                          className="progress progress-primary hidden h-1.5 w-20 sm:inline-block"
+                          value={submissionPercent}
+                          max={100}
+                          aria-label={`Progres pengumpulan ${task.title}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <LinkButton
+                      to="/tugas/$tugasId/pengerjaan"
+                      params={{ tugasId: task.id }}
+                      variant={task.pendingGradingCount > 0 ? 'primary' : 'outline'}
+                      size="xs"
+                      icon={FileCheck2}
+                    >
+                      {task.pendingGradingCount > 0 ? 'Nilai Pengerjaan' : 'Lihat Pengerjaan'}
+                    </LinkButton>
+                    <LinkButton
+                      to="/analisis-soal"
+                      search={{
+                        source: ITEM_ANALYSIS_SOURCES.ONLINE_ASSIGNMENT,
+                        onlineAssignmentId: task.id,
+                      }}
+                      variant="ghost"
+                      size="xs"
+                      icon={BarChart3}
+                    >
+                      Analisis
+                    </LinkButton>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Card>
 
       {/* Grafik Progres Ketercapaian Materi Semester Ini */}
       <MaterialProgressChartCard

@@ -7,10 +7,14 @@ import {
   assessments,
   classMembers,
   classes,
+  onlineAssignmentQuestions,
+  onlineAssignments,
   questionBlueprintItems,
   questionBlueprints,
   questionItems,
   schoolSettings,
+  studentAssignmentAnswers,
+  studentAssignmentAttempts,
   studentItemScores,
   studentScores,
   students,
@@ -20,6 +24,8 @@ import {
 } from '@/server/db/schema'
 import { computeItemAnalysis } from '@/server/modules/item-analysis/calculator'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
+import { ONLINE_ASSIGNMENT_STATUS, STUDENT_ATTEMPT_STATUS } from '@/shared/constants/assignment'
+import { QUESTION_TYPES } from '@/shared/constants/question-bank'
 import { USER_ROLES } from '@/shared/constants/roles'
 import type {
   ConfigureAnalysisItemsPayload,
@@ -33,9 +39,11 @@ import type {
   AnalysisBlueprintOptionDto,
   AnalysisItemDefinitionDto,
   AnalysisMatrixStudentDto,
+  AnalysisOnlineAssignmentOptionDto,
   AssessmentItemAnalysisResponse,
   EnrichmentStudentRowDto,
   ItemAnalysisOptionsResponse,
+  OnlineAssignmentItemAnalysisResponse,
   RemedialStudentRowDto,
 } from '@/shared/types/item-analysis'
 
@@ -228,6 +236,7 @@ export async function getItemAnalysisOptions(
         canManage: user.role === USER_ROLES.TEACHER,
         assignments: [],
         assessments: [],
+        onlineAssignments: [],
         settingsStatus,
       },
     }
@@ -274,6 +283,7 @@ export async function getItemAnalysisOptions(
         canManage: user.role === USER_ROLES.TEACHER,
         assignments,
         assessments: [],
+        onlineAssignments: [],
         settingsStatus,
       },
     }
@@ -356,6 +366,99 @@ export async function getItemAnalysisOptions(
     scoredStudentCount: scoreCountMap.get(row.id) ?? 0,
   }))
 
+  // Daftar Tugas Online yang sudah diterbitkan pada tahun ajaran aktif (sesuai cakupan peran)
+  const onlineAssignmentRows = await db
+    .select({
+      id: onlineAssignments.id,
+      title: onlineAssignments.title,
+      publishedAt: onlineAssignments.publishedAt,
+      dueAt: onlineAssignments.dueAt,
+      subjectAssignmentId: subjectAssignments.id,
+      classId: classes.id,
+      className: classes.name,
+      subjectName: subjects.name,
+      subjectCode: subjects.code,
+      teacherId: users.id,
+      teacherName: users.name,
+      linkedAssessmentId: onlineAssignments.assessmentId,
+      linkedAssessmentTitle: assessments.title,
+    })
+    .from(onlineAssignments)
+    .innerJoin(subjectAssignments, eq(onlineAssignments.subjectAssignmentId, subjectAssignments.id))
+    .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
+    .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+    .innerJoin(users, eq(subjectAssignments.teacherId, users.id))
+    .leftJoin(assessments, eq(onlineAssignments.assessmentId, assessments.id))
+    .where(
+      and(
+        inArray(subjectAssignments.id, assignmentIds),
+        eq(onlineAssignments.status, ONLINE_ASSIGNMENT_STATUS.PUBLISHED),
+      ),
+    )
+    .orderBy(desc(onlineAssignments.publishedAt), asc(classes.name), asc(onlineAssignments.title))
+
+  const onlineAssignmentIds = onlineAssignmentRows.map((a) => a.id)
+
+  const [onlineQuestionCounts, onlineAttemptStats] =
+    onlineAssignmentIds.length > 0
+      ? await Promise.all([
+          db
+            .select({
+              assignmentId: onlineAssignmentQuestions.assignmentId,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(onlineAssignmentQuestions)
+            .where(inArray(onlineAssignmentQuestions.assignmentId, onlineAssignmentIds))
+            .groupBy(onlineAssignmentQuestions.assignmentId),
+          db
+            .select({
+              assignmentId: studentAssignmentAttempts.assignmentId,
+              submittedCount: sql<number>`count(*) filter (where ${studentAssignmentAttempts.status} in ('dikumpulkan', 'sudah_dinilai'))::int`,
+              gradedCount: sql<number>`count(*) filter (where ${studentAssignmentAttempts.status} = 'sudah_dinilai')::int`,
+            })
+            .from(studentAssignmentAttempts)
+            .where(inArray(studentAssignmentAttempts.assignmentId, onlineAssignmentIds))
+            .groupBy(studentAssignmentAttempts.assignmentId),
+        ])
+      : [[], []]
+
+  const onlineQuestionCountMap = new Map(
+    onlineQuestionCounts.map((r) => [r.assignmentId, Number(r.count ?? 0)]),
+  )
+  const onlineAttemptStatsMap = new Map(
+    onlineAttemptStats.map((r) => [
+      r.assignmentId,
+      {
+        submittedCount: Number(r.submittedCount ?? 0),
+        gradedCount: Number(r.gradedCount ?? 0),
+      },
+    ]),
+  )
+
+  const onlineAssignmentOptions: AnalysisOnlineAssignmentOptionDto[] = onlineAssignmentRows.map(
+    (row) => {
+      const attemptStat = onlineAttemptStatsMap.get(row.id)
+      return {
+        id: row.id,
+        title: row.title,
+        publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+        dueAt: row.dueAt ? row.dueAt.toISOString() : null,
+        subjectAssignmentId: row.subjectAssignmentId,
+        classId: row.classId,
+        className: row.className,
+        subjectName: row.subjectName,
+        subjectCode: row.subjectCode,
+        teacherId: row.teacherId,
+        teacherName: row.teacherName,
+        linkedAssessmentId: row.linkedAssessmentId ?? null,
+        linkedAssessmentTitle: row.linkedAssessmentTitle ?? null,
+        questionCount: onlineQuestionCountMap.get(row.id) ?? 0,
+        submittedStudentCount: attemptStat?.submittedCount ?? 0,
+        gradedStudentCount: attemptStat?.gradedCount ?? 0,
+      }
+    },
+  )
+
   return {
     ok: true,
     data: {
@@ -363,6 +466,7 @@ export async function getItemAnalysisOptions(
       canManage: user.role === USER_ROLES.TEACHER,
       assignments,
       assessments: assessmentOptions,
+      onlineAssignments: onlineAssignmentOptions,
       settingsStatus,
     },
   }
@@ -1013,6 +1117,338 @@ export async function resetAssessmentAnalysis(
     data: {
       assessmentId,
       message: 'Data analisis butir soal pada asesmen ini berhasil dikosongkan.',
+    },
+  }
+}
+
+// ============================================================================
+// 7. DETAIL ANALISIS BUTIR SOAL, REMEDIAL & PENGAYAAN DARI TUGAS ONLINE (Tahap 4 — Tahap D)
+// ============================================================================
+function buildQuestionLabel(questionText: string, orderNumber: number): string {
+  const normalized = questionText.replace(/\s+/g, ' ').trim()
+  if (!normalized) return `Soal No. ${orderNumber}`
+  return normalized.length > 110 ? `${normalized.slice(0, 107)}...` : normalized
+}
+
+export async function getOnlineAssignmentItemAnalysis(
+  onlineAssignmentId: string,
+  user: AuthUser,
+): Promise<ItemAnalysisServiceResult<OnlineAssignmentItemAnalysisResponse>> {
+  const roleCheck = ensureViewerRole(user)
+  if (!roleCheck.ok) return roleCheck
+
+  await ensureDatabaseBootstrapped()
+  const db = getDb()
+
+  const taskRows = await db
+    .select({
+      id: onlineAssignments.id,
+      title: onlineAssignments.title,
+      status: onlineAssignments.status,
+      publishedAt: onlineAssignments.publishedAt,
+      dueAt: onlineAssignments.dueAt,
+      subjectAssignmentId: subjectAssignments.id,
+      academicYearId: subjectAssignments.academicYearId,
+      classId: classes.id,
+      className: classes.name,
+      subjectId: subjects.id,
+      subjectCode: subjects.code,
+      subjectName: subjects.name,
+      teacherId: users.id,
+      teacherName: users.name,
+      linkedAssessmentId: onlineAssignments.assessmentId,
+      linkedAssessmentTitle: assessments.title,
+      linkedAssessmentPassingThreshold: assessments.passingThreshold,
+    })
+    .from(onlineAssignments)
+    .innerJoin(subjectAssignments, eq(onlineAssignments.subjectAssignmentId, subjectAssignments.id))
+    .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
+    .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+    .innerJoin(users, eq(subjectAssignments.teacherId, users.id))
+    .leftJoin(assessments, eq(onlineAssignments.assessmentId, assessments.id))
+    .where(eq(onlineAssignments.id, onlineAssignmentId))
+    .limit(1)
+
+  const task = taskRows[0]
+  if (!task) {
+    return {
+      ok: false,
+      status: 404,
+      code: 'NOT_FOUND',
+      message: 'Tugas online tidak ditemukan.',
+    }
+  }
+
+  // Isolasi kepemilikan: Guru hanya boleh mengakses tugas online dari penugasan miliknya
+  if (user.role === USER_ROLES.TEACHER && task.teacherId !== user.id) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Anda hanya dapat menganalisis tugas online dari kelas dan mata pelajaran yang Anda ampu.',
+    }
+  }
+
+  if (task.status !== ONLINE_ASSIGNMENT_STATUS.PUBLISHED) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'ASSIGNMENT_NOT_PUBLISHED',
+      message: 'Hanya tugas online yang sudah diterbitkan yang dapat dianalisis.',
+    }
+  }
+
+  const [settingsStatus, questionRows, enrolledStudents, submittedAttempts, linkedScoreRows] =
+    await Promise.all([
+      getGradingSettingsSnapshot(),
+      db
+        .select({
+          id: onlineAssignmentQuestions.id,
+          questionItemId: onlineAssignmentQuestions.questionItemId,
+          orderNumber: onlineAssignmentQuestions.orderNumber,
+          questionType: onlineAssignmentQuestions.questionType,
+          questionText: onlineAssignmentQuestions.questionText,
+          maxScore: onlineAssignmentQuestions.maxScore,
+          learningObjective: questionItems.learningObjective,
+        })
+        .from(onlineAssignmentQuestions)
+        .leftJoin(questionItems, eq(onlineAssignmentQuestions.questionItemId, questionItems.id))
+        .where(eq(onlineAssignmentQuestions.assignmentId, onlineAssignmentId))
+        .orderBy(asc(onlineAssignmentQuestions.orderNumber)),
+      db
+        .select({
+          studentId: students.id,
+        })
+        .from(classMembers)
+        .innerJoin(students, eq(classMembers.studentId, students.id))
+        .where(
+          and(
+            eq(classMembers.classId, task.classId),
+            eq(classMembers.academicYearId, task.academicYearId),
+            eq(students.isActive, true),
+          ),
+        ),
+      // Sertakan seluruh pengerjaan yang sudah dikumpulkan maupun yang sudah dinilai penuh
+      db
+        .select({
+          attemptId: studentAssignmentAttempts.id,
+          studentId: studentAssignmentAttempts.studentId,
+          nisn: students.nisn,
+          studentName: students.name,
+          status: studentAssignmentAttempts.status,
+          totalScore: studentAssignmentAttempts.totalScore,
+        })
+        .from(studentAssignmentAttempts)
+        .innerJoin(students, eq(studentAssignmentAttempts.studentId, students.id))
+        .where(
+          and(
+            eq(studentAssignmentAttempts.assignmentId, onlineAssignmentId),
+            inArray(studentAssignmentAttempts.status, [
+              STUDENT_ATTEMPT_STATUS.SUBMITTED,
+              STUDENT_ATTEMPT_STATUS.GRADED,
+            ]),
+          ),
+        )
+        .orderBy(asc(students.name)),
+      task.linkedAssessmentId
+        ? db
+            .select({
+              studentId: studentScores.studentId,
+              initialScore: studentScores.initialScore,
+              remedialScore: studentScores.remedialScore,
+              finalScore: studentScores.finalScore,
+            })
+            .from(studentScores)
+            .where(eq(studentScores.assessmentId, task.linkedAssessmentId))
+        : Promise.resolve([]),
+    ])
+
+  const attemptIds = submittedAttempts.map((a) => a.attemptId)
+  const answerRows =
+    attemptIds.length > 0
+      ? await db
+          .select({
+            attemptId: studentAssignmentAnswers.attemptId,
+            questionId: studentAssignmentAnswers.questionId,
+            score: studentAssignmentAnswers.score,
+          })
+          .from(studentAssignmentAnswers)
+          .where(inArray(studentAssignmentAnswers.attemptId, attemptIds))
+      : []
+
+  const items: AnalysisItemDefinitionDto[] = questionRows.map((row) => ({
+    id: row.id,
+    questionItemId: row.questionItemId,
+    questionNumber: row.orderNumber,
+    label: buildQuestionLabel(row.questionText, row.orderNumber),
+    maxScore: Number(row.maxScore),
+    learningObjective: row.learningObjective ?? null,
+    questionType: row.questionType,
+  }))
+
+  // Petakan skor jawaban per pengerjaan & soal untuk seluruh pengerjaan terkumpul/dinilai
+  const attemptToStudentId = new Map(submittedAttempts.map((a) => [a.attemptId, a.studentId]))
+  const recordedScoreKey = new Set<string>()
+  const numericScores: Array<{ analysisItemId: string; studentId: string; score: number }> = []
+
+  for (const ans of answerRows) {
+    const studentId = attemptToStudentId.get(ans.attemptId)
+    if (!studentId) continue
+    const parsedScore = parseNumericOrNull(ans.score)
+    if (parsedScore === null) continue
+    numericScores.push({
+      analysisItemId: ans.questionId,
+      studentId,
+      score: parsedScore,
+    })
+    recordedScoreKey.add(`${studentId}:${ans.questionId}`)
+  }
+
+  // Untuk soal pilihan ganda yang terlewat tidak dijawab siswa saat mengumpulkan, catat skor 0
+  // agar rata-rata kesukaran (P) & daya pembeda (D) akurat terhadap seluruh pengumpul.
+  // Soal uraian yang belum dinilai guru sengaja tidak diisi 0 agar tidak merusak Indeks P & D.
+  const multipleChoiceQuestionIds = questionRows
+    .filter((q) => q.questionType === QUESTION_TYPES.MULTIPLE_CHOICE)
+    .map((q) => q.id)
+
+  if (multipleChoiceQuestionIds.length > 0 && submittedAttempts.length > 0) {
+    for (const attempt of submittedAttempts) {
+      for (const questionId of multipleChoiceQuestionIds) {
+        const key = `${attempt.studentId}:${questionId}`
+        if (!recordedScoreKey.has(key)) {
+          numericScores.push({
+            analysisItemId: questionId,
+            studentId: attempt.studentId,
+            score: 0,
+          })
+          recordedScoreKey.add(key)
+        }
+      }
+    }
+  }
+
+  // Hitung Indeks Tingkat Kesukaran (P) & Daya Pembeda (D) memakai kalkulator Standar Arikunto yang sama
+  const computed = computeItemAnalysis(items, numericScores)
+
+  // Daftar Remedial & Pengayaan menggunakan ambang yang sudah disetujui pada Bagian 2
+  const linkedPassingThreshold = parseNumericOrNull(task.linkedAssessmentPassingThreshold)
+  const effectivePassingGrade = linkedPassingThreshold ?? settingsStatus.passingGrade
+  const enrichmentThreshold = settingsStatus.enrichmentThreshold
+
+  const linkedScoreByStudent = new Map(linkedScoreRows.map((row) => [row.studentId, row]))
+
+  const remedialStudents: RemedialStudentRowDto[] = []
+  let remedialCount = 0
+  let completedRemedialCount = 0
+
+  const enrichmentStudents: EnrichmentStudentRowDto[] = []
+
+  for (const attempt of submittedAttempts) {
+    const attemptTotal = parseNumericOrNull(attempt.totalScore)
+    if (attemptTotal === null) continue
+
+    const linkedScore = linkedScoreByStudent.get(attempt.studentId)
+    const initialScore = linkedScore ? Number(linkedScore.initialScore) : attemptTotal
+    const remedialScore = linkedScore ? parseNumericOrNull(linkedScore.remedialScore) : null
+    const finalScore = linkedScore ? Number(linkedScore.finalScore) : attemptTotal
+
+    if (
+      effectivePassingGrade !== null &&
+      (finalScore < effectivePassingGrade || initialScore < effectivePassingGrade)
+    ) {
+      let status: RemedialStudentRowDto['status']
+      if (finalScore < effectivePassingGrade) {
+        status = remedialScore === null ? 'perlu_remedial' : 'masih_belum_tuntas'
+        remedialCount += 1
+      } else {
+        status = 'tuntas_setelah_remedial'
+        completedRemedialCount += 1
+      }
+
+      remedialStudents.push({
+        studentId: attempt.studentId,
+        nisn: attempt.nisn,
+        studentName: attempt.studentName,
+        initialScore: roundToTwo(initialScore),
+        remedialScore: remedialScore !== null ? roundToTwo(remedialScore) : null,
+        finalScore: roundToTwo(finalScore),
+        effectivePassingGrade: roundToTwo(effectivePassingGrade),
+        gapToPassing: roundToTwo(Math.max(0, effectivePassingGrade - finalScore)),
+        status,
+      })
+    }
+
+    if (enrichmentThreshold !== null && finalScore >= enrichmentThreshold) {
+      enrichmentStudents.push({
+        studentId: attempt.studentId,
+        nisn: attempt.nisn,
+        studentName: attempt.studentName,
+        initialScore: roundToTwo(initialScore),
+        finalScore: roundToTwo(finalScore),
+        enrichmentThreshold: roundToTwo(enrichmentThreshold),
+        marginAboveThreshold: roundToTwo(finalScore - enrichmentThreshold),
+      })
+    }
+  }
+
+  remedialStudents.sort((a, b) => {
+    const rank = (st: RemedialStudentRowDto['status']) =>
+      st === 'perlu_remedial' ? 0 : st === 'masih_belum_tuntas' ? 1 : 2
+    if (rank(a.status) !== rank(b.status)) return rank(a.status) - rank(b.status)
+    return a.finalScore - b.finalScore
+  })
+
+  enrichmentStudents.sort((a, b) => b.finalScore - a.finalScore)
+
+  const gradedCount = submittedAttempts.filter(
+    (a) => a.status === STUDENT_ATTEMPT_STATUS.GRADED,
+  ).length
+  const pendingEssayCount = submittedAttempts.length - gradedCount
+
+  return {
+    ok: true,
+    data: {
+      onlineAssignment: {
+        id: task.id,
+        title: task.title,
+        publishedAt: task.publishedAt ? task.publishedAt.toISOString() : null,
+        dueAt: task.dueAt ? task.dueAt.toISOString() : null,
+        subjectAssignmentId: task.subjectAssignmentId,
+        classId: task.classId,
+        className: task.className,
+        subjectName: task.subjectName,
+        subjectCode: task.subjectCode,
+        teacherId: task.teacherId,
+        teacherName: task.teacherName,
+        linkedAssessmentId: task.linkedAssessmentId ?? null,
+        linkedAssessmentTitle: task.linkedAssessmentTitle ?? null,
+        questionCount: items.length,
+        submittedStudentCount: submittedAttempts.length,
+        gradedStudentCount: gradedCount,
+      },
+      canManage: user.role === USER_ROLES.TEACHER,
+      effectivePassingGrade,
+      enrichmentThreshold,
+      gradingConfigured: settingsStatus.gradingConfigured,
+      items,
+      analyzedItems: computed.analyzedItems,
+      remedialStudents,
+      enrichmentStudents,
+      summary: {
+        totalItems: items.length,
+        totalStudentsInClass: enrolledStudents.length,
+        analyzedStudentCount: computed.analyzedStudentCount,
+        upperGroupSize: computed.upperGroupSize,
+        lowerGroupSize: computed.lowerGroupSize,
+        difficultyCounts: computed.difficultyCounts,
+        discriminationCounts: computed.discriminationCounts,
+        remedialCount,
+        completedRemedialCount,
+        enrichmentCount: enrichmentStudents.length,
+        submittedCount: submittedAttempts.length,
+        gradedCount,
+        pendingEssayCount,
+      },
     },
   }
 }

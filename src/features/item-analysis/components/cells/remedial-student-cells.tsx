@@ -80,23 +80,42 @@ export function RemedialStatusCell({ status, gapToPassing }: RemedialStatusCellP
 
 export interface RemedialActionsCellProps {
   assessmentId: string
+  onlineAssignmentId?: string
   canManage: boolean
 }
 
-export function RemedialActionsCell({ assessmentId, canManage }: RemedialActionsCellProps) {
-  if (!assessmentId) {
-    return null
+export function RemedialActionsCell({
+  assessmentId,
+  onlineAssignmentId,
+  canManage,
+}: RemedialActionsCellProps) {
+  if (assessmentId) {
+    return (
+      <LinkButton
+        to="/nilai/$assessmentId"
+        params={{ assessmentId }}
+        variant={canManage ? 'outline' : 'ghost'}
+        size="xs"
+        icon={ClipboardEdit}
+      >
+        {canManage ? 'Input Nilai Remedial' : 'Lihat Nilai'}
+      </LinkButton>
+    )
   }
 
-  return (
-    <LinkButton
-      to="/nilai/$assessmentId"
-      params={{ assessmentId }}
-      variant={canManage ? 'outline' : 'ghost'}
-      size="xs"
-      icon={ClipboardEdit}
-    >
-      {canManage ? 'Input Nilai Remedial' : 'Lihat Nilai'}
-    </LinkButton>
-  )
+  if (onlineAssignmentId) {
+    return (
+      <LinkButton
+        to="/tugas/$tugasId/pengerjaan"
+        params={{ tugasId: onlineAssignmentId }}
+        variant={canManage ? 'outline' : 'ghost'}
+        size="xs"
+        icon={ClipboardEdit}
+      >
+        {canManage ? 'Lihat Pengerjaan' : 'Pantau Tugas'}
+      </LinkButton>
+    )
+  }
+
+  return null
 }

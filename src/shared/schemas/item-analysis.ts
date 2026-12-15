@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   ANALYSIS_DIFFICULTY_CATEGORIES,
   ANALYSIS_DISCRIMINATION_CATEGORIES,
+  ITEM_ANALYSIS_SOURCES,
   ITEM_ANALYSIS_TABS,
 } from '@/shared/constants/item-analysis'
 import { createTableSearchSchema } from './table-search'
@@ -113,8 +114,14 @@ export const itemAnalysisSearchSchema = createTableSearchSchema({
     .optional()
     .default(ITEM_ANALYSIS_TABS.ANALYSIS)
     .catch(ITEM_ANALYSIS_TABS.ANALYSIS),
+  source: z
+    .enum([ITEM_ANALYSIS_SOURCES.ASSESSMENT, ITEM_ANALYSIS_SOURCES.ONLINE_ASSIGNMENT])
+    .optional()
+    .default(ITEM_ANALYSIS_SOURCES.ASSESSMENT)
+    .catch(ITEM_ANALYSIS_SOURCES.ASSESSMENT),
   subjectAssignmentId: z.string().optional().default('all').catch('all'),
   assessmentId: z.string().optional().default('').catch(''),
+  onlineAssignmentId: z.string().optional().default('').catch(''),
   difficultyCategory: z
     .enum(['all', ...ANALYSIS_DIFFICULTY_CATEGORIES])
     .optional()

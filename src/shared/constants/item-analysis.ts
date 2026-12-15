@@ -1,5 +1,13 @@
 // Konstanta kategori Analisis Butir Soal (Standar Arikunto) & tab halaman /analisis-soal
 
+export const ITEM_ANALYSIS_SOURCES = {
+  ASSESSMENT: 'asesmen',
+  ONLINE_ASSIGNMENT: 'tugas',
+} as const
+
+export type ItemAnalysisSource =
+  (typeof ITEM_ANALYSIS_SOURCES)[keyof typeof ITEM_ANALYSIS_SOURCES]
+
 export const ITEM_ANALYSIS_TABS = {
   ANALYSIS: 'analisis',
   REMEDIAL: 'remedial',

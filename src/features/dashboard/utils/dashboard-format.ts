@@ -30,3 +30,17 @@ export function formatMetricNumber(value: number | null | undefined, suffix = ''
   const text = Number.isInteger(value) ? String(value) : value.toFixed(1)
   return `${text}${suffix}`
 }
+
+// Memformat stempel waktu ISO menjadi format tanggal dan jam Indonesia ringkas (mis. 15 Des, 14.00)
+export function formatDashboardDateTimeShort(isoTimestamp: string | null | undefined): string {
+  if (!isoTimestamp) return 'Tanpa tenggat'
+  const date = new Date(isoTimestamp)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}

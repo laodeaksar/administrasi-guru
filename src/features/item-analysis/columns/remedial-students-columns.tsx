@@ -12,12 +12,14 @@ const columnHelper = columnHelperFor<RemedialStudentRowDto>()
 
 export interface RemedialStudentsColumnOptions {
   assessmentId: string
+  onlineAssignmentId?: string
   canManage: boolean
 }
 
 // Definisi kolom tabel Daftar Siswa Remedial
 export function createRemedialStudentsColumns({
   assessmentId,
+  onlineAssignmentId,
   canManage,
 }: RemedialStudentsColumnOptions): DataTableColumnDef<RemedialStudentRowDto>[] {
   return columnHelper.columns([
@@ -69,7 +71,13 @@ export function createRemedialStudentsColumns({
       id: 'actions',
       header: 'Tindak Lanjut',
       meta: { align: 'right' },
-      cell: () => <RemedialActionsCell assessmentId={assessmentId} canManage={canManage} />,
+      cell: () => (
+        <RemedialActionsCell
+          assessmentId={assessmentId}
+          onlineAssignmentId={onlineAssignmentId}
+          canManage={canManage}
+        />
+      ),
     }),
   ])
 }

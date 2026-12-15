@@ -6,7 +6,9 @@ import {
   assessments,
   classes,
   classMembers,
+  onlineAssignments,
   schoolSettings,
+  studentAssignmentAttempts,
   studentAttendances,
   studentScores,
   students,
@@ -22,6 +24,7 @@ import { calculateAttendanceMetrics } from '@/server/modules/attendance/service'
 import { getHolidayMarkersForDate } from '@/server/modules/calendar/service'
 import { getActiveAcademicYear } from '@/server/modules/master-data/service'
 import { extractProsemPlannedMeetings } from '@/server/modules/teaching-document/calendar-helper'
+import { ONLINE_ASSIGNMENT_STATUS, STUDENT_ATTEMPT_STATUS } from '@/shared/constants/assignment'
 import {
   normalizeSchoolDaysPerWeek,
   type SchoolDaysPerWeek,
@@ -41,8 +44,10 @@ import type {
   DashboardAttendanceChartPointDto,
   DashboardResponse,
   DashboardTodayScheduleItemDto,
+  HeadmasterDashboardAssignmentItemDto,
   HeadmasterDashboardDataDto,
   HeadmasterMaterialProgressSummaryDto,
+  HeadmasterOnlineAssignmentsSummaryDto,
   HeadmasterPendingReviewDocumentDto,
   HeadmasterPendingReviewSummaryDto,
   HeadmasterTeacherMaterialProgressRowDto,
@@ -50,10 +55,17 @@ import type {
   MaterialProgressStatus,
   MaterialProgressTargetSource,
   StudentDashboardDataDto,
+  StudentDashboardOnlineAssignmentsDto,
+  StudentDashboardPendingAssignmentDto,
   TeacherCompletenessRowDto,
   TeacherDashboardDataDto,
+  TeacherDashboardOnlineAssignmentsDto,
+  TeacherDashboardPublishedAssignmentDto,
 } from '@/shared/types/dashboard'
 import { normalizeTimeHHMM } from '@/shared/utils/date-time'
+
+// Ambang batas "mendekati tenggat" pada Dasbor Siswa: 48 jam sebelum waktu tutup
+const NEAR_DEADLINE_WINDOW_MS = 48 * 60 * 60 * 1000
 
 function toNumberOrNull(value: string | number | null | undefined): number | null {
   if (value === null || value === undefined || value === '') return null
@@ -465,10 +477,18 @@ async function buildTeacherDashboard(params: {
       configuredTargetCount: 0,
       laggingAssignmentCount: 0,
       averageMaterialProgressPercentage: null,
+      onlineAssignments: {
+        totalPublished: 0,
+        totalDraft: 0,
+        totalSubmittedAttempts: 0,
+        totalPendingGradingAttempts: 0,
+        publishedAssignments: [],
+      },
     }
   }
 
   const assignmentIds = myAssignments.map((a) => a.id)
+  const myClassIds = Array.from(new Set(myAssignments.map((a) => a.classId)))
 
   const [
     todayScheduleRows,
@@ -476,6 +496,8 @@ async function buildTeacherDashboard(params: {
     attendanceRawRows,
     semesterJournalCountRows,
     approvedProsemByAssignment,
+    teacherOnlineTaskRows,
+    classStudentCountRows,
   ] = await Promise.all([
     params.todayWeekday <= params.schoolDaysPerWeek
       ? db
@@ -541,6 +563,36 @@ async function buildTeacherDashboard(params: {
       .where(inArray(teachingJournals.subjectAssignmentId, assignmentIds))
       .groupBy(teachingJournals.subjectAssignmentId),
     getApprovedProsemTargetsByAssignment(assignmentIds),
+    db
+      .select({
+        id: onlineAssignments.id,
+        subjectAssignmentId: onlineAssignments.subjectAssignmentId,
+        title: onlineAssignments.title,
+        status: onlineAssignments.status,
+        publishedAt: onlineAssignments.publishedAt,
+        dueAt: onlineAssignments.dueAt,
+        resultPublishedAt: onlineAssignments.resultPublishedAt,
+      })
+      .from(onlineAssignments)
+      .where(inArray(onlineAssignments.subjectAssignmentId, assignmentIds))
+      .orderBy(desc(onlineAssignments.publishedAt), desc(onlineAssignments.updatedAt)),
+    myClassIds.length > 0
+      ? db
+          .select({
+            classId: classMembers.classId,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(classMembers)
+          .innerJoin(students, eq(classMembers.studentId, students.id))
+          .where(
+            and(
+              inArray(classMembers.classId, myClassIds),
+              eq(classMembers.academicYearId, params.academicYearId),
+              eq(students.isActive, true),
+            ),
+          )
+          .groupBy(classMembers.classId)
+      : Promise.resolve([]),
   ])
 
   const todayJournalByAssignment = new Map<string, string>()
@@ -652,6 +704,82 @@ async function buildTeacherDashboard(params: {
 
   const progressSummary = summarizeMaterialProgressItems(materialProgress)
 
+  // Ringkasan Tugas Online milik Guru (hanya penugasan yang diampu guru ini)
+  const publishedTeacherTasks = teacherOnlineTaskRows.filter(
+    (task) => task.status === ONLINE_ASSIGNMENT_STATUS.PUBLISHED,
+  )
+  const totalDraftTasks = teacherOnlineTaskRows.length - publishedTeacherTasks.length
+  const publishedTeacherTaskIds = publishedTeacherTasks.map((task) => task.id)
+
+  const teacherAttemptStatsRows =
+    publishedTeacherTaskIds.length > 0
+      ? await db
+          .select({
+            assignmentId: studentAssignmentAttempts.assignmentId,
+            submittedCount: sql<number>`count(*) filter (where ${studentAssignmentAttempts.status} in ('dikumpulkan', 'sudah_dinilai'))::int`,
+            gradedCount: sql<number>`count(*) filter (where ${studentAssignmentAttempts.status} = 'sudah_dinilai')::int`,
+          })
+          .from(studentAssignmentAttempts)
+          .where(inArray(studentAssignmentAttempts.assignmentId, publishedTeacherTaskIds))
+          .groupBy(studentAssignmentAttempts.assignmentId)
+      : []
+
+  const teacherAttemptStatsMap = new Map(
+    teacherAttemptStatsRows.map((row) => [
+      row.assignmentId,
+      {
+        submittedCount: Number(row.submittedCount ?? 0),
+        gradedCount: Number(row.gradedCount ?? 0),
+      },
+    ]),
+  )
+  const classStudentCountMap = new Map(
+    classStudentCountRows.map((row) => [row.classId, Number(row.count ?? 0)]),
+  )
+  const assignmentByIdMap = new Map(myAssignments.map((a) => [a.id, a]))
+
+  let totalSubmittedAttempts = 0
+  let totalPendingGradingAttempts = 0
+  const publishedAssignments: TeacherDashboardPublishedAssignmentDto[] = []
+
+  for (const task of publishedTeacherTasks) {
+    const meta = assignmentByIdMap.get(task.subjectAssignmentId)
+    if (!meta) continue
+    const stat = teacherAttemptStatsMap.get(task.id)
+    const submittedCount = stat?.submittedCount ?? 0
+    const gradedCount = stat?.gradedCount ?? 0
+    const pendingGradingCount = Math.max(0, submittedCount - gradedCount)
+
+    totalSubmittedAttempts += submittedCount
+    totalPendingGradingAttempts += pendingGradingCount
+
+    if (publishedAssignments.length < 6) {
+      publishedAssignments.push({
+        id: task.id,
+        title: task.title,
+        classId: meta.classId,
+        className: meta.className,
+        subjectCode: meta.subjectCode,
+        subjectName: meta.subjectName,
+        publishedAt: task.publishedAt ? task.publishedAt.toISOString() : null,
+        dueAt: task.dueAt ? task.dueAt.toISOString() : null,
+        totalStudents: classStudentCountMap.get(meta.classId) ?? 0,
+        submittedCount,
+        gradedCount,
+        pendingGradingCount,
+        resultPublished: Boolean(task.resultPublishedAt),
+      })
+    }
+  }
+
+  const onlineAssignmentsSummary: TeacherDashboardOnlineAssignmentsDto = {
+    totalPublished: publishedTeacherTasks.length,
+    totalDraft: totalDraftTasks,
+    totalSubmittedAttempts,
+    totalPendingGradingAttempts,
+    publishedAssignments,
+  }
+
   return {
     totalAssignments: myAssignments.length,
     todaySchedules,
@@ -662,6 +790,7 @@ async function buildTeacherDashboard(params: {
     configuredTargetCount: progressSummary.configuredTargetCount,
     laggingAssignmentCount: progressSummary.laggingAssignmentCount,
     averageMaterialProgressPercentage: progressSummary.averageProgressPercentage,
+    onlineAssignments: onlineAssignmentsSummary,
   }
 }
 
@@ -738,6 +867,8 @@ async function buildHeadmasterDashboard(params: {
     semesterJournalByAssignmentRows,
     approvedProsemByAssignment,
     teachingDocumentRows,
+    schoolOnlineTaskRows,
+    schoolClassStudentRows,
   ] =
     assignmentIds.length > 0
       ? await Promise.all([
@@ -852,8 +983,47 @@ async function buildHeadmasterDashboard(params: {
             .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
             .where(inArray(teachingDocuments.subjectAssignmentId, assignmentIds))
             .orderBy(desc(teachingDocuments.submittedAt), desc(teachingDocuments.updatedAt)),
+          // Ringkasan Tugas Online seluruh sekolah (hanya baca untuk Kepala Sekolah)
+          db
+            .select({
+              id: onlineAssignments.id,
+              title: onlineAssignments.title,
+              status: onlineAssignments.status,
+              publishedAt: onlineAssignments.publishedAt,
+              dueAt: onlineAssignments.dueAt,
+              teacherId: subjectAssignments.teacherId,
+              teacherName: users.name,
+              classId: classes.id,
+              className: classes.name,
+              subjectCode: subjects.code,
+              subjectName: subjects.name,
+            })
+            .from(onlineAssignments)
+            .innerJoin(
+              subjectAssignments,
+              eq(onlineAssignments.subjectAssignmentId, subjectAssignments.id),
+            )
+            .innerJoin(users, eq(subjectAssignments.teacherId, users.id))
+            .innerJoin(classes, eq(subjectAssignments.classId, classes.id))
+            .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+            .where(inArray(onlineAssignments.subjectAssignmentId, assignmentIds))
+            .orderBy(desc(onlineAssignments.publishedAt), desc(onlineAssignments.updatedAt)),
+          db
+            .select({
+              classId: classMembers.classId,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(classMembers)
+            .innerJoin(students, eq(classMembers.studentId, students.id))
+            .where(
+              and(
+                eq(classMembers.academicYearId, params.academicYearId),
+                eq(students.isActive, true),
+              ),
+            )
+            .groupBy(classMembers.classId),
         ])
-      : [[], [], [], [], [], [], new Map<string, ApprovedProsemTargetInfo>(), []]
+      : [[], [], [], [], [], [], new Map<string, ApprovedProsemTargetInfo>(), [], [], []]
 
   const assignmentCountMap = new Map<string, number>()
   for (const row of assignmentRows) {
@@ -1121,6 +1291,78 @@ async function buildHeadmasterDashboard(params: {
     recentPendingDocuments,
   }
 
+  // Ringkasan Tugas Online seluruh sekolah (hanya membaca untuk Kepala Sekolah)
+  const publishedSchoolTasks = schoolOnlineTaskRows.filter(
+    (task) => task.status === ONLINE_ASSIGNMENT_STATUS.PUBLISHED,
+  )
+  const draftSchoolTaskCount = schoolOnlineTaskRows.length - publishedSchoolTasks.length
+  const publishedSchoolTaskIds = publishedSchoolTasks.map((task) => task.id)
+
+  const schoolAttemptStatsRows =
+    publishedSchoolTaskIds.length > 0
+      ? await db
+          .select({
+            assignmentId: studentAssignmentAttempts.assignmentId,
+            submittedCount: sql<number>`count(*) filter (where ${studentAssignmentAttempts.status} in ('dikumpulkan', 'sudah_dinilai'))::int`,
+            gradedCount: sql<number>`count(*) filter (where ${studentAssignmentAttempts.status} = 'sudah_dinilai')::int`,
+          })
+          .from(studentAssignmentAttempts)
+          .where(inArray(studentAssignmentAttempts.assignmentId, publishedSchoolTaskIds))
+          .groupBy(studentAssignmentAttempts.assignmentId)
+      : []
+
+  const schoolAttemptStatsMap = new Map(
+    schoolAttemptStatsRows.map((row) => [
+      row.assignmentId,
+      {
+        submittedCount: Number(row.submittedCount ?? 0),
+        gradedCount: Number(row.gradedCount ?? 0),
+      },
+    ]),
+  )
+  const schoolClassStudentMap = new Map(
+    schoolClassStudentRows.map((row) => [row.classId, Number(row.count ?? 0)]),
+  )
+
+  const teachersWithPublishedSet = new Set<string>()
+  let schoolTotalSubmittedAttempts = 0
+  let schoolTotalGradedAttempts = 0
+  const recentPublishedAssignments: HeadmasterDashboardAssignmentItemDto[] = []
+
+  for (const task of publishedSchoolTasks) {
+    teachersWithPublishedSet.add(task.teacherId)
+    const stat = schoolAttemptStatsMap.get(task.id)
+    const submittedCount = stat?.submittedCount ?? 0
+    const gradedCount = stat?.gradedCount ?? 0
+    schoolTotalSubmittedAttempts += submittedCount
+    schoolTotalGradedAttempts += gradedCount
+
+    if (recentPublishedAssignments.length < 5) {
+      recentPublishedAssignments.push({
+        id: task.id,
+        title: task.title,
+        teacherName: task.teacherName,
+        className: task.className,
+        subjectCode: task.subjectCode,
+        subjectName: task.subjectName,
+        dueAt: task.dueAt ? task.dueAt.toISOString() : null,
+        publishedAt: task.publishedAt ? task.publishedAt.toISOString() : null,
+        totalStudents: schoolClassStudentMap.get(task.classId) ?? 0,
+        submittedCount,
+        gradedCount,
+      })
+    }
+  }
+
+  const onlineAssignmentsSummary: HeadmasterOnlineAssignmentsSummaryDto = {
+    totalPublished: publishedSchoolTasks.length,
+    totalDraft: draftSchoolTaskCount,
+    teachersWithPublishedCount: teachersWithPublishedSet.size,
+    totalSubmittedAttempts: schoolTotalSubmittedAttempts,
+    totalGradedAttempts: schoolTotalGradedAttempts,
+    recentPublishedAssignments,
+  }
+
   return {
     totalTeachers: allTeacherRows.length,
     completeTeacherCount,
@@ -1134,6 +1376,7 @@ async function buildHeadmasterDashboard(params: {
     materialProgressSummary,
     teacherMaterialProgress: filteredTeacherProgress,
     pendingReviewSummary,
+    onlineAssignmentsSummary,
   }
 }
 
@@ -1229,6 +1472,14 @@ async function buildStudentDashboard(params: {
       gradedSubjectCount: 0,
       totalSubjectCount: 0,
       averageFinalScore: null,
+      onlineAssignments: {
+        totalPublished: 0,
+        pendingCount: 0,
+        nearDeadlineCount: 0,
+        submittedCount: 0,
+        gradedCount: 0,
+        upcomingAssignments: [],
+      },
     }
   }
 
@@ -1317,6 +1568,143 @@ async function buildStudentDashboard(params: {
       ? Number((finalScores.reduce((sum, v) => sum + v, 0) / finalScores.length).toFixed(2))
       : null
 
+  // Ringkasan Tugas Online khusus milik kelas siswa yang sedang login (waktu dicek di server)
+  let onlineAssignmentsSummary: StudentDashboardOnlineAssignmentsDto = {
+    totalPublished: 0,
+    pendingCount: 0,
+    nearDeadlineCount: 0,
+    submittedCount: 0,
+    gradedCount: 0,
+    upcomingAssignments: [],
+  }
+
+  if (membership) {
+    const now = new Date()
+    const classPublishedTasks = await db
+      .select({
+        id: onlineAssignments.id,
+        title: onlineAssignments.title,
+        openAt: onlineAssignments.openAt,
+        dueAt: onlineAssignments.dueAt,
+        publishedAt: onlineAssignments.publishedAt,
+        subjectCode: subjects.code,
+        subjectName: subjects.name,
+        teacherName: users.name,
+      })
+      .from(onlineAssignments)
+      .innerJoin(subjectAssignments, eq(onlineAssignments.subjectAssignmentId, subjectAssignments.id))
+      .innerJoin(subjects, eq(subjectAssignments.subjectId, subjects.id))
+      .innerJoin(users, eq(subjectAssignments.teacherId, users.id))
+      .where(
+        and(
+          eq(subjectAssignments.classId, membership.classId),
+          eq(subjectAssignments.academicYearId, params.academicYearId),
+          eq(onlineAssignments.status, ONLINE_ASSIGNMENT_STATUS.PUBLISHED),
+        ),
+      )
+
+    const classTaskIds = classPublishedTasks.map((t) => t.id)
+    const myAttemptRows =
+      classTaskIds.length > 0
+        ? await db
+            .select({
+              assignmentId: studentAssignmentAttempts.assignmentId,
+              status: studentAssignmentAttempts.status,
+            })
+            .from(studentAssignmentAttempts)
+            .where(
+              and(
+                eq(studentAssignmentAttempts.studentId, student.id),
+                inArray(studentAssignmentAttempts.assignmentId, classTaskIds),
+              ),
+            )
+        : []
+
+    const attemptStatusMap = new Map(myAttemptRows.map((row) => [row.assignmentId, row.status]))
+
+    let pendingCount = 0
+    let nearDeadlineCount = 0
+    let submittedCount = 0
+    let gradedCount = 0
+
+    const pendingItems: Array<{
+      dto: StudentDashboardPendingAssignmentDto
+      dueMs: number | null
+      publishedMs: number
+    }> = []
+
+    for (const task of classPublishedTasks) {
+      const attemptStatus = attemptStatusMap.get(task.id) ?? STUDENT_ATTEMPT_STATUS.NOT_STARTED
+
+      if (attemptStatus === STUDENT_ATTEMPT_STATUS.GRADED) {
+        gradedCount += 1
+        submittedCount += 1
+        continue
+      }
+
+      if (attemptStatus === STUDENT_ATTEMPT_STATUS.SUBMITTED) {
+        submittedCount += 1
+        continue
+      }
+
+      // Tugas belum dikumpulkan: pastikan belum melewati tenggat (aturan tidak boleh terlambat)
+      const isOverdue = task.dueAt !== null && now.getTime() > task.dueAt.getTime()
+      if (isOverdue) {
+        continue
+      }
+
+      const isNotOpenYet = task.openAt !== null && now.getTime() < task.openAt.getTime()
+      const isNearDeadline =
+        !isNotOpenYet &&
+        task.dueAt !== null &&
+        task.dueAt.getTime() - now.getTime() <= NEAR_DEADLINE_WINDOW_MS
+
+      pendingCount += 1
+      if (isNearDeadline) {
+        nearDeadlineCount += 1
+      }
+
+      pendingItems.push({
+        dto: {
+          id: task.id,
+          title: task.title,
+          subjectCode: task.subjectCode,
+          subjectName: task.subjectName,
+          teacherName: task.teacherName,
+          attemptStatus:
+            attemptStatus === STUDENT_ATTEMPT_STATUS.IN_PROGRESS
+              ? 'sedang_dikerjakan'
+              : 'belum_mulai',
+          openAt: task.openAt ? task.openAt.toISOString() : null,
+          dueAt: task.dueAt ? task.dueAt.toISOString() : null,
+          isNotOpenYet,
+          isNearDeadline,
+        },
+        dueMs: task.dueAt ? task.dueAt.getTime() : null,
+        publishedMs: task.publishedAt ? task.publishedAt.getTime() : 0,
+      })
+    }
+
+    // Urutkan dari tenggat terdekat lebih dulu (tugas tanpa tenggat di bagian bawah)
+    pendingItems.sort((a, b) => {
+      if (a.dueMs !== null && b.dueMs !== null) {
+        return a.dueMs - b.dueMs
+      }
+      if (a.dueMs !== null) return -1
+      if (b.dueMs !== null) return 1
+      return b.publishedMs - a.publishedMs
+    })
+
+    onlineAssignmentsSummary = {
+      totalPublished: classPublishedTasks.length,
+      pendingCount,
+      nearDeadlineCount,
+      submittedCount,
+      gradedCount,
+      upcomingAssignments: pendingItems.slice(0, 6).map((item) => item.dto),
+    }
+  }
+
   return {
     studentId: student.id,
     nisn: student.nisn,
@@ -1331,6 +1719,7 @@ async function buildStudentDashboard(params: {
     gradedSubjectCount: finalScores.length,
     totalSubjectCount: recapRows.length,
     averageFinalScore,
+    onlineAssignments: onlineAssignmentsSummary,
   }
 }
 

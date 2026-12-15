@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
 import type {
   CreateManagedUserFormValues,
@@ -34,7 +40,10 @@ export function managedUsersQueryOptions(params: UserManagementSearchParams) {
 }
 
 export function useManagedUsersQuery(params: UserManagementSearchParams) {
-  return useQuery(managedUsersQueryOptions(params))
+  return useQuery({
+    ...managedUsersQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateManagedUserMutation() {

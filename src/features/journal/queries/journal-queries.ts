@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   JournalSearchParams,
   SaveJournalWithAttendancePayload,
@@ -25,6 +32,7 @@ export function journalOptionsQueryOptions() {
   return queryOptions({
     queryKey: journalQueryKeys.options(),
     queryFn: () => apiClient.get<JournalOptionsResponse>('/api/jurnal-mengajar/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -54,7 +62,10 @@ export function teachingJournalsQueryOptions(params: JournalSearchParams) {
 }
 
 export function useTeachingJournalsQuery(params: JournalSearchParams) {
-  return useQuery(teachingJournalsQueryOptions(params))
+  return useQuery({
+    ...teachingJournalsQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function journalPreparationQueryOptions(subjectAssignmentId: string, date: string) {

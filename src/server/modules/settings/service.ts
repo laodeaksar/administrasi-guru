@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gt, ilike, ne, or, sql } from 'drizzle-orm'
+import { clearHomeroomTeacherCache } from '@/server/auth'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
@@ -476,6 +477,7 @@ export async function createAcademicYear(
     return inserted[0]
   })
 
+  clearHomeroomTeacherCache()
   return { ok: true, data: mapAcademicYearRow(created) }
 }
 
@@ -548,6 +550,7 @@ export async function updateAcademicYear(
     return rows[0]
   })
 
+  clearHomeroomTeacherCache()
   return { ok: true, data: mapAcademicYearRow(updated) }
 }
 
@@ -589,6 +592,7 @@ export async function activateAcademicYear(
     return rows[0]
   })
 
+  clearHomeroomTeacherCache()
   return { ok: true, data: mapAcademicYearRow(activated) }
 }
 
@@ -614,6 +618,7 @@ export async function deleteAcademicYear(id: string): Promise<ServiceMutationRes
 
   try {
     await db.delete(academicYears).where(eq(academicYears.id, id))
+    clearHomeroomTeacherCache()
     return { ok: true, data: { id } }
   } catch (error) {
     const pgCode =

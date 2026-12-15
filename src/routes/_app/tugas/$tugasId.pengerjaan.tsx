@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AssignmentSubmissionsView } from '@/features/assignment/components/assignment-submissions-view'
 import { assignmentSubmissionsQueryOptions } from '@/features/assignment/queries/assignment-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type AssignmentSubmissionsSearchParams,
@@ -17,7 +18,10 @@ export const Route = createFileRoute('/_app/tugas/$tugasId/pengerjaan')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, params, deps }) =>
-    context.queryClient.ensureQueryData(assignmentSubmissionsQueryOptions(params.tugasId, deps)),
+    preloadRouteQuery(
+      context.queryClient,
+      assignmentSubmissionsQueryOptions(params.tugasId, deps),
+    ),
   component: AssignmentSubmissionsRoute,
 })
 

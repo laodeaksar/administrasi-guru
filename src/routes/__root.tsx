@@ -23,11 +23,17 @@ import {
 } from '@/lib/navigation-history'
 import { registerGlobalErrorHandlers } from '@/lib/query-client'
 import {
+  ROUTER_SESSION_QUERY_KEY,
+  ROUTER_SESSION_STALE_TIME_MS,
+  resetRouterSessionCache,
+} from '@/lib/route-loader'
+import {
   getThemeAntiFlickerScript,
   hydrateThemeStore,
   InitialThemeContext,
   parseThemePreference,
   subscribeToSystemTheme,
+  themeStore,
 } from '@/lib/theme-store'
 import { THEME_COOKIE_NAME } from '@/shared/constants/roles'
 import type { AuthSession } from '@/shared/types/auth'
@@ -53,22 +59,35 @@ const getInitialThemeFromCookie = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-// Mengambil sesi aktif sekali saat halaman dibuka atau di-invalidate, lalu dibagikan lewat Router Context
+// Mengambil sesi aktif sekali saat SSR atau saat cache sesi di browser belum tersedia/dibersihkan
 const getSessionForRouterContext = createServerFn({ method: 'GET' }).handler(
   async (): Promise<AuthSession | null> => {
     const { getRequest } = await import('@tanstack/react-start/server')
     const { getServerSessionFromHeaders } = await import('@/server/auth')
     const request = getRequest()
-    return getServerSessionFromHeaders(request.headers)
+    return getServerSessionFromHeaders(request.headers, { disableCookieCache: true })
   },
 )
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: async () => {
-    const session = await getSessionForRouterContext()
+  beforeLoad: async ({ context }) => {
+    // Di browser, pakai cache sesi memori (2 menit) agar perpindahan menu instan tanpa memblokir jaringan;
+    // otorisasi tetap diperiksa ulang penuh di server pada setiap permintaan API.
+    const session = await context.queryClient.ensureQueryData({
+      queryKey: ROUTER_SESSION_QUERY_KEY,
+      queryFn: () => getSessionForRouterContext(),
+      staleTime: typeof window === 'undefined' ? 0 : ROUTER_SESSION_STALE_TIME_MS,
+      gcTime: 5 * 60_000,
+      revalidateIfStale: true,
+    })
     return { session }
   },
+  // Tema awal cukup dibaca dari cookie server saat SSR; di browser langsung baca dari store tanpa memanggil server lagi
+  staleTime: Number.POSITIVE_INFINITY,
   loader: async () => {
+    if (typeof window !== 'undefined') {
+      return { initialTheme: themeStore.state.preference }
+    }
     const initialTheme = await getInitialThemeFromCookie()
     return { initialTheme }
   },
@@ -194,6 +213,7 @@ function RootRouteComponent() {
         lastUnauthorizedAtRef.current = now
 
         clearNavigationHistory()
+        resetRouterSessionCache(queryClient)
         queryClient.clear()
         toast.warning('Sesi Anda telah berakhir. Silakan masuk kembali.', 'Sesi Berakhir')
         void router.invalidate().finally(() => {

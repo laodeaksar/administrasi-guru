@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { UserManagementView } from '@/features/user-management/components/user-management-view'
 import { managedUsersQueryOptions } from '@/features/user-management/queries/user-management-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type UserManagementSearchParams,
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/_app/pengaturan/pengguna')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(managedUsersQueryOptions(deps)),
+    preloadRouteQuery(context.queryClient, managedUsersQueryOptions(deps)),
   component: UserManagementRoute,
 })
 

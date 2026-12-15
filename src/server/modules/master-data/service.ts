@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { hashPassword } from 'better-auth/crypto'
 import { and, asc, desc, eq, ilike, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
+import { clearHomeroomTeacherCache } from '@/server/auth'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb } from '@/server/db/client'
 import {
@@ -374,6 +375,7 @@ export async function createClass(
     })
     .returning({ id: classes.id })
 
+  clearHomeroomTeacherCache()
   const item = await getClassDtoById(inserted[0].id)
   if (!item) {
     return {
@@ -479,6 +481,7 @@ export async function updateClass(
     })
     .where(eq(classes.id, id))
 
+  clearHomeroomTeacherCache()
   const item = await getClassDtoById(id)
   if (!item) {
     return {
@@ -543,6 +546,7 @@ export async function deleteClass(
   }
 
   await db.delete(classes).where(eq(classes.id, id))
+  clearHomeroomTeacherCache()
 
   return {
     ok: true,

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { resetRouterSessionCache } from '@/lib/route-loader'
 import type { ChangePasswordFormValues, LoginFormValues } from '@/shared/schemas/auth'
 import type { AuthSession, AuthUser } from '@/shared/types/auth'
 
@@ -48,6 +49,7 @@ export function useLoginMutation() {
     mutationFn: (payload: LoginFormValues) =>
       apiClient.post<LoginResponse>('/api/autentikasi/masuk', payload),
     onSuccess: async () => {
+      resetRouterSessionCache(queryClient)
       await queryClient.invalidateQueries({ queryKey: authQueryKeys.all })
     },
   })
@@ -61,6 +63,7 @@ export function useChangePasswordMutation() {
     mutationFn: (payload: ChangePasswordFormValues) =>
       apiClient.post<ChangePasswordResponse>('/api/autentikasi/ganti-kata-sandi', payload),
     onSuccess: async () => {
+      resetRouterSessionCache(queryClient)
       await queryClient.invalidateQueries({ queryKey: authQueryKeys.all })
     },
   })
@@ -73,6 +76,7 @@ export function useLogoutMutation() {
   return useMutation({
     mutationFn: () => apiClient.post<LogoutResponse>('/api/autentikasi/keluar'),
     onSuccess: () => {
+      resetRouterSessionCache(queryClient)
       queryClient.clear()
     },
   })

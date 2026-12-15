@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiRequest } from '@/lib/api-client'
 import type { TeachingDocumentStatus } from '@/shared/constants/teaching-document'
 import type {
@@ -40,7 +46,10 @@ export function supervisionOverviewQueryOptions(search: SupervisionSearchParams)
 }
 
 export function useSupervisionOverviewQuery(search: SupervisionSearchParams) {
-  return useQuery(supervisionOverviewQueryOptions(search))
+  return useQuery({
+    ...supervisionOverviewQueryOptions(search),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function supervisionDocumentDetailQueryOptions(documentId: string) {

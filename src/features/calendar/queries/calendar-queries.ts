@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
 import type {
   AcademicCalendarPayload,
@@ -38,7 +44,10 @@ export function calendarOverviewQueryOptions(
 export function useCalendarOverviewQuery(
   params: Pick<CalendarViewSearchParams, 'academicYearId' | 'type'>,
 ) {
-  return useQuery(calendarOverviewQueryOptions(params))
+  return useQuery({
+    ...calendarOverviewQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function adminCalendarQueryOptions(params: AdminCalendarSearchParams) {
@@ -60,7 +69,10 @@ export function adminCalendarQueryOptions(params: AdminCalendarSearchParams) {
 }
 
 export function useAdminCalendarQuery(params: AdminCalendarSearchParams) {
-  return useQuery(adminCalendarQueryOptions(params))
+  return useQuery({
+    ...adminCalendarQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 async function invalidateCalendarAndConnectedQueries(

@@ -4,6 +4,7 @@ import { gradesOverviewQueryOptions } from '@/features/assessment/queries/assess
 import { ExportButtons } from '@/features/export/components/export-buttons'
 import { useExportGradesMutation } from '@/features/export/queries/export-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { type GradePageSearchParams, gradePageSearchSchema } from '@/shared/schemas/assessment'
 
@@ -20,7 +21,7 @@ export const Route = createFileRoute('/_app/nilai/')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(gradesOverviewQueryOptions(deps)),
+    preloadRouteQuery(context.queryClient, gradesOverviewQueryOptions(deps)),
   component: GradesIndexRoute,
 })
 

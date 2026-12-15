@@ -5,6 +5,7 @@ import {
   teachingDocumentsQueryOptions,
 } from '@/features/teaching-document/queries/teaching-document-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type TeachingDocumentSearchParams,
@@ -19,9 +20,9 @@ export const Route = createFileRoute('/_app/perangkat-ajar/')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(teachingDocumentsQueryOptions(deps)),
-      context.queryClient.ensureQueryData(teachingDocumentOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      teachingDocumentsQueryOptions(deps),
+      teachingDocumentOptionsQueryOptions(),
     ]),
   component: TeachingDocumentsRoute,
 })

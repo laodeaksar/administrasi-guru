@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   TeachingScheduleFormValues,
   TeachingScheduleSearchParams,
@@ -22,6 +29,7 @@ export function scheduleOptionsQueryOptions() {
   return queryOptions({
     queryKey: scheduleQueryKeys.options(),
     queryFn: () => apiClient.get<ScheduleOptionsResponse>('/api/jadwal-mengajar/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -49,7 +57,10 @@ export function teachingSchedulesQueryOptions(params: TeachingScheduleSearchPara
 }
 
 export function useTeachingSchedulesQuery(params: TeachingScheduleSearchParams) {
-  return useQuery(teachingSchedulesQueryOptions(params))
+  return useQuery({
+    ...teachingSchedulesQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateTeachingScheduleMutation() {

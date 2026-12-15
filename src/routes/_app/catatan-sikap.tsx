@@ -5,6 +5,7 @@ import {
   attitudeOptionsQueryOptions,
 } from '@/features/attitude/queries/attitude-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type AttitudeNoteSearchParams,
@@ -20,9 +21,9 @@ export const Route = createFileRoute('/_app/catatan-sikap')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(attitudeNotesQueryOptions(deps)),
-      context.queryClient.ensureQueryData(attitudeOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      attitudeNotesQueryOptions(deps),
+      attitudeOptionsQueryOptions(),
     ]),
   component: AttitudeNotesRoute,
 })

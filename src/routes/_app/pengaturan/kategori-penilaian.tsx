@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AssessmentCategoriesView } from '@/features/assessment/components/assessment-categories-view'
 import { assessmentCategoriesQueryOptions } from '@/features/assessment/queries/assessment-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type AssessmentCategorySearchParams,
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/_app/pengaturan/kategori-penilaian')({
   },
   loaderDeps: ({ search }) => ({ assignmentId: search.assignmentId }),
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(assessmentCategoriesQueryOptions(deps.assignmentId)),
+    preloadRouteQuery(context.queryClient, assessmentCategoriesQueryOptions(deps.assignmentId)),
   component: AssessmentCategoriesRoute,
 })
 

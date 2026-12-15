@@ -5,6 +5,7 @@ import {
   subjectAssignmentsQueryOptions,
 } from '@/features/master-data/queries/master-data-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type SubjectAssignmentSearchParams,
@@ -19,9 +20,9 @@ export const Route = createFileRoute('/_app/data-dasar/penugasan-mengajar')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(subjectAssignmentsQueryOptions(deps)),
-      context.queryClient.ensureQueryData(masterDataOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      subjectAssignmentsQueryOptions(deps),
+      masterDataOptionsQueryOptions(),
     ]),
   component: SubjectAssignmentsRoute,
 })

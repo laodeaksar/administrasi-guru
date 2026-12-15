@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   TeachingMaterialLinkPayload,
   TeachingMaterialMetadataPayload,
@@ -37,6 +44,7 @@ export function materialOptionsQueryOptions() {
   return queryOptions({
     queryKey: materialQueryKeys.options(),
     queryFn: () => apiClient.get<MaterialOptionsResponse>('/api/bank-materi/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -64,7 +72,10 @@ export function teachingMaterialsQueryOptions(params: TeachingMaterialSearchPara
 }
 
 export function useTeachingMaterialsQuery(params: TeachingMaterialSearchParams) {
-  return useQuery(teachingMaterialsQueryOptions(params))
+  return useQuery({
+    ...teachingMaterialsQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateMaterialLinkMutation() {

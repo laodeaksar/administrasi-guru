@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { DashboardView } from '@/features/dashboard/components/dashboard-view'
 import { dashboardQueryOptions } from '@/features/dashboard/queries/dashboard-queries'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { type DashboardSearchParams, dashboardSearchSchema } from '@/shared/schemas/dashboard'
 
 // Halaman Dasbor (/dasbor): tampilan ringkas dan terarah sesuai peran pengguna
@@ -11,7 +12,7 @@ export const Route = createFileRoute('/_app/dasbor')({
     if (context.session.user.mustChangePassword) {
       return null
     }
-    return context.queryClient.ensureQueryData(dashboardQueryOptions(deps))
+    return preloadRouteQuery(context.queryClient, dashboardQueryOptions(deps))
   },
   component: DashboardRoute,
 })

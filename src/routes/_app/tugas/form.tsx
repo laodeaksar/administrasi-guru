@@ -5,6 +5,7 @@ import {
   assignmentOptionsQueryOptions,
 } from '@/features/assignment/queries/assignment-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { onlineAssignmentFormSearchSchema } from '@/shared/schemas/assignment'
 import { isUuid } from '@/shared/utils/uuid'
@@ -17,13 +18,11 @@ export const Route = createFileRoute('/_app/tugas/form')({
   },
   loaderDeps: ({ search }) => ({ id: search.id }),
   loader: ({ context, deps }) => {
-    const tasks: Array<Promise<unknown>> = [
-      context.queryClient.ensureQueryData(assignmentOptionsQueryOptions()),
-    ]
+    const queries: Array<any> = [assignmentOptionsQueryOptions()]
     if (deps.id && isUuid(deps.id)) {
-      tasks.push(context.queryClient.ensureQueryData(assignmentDetailQueryOptions(deps.id)))
+      queries.push(assignmentDetailQueryOptions(deps.id))
     }
-    return Promise.all(tasks)
+    return preloadRouteQueries(context.queryClient, queries)
   },
   component: AssignmentFormRoute,
 })

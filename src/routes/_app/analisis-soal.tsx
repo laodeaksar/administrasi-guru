@@ -6,6 +6,7 @@ import {
   onlineAssignmentItemAnalysisQueryOptions,
 } from '@/features/item-analysis/queries/item-analysis-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { ITEM_ANALYSIS_SOURCES } from '@/shared/constants/item-analysis'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
@@ -26,41 +27,64 @@ export const Route = createFileRoute('/_app/analisis-soal')({
     ])
   },
   loaderDeps: ({ search }) => search,
-  loader: async ({ context, deps }) => {
-    const options = await context.queryClient.ensureQueryData(itemAnalysisOptionsQueryOptions())
-
-    if (deps.source === ITEM_ANALYSIS_SOURCES.ONLINE_ASSIGNMENT) {
-      const targetOnlineAssignmentId =
-        deps.onlineAssignmentId && isUuid(deps.onlineAssignmentId)
-          ? deps.onlineAssignmentId
-          : options.onlineAssignments[0]?.id
-
-      if (targetOnlineAssignmentId) {
-        try {
-          await context.queryClient.ensureQueryData(
-            onlineAssignmentItemAnalysisQueryOptions(targetOnlineAssignmentId),
-          )
-        } catch {
-          // Biarkan komponen menangani pesan error jika ID tugas di URL bukan milik guru atau tidak ditemukan
-        }
+  loader: ({ context, deps }) => {
+    // Di browser, prefetch di latar belakang agar perpindahan halaman langsung menampilkan skeleton loading
+    if (typeof window !== 'undefined') {
+      preloadRouteQuery(context.queryClient, itemAnalysisOptionsQueryOptions())
+      if (
+        deps.source === ITEM_ANALYSIS_SOURCES.ONLINE_ASSIGNMENT &&
+        deps.onlineAssignmentId &&
+        isUuid(deps.onlineAssignmentId)
+      ) {
+        preloadRouteQuery(
+          context.queryClient,
+          onlineAssignmentItemAnalysisQueryOptions(deps.onlineAssignmentId),
+        )
+      } else if (deps.assessmentId && isUuid(deps.assessmentId)) {
+        preloadRouteQuery(
+          context.queryClient,
+          assessmentItemAnalysisQueryOptions(deps.assessmentId),
+        )
       }
       return
     }
 
-    const targetAssessmentId =
-      deps.assessmentId && isUuid(deps.assessmentId)
-        ? deps.assessmentId
-        : options.assessments[0]?.id
+    return (async () => {
+      const options = await context.queryClient.ensureQueryData(itemAnalysisOptionsQueryOptions())
 
-    if (targetAssessmentId) {
-      try {
-        await context.queryClient.ensureQueryData(
-          assessmentItemAnalysisQueryOptions(targetAssessmentId),
-        )
-      } catch {
-        // Biarkan komponen menangani pesan error jika ID asesmen di URL bukan milik guru atau tidak ditemukan
+      if (deps.source === ITEM_ANALYSIS_SOURCES.ONLINE_ASSIGNMENT) {
+        const targetOnlineAssignmentId =
+          deps.onlineAssignmentId && isUuid(deps.onlineAssignmentId)
+            ? deps.onlineAssignmentId
+            : options.onlineAssignments[0]?.id
+
+        if (targetOnlineAssignmentId) {
+          try {
+            await context.queryClient.ensureQueryData(
+              onlineAssignmentItemAnalysisQueryOptions(targetOnlineAssignmentId),
+            )
+          } catch {
+            // Biarkan komponen menangani pesan error jika ID tugas di URL bukan milik guru atau tidak ditemukan
+          }
+        }
+        return
       }
-    }
+
+      const targetAssessmentId =
+        deps.assessmentId && isUuid(deps.assessmentId)
+          ? deps.assessmentId
+          : options.assessments[0]?.id
+
+      if (targetAssessmentId) {
+        try {
+          await context.queryClient.ensureQueryData(
+            assessmentItemAnalysisQueryOptions(targetAssessmentId),
+          )
+        } catch {
+          // Biarkan komponen menangani pesan error jika ID asesmen di URL bukan milik guru atau tidak ditemukan
+        }
+      }
+    })()
   },
   component: ItemAnalysisRoute,
 })

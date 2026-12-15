@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { StudentAssignmentsView } from '@/features/assignment/components/student-assignments-view'
 import { studentAssignmentsListQueryOptions } from '@/features/assignment/queries/student-assignment-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type StudentAssignmentSearchParams,
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/_app/tugas-saya/')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(studentAssignmentsListQueryOptions(deps)),
+    preloadRouteQuery(context.queryClient, studentAssignmentsListQueryOptions(deps)),
   component: StudentAssignmentsRoute,
 })
 

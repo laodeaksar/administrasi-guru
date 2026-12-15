@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient, apiRequest } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   AssignmentSubmissionsSearchParams,
   GradeAttemptPayload,
@@ -67,6 +74,7 @@ export function assignmentOptionsQueryOptions() {
   return queryOptions({
     queryKey: assignmentQueryKeys.options(),
     queryFn: () => apiRequest<OnlineAssignmentOptionsResponse>('/api/tugas/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -83,7 +91,10 @@ export function assignmentsListQueryOptions(params: OnlineAssignmentSearchParams
 }
 
 export function useAssignmentsListQuery(params: OnlineAssignmentSearchParams) {
-  return useQuery(assignmentsListQueryOptions(params))
+  return useQuery({
+    ...assignmentsListQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function assignmentDetailQueryOptions(id: string) {
@@ -140,7 +151,10 @@ export function useAssignmentSubmissionsQuery(
   assignmentId: string,
   params: AssignmentSubmissionsSearchParams,
 ) {
-  return useQuery(assignmentSubmissionsQueryOptions(assignmentId, params))
+  return useQuery({
+    ...assignmentSubmissionsQueryOptions(assignmentId, params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 // Query rincian jawaban satu siswa untuk dikoreksi atau ditinjau

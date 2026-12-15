@@ -316,11 +316,59 @@ export async function changeUserPassword(params: {
     }
   }
 
+  // Segarkan signed cookie cache Better Auth agar mustChangePassword: false langsung tercermin di cookie terbaru
+  const changeCookies = extractSetCookies(changeResponse)
+  let finalCookies = changeCookies
+  try {
+    const mergedCookiePairs = new Map<string, string>()
+    const incomingCookie = params.headers.get('cookie') ?? ''
+    for (const part of incomingCookie.split(';')) {
+      const idx = part.indexOf('=')
+      if (idx > 0) {
+        mergedCookiePairs.set(part.slice(0, idx).trim(), part.slice(idx + 1).trim())
+      }
+    }
+    for (const setCookie of changeCookies) {
+      const firstSegment = setCookie.split(';')[0] ?? ''
+      const idx = firstSegment.indexOf('=')
+      if (idx > 0) {
+        mergedCookiePairs.set(firstSegment.slice(0, idx).trim(), firstSegment.slice(idx + 1).trim())
+      }
+    }
+    const refreshedHeaders = new Headers(params.headers)
+    if (mergedCookiePairs.size > 0) {
+      refreshedHeaders.set(
+        'cookie',
+        Array.from(mergedCookiePairs.entries())
+          .map(([k, v]) => `${k}=${v}`)
+          .join('; '),
+      )
+    }
+    const sessionRefreshResponse = await auth.api.getSession({
+      headers: refreshedHeaders,
+      query: { disableCookieCache: true },
+      asResponse: true,
+    })
+    const refreshedCookies = extractSetCookies(sessionRefreshResponse)
+    if (refreshedCookies.length > 0) {
+      const byName = new Map<string, string>()
+      for (const item of [...changeCookies, ...refreshedCookies]) {
+        const name = (item.split(';')[0] ?? '').split('=')[0]?.trim()
+        if (name) {
+          byName.set(name, item)
+        }
+      }
+      finalCookies = Array.from(byName.values())
+    }
+  } catch {
+    // Tetap kembalikan cookie dari changePassword jika penyegaran opsional gagal
+  }
+
   return {
     ok: true,
     user: updatedUser,
     wasForced: params.wasForced,
-    cookies: extractSetCookies(changeResponse),
+    cookies: finalCookies,
   }
 }
 

@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { HomeroomClassView } from '@/features/assessment/components/homeroom-class-view'
 import { homeroomClassQueryOptions } from '@/features/assessment/queries/assessment-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type HomeroomClassSearchParams,
@@ -19,7 +20,7 @@ export const Route = createFileRoute('/_app/kelas-perwalian')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(homeroomClassQueryOptions(deps)),
+    preloadRouteQuery(context.queryClient, homeroomClassQueryOptions(deps)),
   component: HomeroomClassRoute,
 })
 

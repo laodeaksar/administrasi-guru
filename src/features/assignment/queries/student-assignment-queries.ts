@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiRequest } from '@/lib/api-client'
 import type {
   StudentAssignmentDraftPayload,
@@ -45,7 +51,10 @@ export function studentAssignmentsListQueryOptions(params: StudentAssignmentSear
 }
 
 export function useStudentAssignmentsListQuery(params: StudentAssignmentSearchParams) {
-  return useQuery(studentAssignmentsListQueryOptions(params))
+  return useQuery({
+    ...studentAssignmentsListQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function studentAssignmentWorkspaceQueryOptions(id: string) {

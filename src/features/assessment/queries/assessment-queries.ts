@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
 import type {
   GradePageSearchParams,
@@ -82,7 +88,10 @@ export function gradesOverviewQueryOptions(params: GradePageSearchParams) {
 }
 
 export function useGradesOverviewQuery(params: GradePageSearchParams) {
-  return useQuery(gradesOverviewQueryOptions(params))
+  return useQuery({
+    ...gradesOverviewQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function assessmentDetailQueryOptions(id: string) {
@@ -181,5 +190,8 @@ export function homeroomClassQueryOptions(params: HomeroomClassSearchParams) {
 }
 
 export function useHomeroomClassQuery(params: HomeroomClassSearchParams) {
-  return useQuery(homeroomClassQueryOptions(params))
+  return useQuery({
+    ...homeroomClassQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }

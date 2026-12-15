@@ -4,6 +4,7 @@ import { attendanceRecapQueryOptions } from '@/features/attendance/queries/atten
 import { ExportButtons } from '@/features/export/components/export-buttons'
 import { useExportAttendanceMutation } from '@/features/export/queries/export-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type AttendanceRecapSearchParams,
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/_app/presensi')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(attendanceRecapQueryOptions(deps)),
+    preloadRouteQuery(context.queryClient, attendanceRecapQueryOptions(deps)),
   component: AttendanceRecapRoute,
 })
 

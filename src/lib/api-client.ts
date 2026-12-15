@@ -1,22 +1,48 @@
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { ApiError, getDefaultErrorMessage, mapStatusToErrorCode } from './api-error'
 
-// Mengambil origin dan cookie login secara otomatis saat dijalankan di server (SSR)
-// Di browser, cukup memakai URL relatif dan cookie otomatis via credentials: 'include'
-const getRequestContext = createIsomorphicFn()
-  .server(async () => {
+// Menjalankan permintaan API: di server (SSR) langsung memanggil Hono di memori tanpa loopback HTTP;
+// di browser langsung memakai fetch relatif dengan cookie otomatis via credentials: 'include'
+const executeApiFetch = createIsomorphicFn()
+  .server(async (pathWithQuery: string, init: RequestInit, headersList: [string, string][]) => {
     const { getRequestHeader, getRequestUrl } = await import('@tanstack/react-start/server')
     const url = getRequestUrl()
     const cookieHeader = getRequestHeader('cookie')
-    return {
-      origin: url.origin,
-      cookieHeader: cookieHeader ?? undefined,
+    const headers = new Headers(headersList)
+
+    const isAbsoluteUrl = /^https?:\/\//i.test(pathWithQuery)
+    const finalUrl = isAbsoluteUrl ? pathWithQuery : `${url.origin}${pathWithQuery}`
+
+    // Hanya teruskan cookie sesi untuk permintaan internal same-origin, jangan pernah ke URL absolut eksternal
+    if (!isAbsoluteUrl && cookieHeader && !headers.has('cookie')) {
+      headers.set('cookie', cookieHeader)
     }
+
+    // Panggil aplikasi Hono secara in-process untuk rute /api/* agar tidak memutar lewat HTTP loopback
+    if (!isAbsoluteUrl && pathWithQuery.startsWith('/api/')) {
+      const { apiApp } = await import('@/server/app')
+      const internalRequest = new Request(finalUrl, {
+        method: init.method ?? 'GET',
+        headers,
+        ...(init.body !== undefined ? { body: init.body } : {}),
+      })
+      return apiApp.fetch(internalRequest)
+    }
+
+    return fetch(finalUrl, {
+      ...init,
+      headers,
+      credentials: 'include',
+    })
   })
-  .client(() => ({
-    origin: '',
-    cookieHeader: undefined as string | undefined,
-  }))
+  .client(async (pathWithQuery: string, init: RequestInit, headersList: [string, string][]) => {
+    const headers = new Headers(headersList)
+    return fetch(pathWithQuery, {
+      ...init,
+      headers,
+      credentials: 'include',
+    })
+  })
 
 export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown
@@ -71,11 +97,7 @@ export async function apiRequest<TResponse>(
   options: ApiRequestOptions = {},
 ): Promise<TResponse> {
   const { body, query, headers: customHeaders, ...restInit } = options
-  const { origin, cookieHeader } = await getRequestContext()
-
   const pathWithQuery = appendQueryParams(path, query)
-  const isAbsoluteUrl = /^https?:\/\//i.test(pathWithQuery)
-  const finalUrl = isAbsoluteUrl ? pathWithQuery : `${origin}${pathWithQuery}`
 
   const headers = new Headers(customHeaders)
   if (!headers.has('Accept')) {
@@ -94,19 +116,21 @@ export async function apiRequest<TResponse>(
     }
   }
 
-  // Teruskan cookie login saat pemanggilan terjadi di server (SSR)
-  if (cookieHeader && !headers.has('cookie')) {
-    headers.set('cookie', cookieHeader)
-  }
+  const headersList: [string, string][] = []
+  headers.forEach((value, key) => {
+    headersList.push([key, value])
+  })
 
   let response: Response
   try {
-    response = await fetch(finalUrl, {
-      ...restInit,
-      headers,
-      body: serializedBody,
-      credentials: 'include',
-    })
+    response = await executeApiFetch(
+      pathWithQuery,
+      {
+        ...restInit,
+        body: serializedBody,
+      },
+      headersList,
+    )
   } catch (networkError) {
     throw new ApiError({
       status: 0,

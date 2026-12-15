@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   AttitudeNotePayload,
   AttitudeNoteSearchParams,
@@ -20,6 +27,7 @@ export function attitudeOptionsQueryOptions() {
   return queryOptions({
     queryKey: attitudeQueryKeys.options(),
     queryFn: () => apiClient.get<AttitudeNoteOptionsResponse>('/api/catatan-sikap/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -48,7 +56,10 @@ export function attitudeNotesQueryOptions(params: AttitudeNoteSearchParams) {
 }
 
 export function useAttitudeNotesQuery(params: AttitudeNoteSearchParams) {
-  return useQuery(attitudeNotesQueryOptions(params))
+  return useQuery({
+    ...attitudeNotesQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateAttitudeNoteMutation() {

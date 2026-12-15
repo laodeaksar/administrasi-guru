@@ -1,4 +1,4 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
 import type { AttendanceRecapSearchParams } from '@/shared/schemas/attendance'
 import type { AttendanceRecapResponse } from '@/shared/types/attendance'
@@ -31,5 +31,8 @@ export function attendanceRecapQueryOptions(params: AttendanceRecapSearchParams)
 }
 
 export function useAttendanceRecapQuery(params: AttendanceRecapSearchParams) {
-  return useQuery(attendanceRecapQueryOptions(params))
+  return useQuery({
+    ...attendanceRecapQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }

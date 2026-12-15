@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   ConfigureAnalysisItemsPayload,
   ImportBlueprintAnalysisPayload,
@@ -24,6 +25,7 @@ export function itemAnalysisOptionsQueryOptions() {
   return queryOptions({
     queryKey: itemAnalysisQueryKeys.options(),
     queryFn: () => apiRequest<ItemAnalysisOptionsResponse>('/api/analisis-soal/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 

@@ -5,6 +5,7 @@ import {
   masterDataOptionsQueryOptions,
 } from '@/features/master-data/queries/master-data-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { type ClassSearchParams, classSearchSchema } from '@/shared/schemas/master-data'
 
@@ -16,9 +17,9 @@ export const Route = createFileRoute('/_app/data-dasar/kelas')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(classesQueryOptions(deps)),
-      context.queryClient.ensureQueryData(masterDataOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      classesQueryOptions(deps),
+      masterDataOptionsQueryOptions(),
     ]),
   component: ClassesRoute,
 })

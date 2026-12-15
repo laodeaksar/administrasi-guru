@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   ReviewTeachingDocumentPayload,
   TeachingDocumentPayload,
@@ -38,6 +45,7 @@ export function teachingDocumentOptionsQueryOptions() {
   return queryOptions({
     queryKey: teachingDocumentQueryKeys.options(),
     queryFn: () => apiClient.get<TeachingDocumentOptionsResponse>('/api/perangkat-ajar/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -66,7 +74,10 @@ export function teachingDocumentsQueryOptions(params: TeachingDocumentSearchPara
 }
 
 export function useTeachingDocumentsQuery(params: TeachingDocumentSearchParams) {
-  return useQuery(teachingDocumentsQueryOptions(params))
+  return useQuery({
+    ...teachingDocumentsQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function teachingDocumentDetailQueryOptions(documentId: string) {

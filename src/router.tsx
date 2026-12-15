@@ -13,7 +13,8 @@ export function getRouter() {
       queryClient,
       session: null,
     },
-    defaultPreload: 'intent',
+    // Nonaktifkan preload saat hover kursor agar lintasan kursor di sidebar tidak memicu lonjakan permintaan API & database
+    defaultPreload: false,
     scrollRestoration: true,
   })
 

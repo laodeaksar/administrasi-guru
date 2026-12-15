@@ -5,6 +5,7 @@ import {
   assignmentsListQueryOptions,
 } from '@/features/assignment/queries/assignment-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type OnlineAssignmentSearchParams,
@@ -23,9 +24,9 @@ export const Route = createFileRoute('/_app/tugas/')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(assignmentOptionsQueryOptions()),
-      context.queryClient.ensureQueryData(assignmentsListQueryOptions(deps)),
+    preloadRouteQueries(context.queryClient, [
+      assignmentOptionsQueryOptions(),
+      assignmentsListQueryOptions(deps),
     ]),
   component: AssignmentsRoute,
 })

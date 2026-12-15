@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { and, eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { ensureDatabaseBootstrapped } from '@/server/db/bootstrap'
 import { getDb, isDatabaseConfigured } from '@/server/db/client'
 import {
@@ -252,6 +252,10 @@ function createAuthInstance() {
     session: {
       expiresIn: 60 * 60 * 24 * 7, // 7 hari
       updateAge: 60 * 60 * 24, // Perpanjang tiap 24 jam aktif
+      cookieCache: {
+        enabled: true,
+        maxAge: 60, // Cache cookie bertanda tangan singkat 60 detik agar permintaan paralel hemat query DB
+      },
     },
     advanced: {
       useSecureCookies: isSecureContext,
@@ -277,30 +281,58 @@ export function getAuth(): BetterAuthInstance {
   return cachedAuth
 }
 
-// Mengecek apakah seorang guru tercatat sebagai wali kelas (Wali Kelas bukan peran akun, melainkan kolom wali_kelas_id di tabel kelas)
+// Cache memori singkat status wali kelas per guru agar beberapa permintaan API paralel tidak mengulang query yang sama
+const HOMEROOM_CACHE_TTL_MS = 30_000
+const homeroomTeacherCache = new Map<string, { value: boolean; expiresAt: number }>()
+
+// Membersihkan cache status wali kelas saat Admin mengubah data kelas atau tahun ajaran aktif
+export function clearHomeroomTeacherCache(userId?: string): void {
+  if (userId) {
+    homeroomTeacherCache.delete(userId)
+    return
+  }
+  homeroomTeacherCache.clear()
+}
+
+// Mengecek apakah seorang guru tercatat sebagai wali kelas dalam 1 query gabungan + cache memori singkat
 export async function checkIsHomeroomTeacher(userId: string, role: UserRole): Promise<boolean> {
   if (role !== 'guru') {
     return false
   }
 
+  const now = Date.now()
+  const cached = homeroomTeacherCache.get(userId)
+  if (cached && cached.expiresAt > now) {
+    return cached.value
+  }
+
   const db = getDb()
-  const activeYear = await db
-    .select({ id: academicYears.id })
-    .from(academicYears)
-    .where(eq(academicYears.isActive, true))
-    .limit(1)
-
-  const whereClause = activeYear[0]
-    ? and(eq(classes.homeroomTeacherId, userId), eq(classes.academicYearId, activeYear[0].id))
-    : eq(classes.homeroomTeacherId, userId)
-
-  const homeroomMatch = await db
-    .select({ id: classes.id })
+  const rows = await db
+    .select({
+      isActiveYear: academicYears.isActive,
+      hasAnyActiveYear: sql<boolean>`exists (select 1 from ${academicYears} where ${academicYears.isActive} = true)`,
+    })
     .from(classes)
-    .where(whereClause)
-    .limit(1)
+    .innerJoin(academicYears, eq(classes.academicYearId, academicYears.id))
+    .where(eq(classes.homeroomTeacherId, userId))
 
-  return homeroomMatch.length > 0
+  const isHomeroom =
+    rows.length === 0
+      ? false
+      : rows[0].hasAnyActiveYear
+        ? rows.some((row) => row.isActiveYear)
+        : true
+
+  // Batasi ukuran cache agar pemakaian memori tetap ringan
+  if (homeroomTeacherCache.size > 500) {
+    homeroomTeacherCache.clear()
+  }
+  homeroomTeacherCache.set(userId, {
+    value: isHomeroom,
+    expiresAt: now + HOMEROOM_CACHE_TTL_MS,
+  })
+
+  return isHomeroom
 }
 
 // Membaca profil AuthUser lengkap dari tabel users berdasarkan ID
@@ -338,8 +370,24 @@ export async function getAuthUserById(userId: string): Promise<AuthUser | null> 
   }
 }
 
+function isValidUserRole(value: unknown): value is UserRole {
+  return (
+    value === 'admin' ||
+    value === 'kepala_sekolah' ||
+    value === 'guru' ||
+    value === 'siswa'
+  )
+}
+
+export interface GetServerSessionOptions {
+  disableCookieCache?: boolean
+}
+
 // Mengambil sesi aktif dari header permintaan (cookie) untuk Router Context SSR maupun middleware Hono
-export async function getServerSessionFromHeaders(headers: Headers): Promise<AuthSession | null> {
+export async function getServerSessionFromHeaders(
+  headers: Headers,
+  options?: GetServerSessionOptions,
+): Promise<AuthSession | null> {
   if (!isDatabaseConfigured()) {
     return null
   }
@@ -347,12 +395,48 @@ export async function getServerSessionFromHeaders(headers: Headers): Promise<Aut
   try {
     await ensureDatabaseBootstrapped()
     const auth = getAuth()
-    const rawSession = await auth.api.getSession({ headers })
+    const rawSession = await auth.api.getSession({
+      headers,
+      ...(options?.disableCookieCache ? { query: { disableCookieCache: true } } : {}),
+    })
     if (!rawSession?.session || !rawSession?.user) {
       return null
     }
 
-    const user = await getAuthUserById(rawSession.user.id)
+    const sessionUser = rawSession.user as {
+      id: string
+      name: string
+      email: string
+      nip?: string | null
+      nisn?: string | null
+      role?: unknown
+      mustChangePassword?: unknown
+    }
+
+    let user: AuthUser | null
+    if (
+      isValidUserRole(sessionUser.role) &&
+      typeof sessionUser.mustChangePassword === 'boolean'
+    ) {
+      // Langsung pakai data pengguna dari sesi Better Auth tanpa mengulang query SELECT users
+      const isHomeroomTeacher = await checkIsHomeroomTeacher(sessionUser.id, sessionUser.role)
+      user = {
+        id: sessionUser.id,
+        name: sessionUser.name,
+        email: sessionUser.email,
+        nip: typeof sessionUser.nip === 'string' && sessionUser.nip.length > 0 ? sessionUser.nip : null,
+        nisn:
+          typeof sessionUser.nisn === 'string' && sessionUser.nisn.length > 0
+            ? sessionUser.nisn
+            : null,
+        role: sessionUser.role,
+        mustChangePassword: sessionUser.mustChangePassword,
+        isHomeroomTeacher,
+      }
+    } else {
+      user = await getAuthUserById(rawSession.user.id)
+    }
+
     if (!user) {
       return null
     }
@@ -366,7 +450,10 @@ export async function getServerSessionFromHeaders(headers: Headers): Promise<Aut
       user,
     }
   } catch (error) {
-    console.error('[Kasiaar] Gagal membaca sesi autentikasi:', error instanceof Error ? error.message : 'Unknown error')
+    console.error(
+      '[Kasiaar] Gagal membaca sesi autentikasi:',
+      error instanceof Error ? error.message : 'Unknown error',
+    )
     return null
   }
 }

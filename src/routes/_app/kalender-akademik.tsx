@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AcademicCalendarView } from '@/features/calendar/components/academic-calendar-view'
 import { calendarOverviewQueryOptions } from '@/features/calendar/queries/calendar-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type CalendarViewSearchParams,
@@ -24,7 +25,7 @@ export const Route = createFileRoute('/_app/kalender-akademik')({
     type: search.type,
   }),
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(calendarOverviewQueryOptions(deps)),
+    preloadRouteQuery(context.queryClient, calendarOverviewQueryOptions(deps)),
   component: AcademicCalendarRoute,
 })
 

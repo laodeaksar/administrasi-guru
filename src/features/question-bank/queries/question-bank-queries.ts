@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiRequest } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   QuestionBankSearchParams,
   QuestionBlueprintPayload,
@@ -52,6 +59,7 @@ export function questionBankOptionsQueryOptions() {
   return queryOptions({
     queryKey: questionBankQueryKeys.options(),
     queryFn: () => apiRequest<QuestionBankOptionsResponse>('/api/bank-soal/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -72,6 +80,7 @@ export function questionItemsQueryOptions(params: QuestionBankSearchParams) {
 export function useQuestionItemsQuery(params: QuestionBankSearchParams, enabled = true) {
   return useQuery({
     ...questionItemsQueryOptions(params),
+    placeholderData: keepPreviousData,
     enabled,
   })
 }
@@ -107,6 +116,7 @@ export function questionBlueprintsQueryOptions(params: QuestionBankSearchParams)
 export function useQuestionBlueprintsQuery(params: QuestionBankSearchParams, enabled = true) {
   return useQuery({
     ...questionBlueprintsQueryOptions(params),
+    placeholderData: keepPreviousData,
     enabled,
   })
 }

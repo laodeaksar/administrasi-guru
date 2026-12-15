@@ -8,6 +8,7 @@ import {
   questionItemsQueryOptions,
 } from '@/features/question-bank/queries/question-bank-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { QUESTION_BANK_TABS } from '@/shared/constants/question-bank'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
@@ -22,14 +23,13 @@ export const Route = createFileRoute('/_app/bank-soal')({
     assertRouteRoles(context.session, [USER_ROLES.TEACHER, USER_ROLES.HEADMASTER])
   },
   loaderDeps: ({ search }) => search,
-  loader: async ({ context, deps }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(questionBankOptionsQueryOptions()),
+  loader: ({ context, deps }) =>
+    preloadRouteQueries(context.queryClient, [
+      questionBankOptionsQueryOptions(),
       deps.tab === QUESTION_BANK_TABS.BLUEPRINTS
-        ? context.queryClient.ensureQueryData(questionBlueprintsQueryOptions(deps))
-        : context.queryClient.ensureQueryData(questionItemsQueryOptions(deps)),
-    ])
-  },
+        ? questionBlueprintsQueryOptions(deps)
+        : questionItemsQueryOptions(deps),
+    ]),
   component: QuestionBankRoute,
 })
 

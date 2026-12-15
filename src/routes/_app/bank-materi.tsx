@@ -5,6 +5,7 @@ import {
   teachingMaterialsQueryOptions,
 } from '@/features/material/queries/material-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type TeachingMaterialSearchParams,
@@ -24,9 +25,9 @@ export const Route = createFileRoute('/_app/bank-materi')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(teachingMaterialsQueryOptions(deps)),
-      context.queryClient.ensureQueryData(materialOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      teachingMaterialsQueryOptions(deps),
+      materialOptionsQueryOptions(),
     ]),
   component: BankMateriRoute,
 })

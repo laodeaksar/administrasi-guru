@@ -7,6 +7,7 @@ import {
   teachingJournalsQueryOptions,
 } from '@/features/journal/queries/journal-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { type JournalSearchParams, journalSearchSchema } from '@/shared/schemas/journal'
 
@@ -18,9 +19,9 @@ export const Route = createFileRoute('/_app/jurnal-mengajar/')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(teachingJournalsQueryOptions(deps)),
-      context.queryClient.ensureQueryData(journalOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      teachingJournalsQueryOptions(deps),
+      journalOptionsQueryOptions(),
     ]),
   component: TeachingJournalsRoute,
 })

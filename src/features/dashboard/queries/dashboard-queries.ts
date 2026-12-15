@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
 import type {
   DashboardSearchParams,
@@ -34,7 +40,10 @@ export function dashboardQueryOptions(params: DashboardSearchParams) {
 }
 
 export function useDashboardQuery(params: DashboardSearchParams) {
-  return useQuery(dashboardQueryOptions(params))
+  return useQuery({
+    ...dashboardQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useUpdateMaterialTargetsMutation() {

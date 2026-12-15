@@ -5,6 +5,7 @@ import {
   teachingDocumentOptionsQueryOptions,
 } from '@/features/teaching-document/queries/teaching-document-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type TeachingDocumentFormSearchParams,
@@ -20,13 +21,11 @@ export const Route = createFileRoute('/_app/perangkat-ajar/form')({
   },
   loaderDeps: ({ search }) => ({ id: search.id }),
   loader: ({ context, deps }) => {
-    const tasks: Array<Promise<unknown>> = [
-      context.queryClient.ensureQueryData(teachingDocumentOptionsQueryOptions()),
-    ]
+    const queries: Array<any> = [teachingDocumentOptionsQueryOptions()]
     if (deps.id && isUuid(deps.id)) {
-      tasks.push(context.queryClient.ensureQueryData(teachingDocumentDetailQueryOptions(deps.id)))
+      queries.push(teachingDocumentDetailQueryOptions(deps.id))
     }
-    return Promise.all(tasks)
+    return preloadRouteQueries(context.queryClient, queries)
   },
   component: TeachingDocumentFormRoute,
 })

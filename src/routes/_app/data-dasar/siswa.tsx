@@ -5,6 +5,7 @@ import {
   studentsQueryOptions,
 } from '@/features/master-data/queries/master-data-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { type StudentSearchParams, studentSearchSchema } from '@/shared/schemas/master-data'
 
@@ -16,9 +17,9 @@ export const Route = createFileRoute('/_app/data-dasar/siswa')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(studentsQueryOptions(deps)),
-      context.queryClient.ensureQueryData(masterDataOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      studentsQueryOptions(deps),
+      masterDataOptionsQueryOptions(),
     ]),
   component: StudentsRoute,
 })

@@ -5,6 +5,7 @@ import {
   teachingSchedulesQueryOptions,
 } from '@/features/schedule/queries/schedule-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQueries } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type TeachingScheduleSearchParams,
@@ -19,9 +20,9 @@ export const Route = createFileRoute('/_app/jadwal-mengajar')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(teachingSchedulesQueryOptions(deps)),
-      context.queryClient.ensureQueryData(scheduleOptionsQueryOptions()),
+    preloadRouteQueries(context.queryClient, [
+      teachingSchedulesQueryOptions(deps),
+      scheduleOptionsQueryOptions(),
     ]),
   component: TeachingScheduleRoute,
 })

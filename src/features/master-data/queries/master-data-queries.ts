@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   ClassFormValues,
   ClassSearchParams,
@@ -41,6 +48,7 @@ export function masterDataOptionsQueryOptions() {
   return queryOptions({
     queryKey: masterDataQueryKeys.options(),
     queryFn: () => apiClient.get<MasterDataOptionsResponse>('/api/data-dasar/opsi'),
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -70,7 +78,10 @@ export function classesQueryOptions(params: ClassSearchParams) {
 }
 
 export function useClassesQuery(params: ClassSearchParams) {
-  return useQuery(classesQueryOptions(params))
+  return useQuery({
+    ...classesQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateClassMutation() {
@@ -142,7 +153,10 @@ export function studentsQueryOptions(params: StudentSearchParams) {
 }
 
 export function useStudentsQuery(params: StudentSearchParams) {
-  return useQuery(studentsQueryOptions(params))
+  return useQuery({
+    ...studentsQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateStudentMutation() {
@@ -240,7 +254,10 @@ export function subjectsQueryOptions(params: SubjectSearchParams) {
 }
 
 export function useSubjectsQuery(params: SubjectSearchParams) {
-  return useQuery(subjectsQueryOptions(params))
+  return useQuery({
+    ...subjectsQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateSubjectMutation() {
@@ -318,7 +335,10 @@ export function subjectAssignmentsQueryOptions(params: SubjectAssignmentSearchPa
 }
 
 export function useSubjectAssignmentsQuery(params: SubjectAssignmentSearchParams) {
-  return useQuery(subjectAssignmentsQueryOptions(params))
+  return useQuery({
+    ...subjectAssignmentsQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateSubjectAssignmentMutation() {

@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { JournalFormView } from '@/features/journal/components/journal-form-view'
 import { journalOptionsQueryOptions } from '@/features/journal/queries/journal-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { type JournalFormSearchParams, journalFormSearchSchema } from '@/shared/schemas/journal'
 
@@ -11,7 +12,7 @@ export const Route = createFileRoute('/_app/jurnal-mengajar/catat')({
   beforeLoad: ({ context }) => {
     assertRouteRoles(context.session, [USER_ROLES.TEACHER])
   },
-  loader: ({ context }) => context.queryClient.ensureQueryData(journalOptionsQueryOptions()),
+  loader: ({ context }) => preloadRouteQuery(context.queryClient, journalOptionsQueryOptions()),
   component: TeachingJournalFormRoute,
 })
 

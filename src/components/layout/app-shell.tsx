@@ -1,3 +1,4 @@
+import { useIsFetching } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
   Award,
@@ -252,6 +253,11 @@ export function AppShell({
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const isRoutePending = useRouterState({
+    select: (state) => state.status === 'pending' || state.isLoading,
+  })
+  const activeFetchingCount = useIsFetching()
+  const isNavigatingOrLoading = isRoutePending || activeFetchingCount > 0
   const navSections = getAvailableNavSections(user)
 
   // Mengunci scroll halaman belakang saat drawer HP/tablet terbuka, mendukung Escape, dan otomatis tutup saat layar melebar ke desktop
@@ -418,6 +424,15 @@ export function AppShell({
       {/* Area header + konten utama */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-base-300 bg-base-100 px-4 lg:px-6">
+          {/* Indikator progres tipis di tepi atas saat pindah halaman atau memuat data */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-primary/15 transition-opacity duration-150 ${
+              isNavigatingOrLoading ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <div className="animate-top-progress h-full w-1/2 bg-primary" />
+          </div>
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
               variant="ghost"

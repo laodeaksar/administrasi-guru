@@ -4,6 +4,7 @@ import { useExportSupervisionMutation } from '@/features/export/queries/export-q
 import { SupervisionView } from '@/features/supervision/components/supervision-view'
 import { supervisionOverviewQueryOptions } from '@/features/supervision/queries/supervision-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type SupervisionSearchParams,
@@ -19,9 +20,8 @@ export const Route = createFileRoute('/_app/supervisi')({
     assertRouteRoles(context.session, [USER_ROLES.HEADMASTER, USER_ROLES.ADMIN])
   },
   loaderDeps: ({ search }) => search,
-  loader: async ({ context, deps }) => {
-    await context.queryClient.ensureQueryData(supervisionOverviewQueryOptions(deps))
-  },
+  loader: ({ context, deps }) =>
+    preloadRouteQuery(context.queryClient, supervisionOverviewQueryOptions(deps)),
   component: SupervisionRoute,
 })
 

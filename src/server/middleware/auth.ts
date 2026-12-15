@@ -26,6 +26,25 @@ export const requireAuth = createMiddleware<AuthMiddlewareEnv>(async (c, next) =
   await next()
 })
 
+// Middleware wajib login segar (melewati cookieCache) untuk aksi sensitif seperti ganti kata sandi dan verifikasi peran
+export const requireAuthFresh = createMiddleware<AuthMiddlewareEnv>(async (c, next) => {
+  const session = await getServerSessionFromHeaders(c.req.raw.headers, {
+    disableCookieCache: true,
+  })
+  if (!session) {
+    return c.json(
+      {
+        code: 'UNAUTHORIZED',
+        message: 'Sesi Anda telah berakhir. Silakan masuk kembali.',
+      },
+      401,
+    )
+  }
+
+  c.set('session', session)
+  await next()
+})
+
 // Middleware pengaman wajib ganti kata sandi: memblokir akses API fitur lain selama status wajib ganti masih aktif
 export const requirePasswordReady = createMiddleware<AuthMiddlewareEnv>(async (c, next) => {
   const session = c.get('session')

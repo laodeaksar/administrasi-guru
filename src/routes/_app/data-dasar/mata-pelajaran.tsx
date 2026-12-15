@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { SubjectsView } from '@/features/master-data/components/subjects-view'
 import { subjectsQueryOptions } from '@/features/master-data/queries/master-data-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import { type SubjectSearchParams, subjectSearchSchema } from '@/shared/schemas/master-data'
 
@@ -12,7 +13,8 @@ export const Route = createFileRoute('/_app/data-dasar/mata-pelajaran')({
     assertRouteRoles(context.session, [USER_ROLES.ADMIN, USER_ROLES.HEADMASTER])
   },
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => context.queryClient.ensureQueryData(subjectsQueryOptions(deps)),
+  loader: ({ context, deps }) =>
+    preloadRouteQuery(context.queryClient, subjectsQueryOptions(deps)),
   component: SubjectsRoute,
 })
 

@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { getServerSessionFromHeaders, isRequestOriginTrusted } from '@/server/auth'
 import {
   type AuthMiddlewareEnv,
-  requireAuth,
+  requireAuthFresh,
   requirePasswordReady,
   requireRole,
 } from '@/server/middleware/auth'
@@ -33,9 +33,12 @@ authRoutes.use('*', async (c, next) => {
   await next()
 })
 
-// Membaca sesi aktif saat ini (mengembalikan session: null jika belum login)
+// Membaca sesi aktif saat ini secara segar dari database (mengembalikan session: null jika belum login)
 authRoutes.get('/sesi', async (c) => {
-  const session = await getServerSessionFromHeaders(c.req.raw.headers)
+  c.header('Cache-Control', 'no-store')
+  const session = await getServerSessionFromHeaders(c.req.raw.headers, {
+    disableCookieCache: true,
+  })
   return c.json({ session })
 })
 
@@ -79,7 +82,7 @@ authRoutes.post(
 // Mengganti kata sandi sendiri (wajib login; aturan kata sandi diperiksa ulang di server dengan Zod)
 authRoutes.post(
   '/ganti-kata-sandi',
-  requireAuth,
+  requireAuthFresh,
   zValidator('json', changePasswordSchema, (result, c) => {
     if (!result.success) {
       return c.json(formatZodValidationResponse(result.error.issues), 400)
@@ -131,7 +134,7 @@ authRoutes.post('/keluar', async (c) => {
 // Endpoint verifikasi hak akses di server (khusus peran Admin dan sudah mengganti kata sandi wajib)
 authRoutes.get(
   '/cek-peran-admin',
-  requireAuth,
+  requireAuthFresh,
   requirePasswordReady,
   requireRole(USER_ROLES.ADMIN),
   (c) => {

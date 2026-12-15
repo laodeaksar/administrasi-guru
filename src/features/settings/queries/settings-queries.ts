@@ -1,5 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
+import { REFERENCE_QUERY_STALE_TIME_MS } from '@/lib/route-loader'
 import type {
   AcademicYearFormValues,
   AcademicYearSearchParams,
@@ -29,6 +36,7 @@ export function schoolSettingsQueryOptions() {
       const response = await apiClient.get<{ settings: SchoolSettingsDto }>('/api/pengaturan/sekolah')
       return response.settings
     },
+    staleTime: REFERENCE_QUERY_STALE_TIME_MS,
   })
 }
 
@@ -131,7 +139,10 @@ export function academicYearsQueryOptions(params: AcademicYearSearchParams) {
 }
 
 export function useAcademicYearsQuery(params: AcademicYearSearchParams) {
-  return useQuery(academicYearsQueryOptions(params))
+  return useQuery({
+    ...academicYearsQueryOptions(params),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useCreateAcademicYearMutation() {

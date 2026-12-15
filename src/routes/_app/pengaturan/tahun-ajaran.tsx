@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AcademicYearsView } from '@/features/settings/components/academic-years-view'
 import { academicYearsQueryOptions } from '@/features/settings/queries/settings-queries'
 import { assertRouteRoles } from '@/lib/route-guards'
+import { preloadRouteQuery } from '@/lib/route-loader'
 import { USER_ROLES } from '@/shared/constants/roles'
 import {
   type AcademicYearSearchParams,
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/_app/pengaturan/tahun-ajaran')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(academicYearsQueryOptions(deps)),
+    preloadRouteQuery(context.queryClient, academicYearsQueryOptions(deps)),
   component: AcademicYearsRoute,
 })
 

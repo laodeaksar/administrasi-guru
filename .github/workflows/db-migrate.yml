@@ -31,7 +31,7 @@ jobs:
 
     steps:
       - name: Ambil kode repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Siapkan Node.js 22
         uses: actions/setup-node@v4

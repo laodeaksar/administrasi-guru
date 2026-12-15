@@ -12,6 +12,13 @@ export {
 } from './field-error'
 export { FormErrorAlert, type FormErrorAlertProps } from './form-error-alert'
 export {
+  addMultipleChoiceOption,
+  type MultipleChoiceOptionItem,
+  MultipleChoiceOptionsEditor,
+  type MultipleChoiceOptionsEditorProps,
+  removeMultipleChoiceOption,
+} from './multiple-choice-options-editor'
+export {
   PasswordRequirementsPopover,
   type PasswordRequirementsPopoverProps,
 } from './password-requirements-popover'

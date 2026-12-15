@@ -12,7 +12,12 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { FormErrorAlert } from '@/components/form'
+import {
+  addMultipleChoiceOption,
+  FormErrorAlert,
+  MultipleChoiceOptionsEditor,
+  removeMultipleChoiceOption,
+} from '@/components/form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -38,8 +43,6 @@ import {
   ONLINE_ASSIGNMENT_STATUS_LABELS,
 } from '@/shared/constants/assignment'
 import {
-  MULTIPLE_CHOICE_OPTION_LABELS,
-  type MultipleChoiceOptionLabel,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPE_VALUES,
   type QuestionType,
@@ -366,31 +369,19 @@ export function AssignmentFormView({ searchState }: AssignmentFormViewProps) {
   }
 
   const handleAddOption = (qIndex: number) => {
-    updateQuestion(qIndex, (q) => {
-      if (q.options.length >= MULTIPLE_CHOICE_OPTION_LABELS.length) return q
-      const nextLabel = MULTIPLE_CHOICE_OPTION_LABELS[q.options.length]
-      return {
-        ...q,
-        options: [...q.options, { label: nextLabel, text: '' }],
-      }
-    })
+    updateQuestion(qIndex, (q) => ({
+      ...q,
+      options: addMultipleChoiceOption(q.options),
+    }))
   }
 
   const handleRemoveOption = (qIndex: number, optIndex: number) => {
     updateQuestion(qIndex, (q) => {
-      if (q.options.length <= 2) return q
-      const filtered = q.options.filter((_, idx) => idx !== optIndex)
-      const reindexed: OnlineAssignmentQuestionOptionDto[] = filtered.map((opt, idx) => ({
-        label: MULTIPLE_CHOICE_OPTION_LABELS[idx] as MultipleChoiceOptionLabel,
-        text: opt.text,
-      }))
-      const validLabels = new Set(reindexed.map((o) => o.label))
+      const next = removeMultipleChoiceOption(q.options, optIndex, q.answerKey)
       return {
         ...q,
-        options: reindexed,
-        answerKey: validLabels.has(q.answerKey as MultipleChoiceOptionLabel)
-          ? q.answerKey
-          : reindexed[0].label,
+        options: next.options,
+        answerKey: next.answerKey,
       }
     })
   }
@@ -854,94 +845,28 @@ export function AssignmentFormView({ searchState }: AssignmentFormViewProps) {
 
                       {/* Pilihan Ganda atau Pedoman Jawaban Uraian */}
                       {q.questionType === 'pilihan_ganda' ? (
-                        <div className="space-y-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-base-content/80">
-                              Pilihan Jawaban & Kunci <span className="text-error">*</span>
-                            </span>
-                            {!isQuestionsLocked &&
-                            q.options.length < MULTIPLE_CHOICE_OPTION_LABELS.length ? (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                icon={Plus}
-                                disabled={isSubmitting}
-                                onClick={() => handleAddOption(index)}
-                              >
-                                Tambah Pilihan
-                              </Button>
-                            ) : null}
-                          </div>
-
-                          <div className="space-y-2">
-                            {q.options.map((opt, optIdx) => {
-                              const optError =
-                                fieldErrors[`${qPrefix}.options.${optIdx}.text`]
-                              const isSelectedKey =
-                                q.answerKey.trim().toUpperCase() === opt.label
-                              return (
-                                <div key={opt.label} className="space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-base-content">
-                                      <input
-                                        type="radio"
-                                        name={`answer-key-${q.clientKey}`}
-                                        className="radio radio-success radio-xs"
-                                        checked={isSelectedKey}
-                                        disabled={isQuestionsLocked || isSubmitting}
-                                        onChange={() =>
-                                          updateQuestion(index, (prev) => ({
-                                            ...prev,
-                                            answerKey: opt.label,
-                                          }))
-                                        }
-                                      />
-                                      <span className="w-4 text-center">{opt.label}.</span>
-                                    </label>
-                                    <Input
-                                      size="sm"
-                                      hideLabel
-                                      ariaLabel={`Pilihan ${opt.label}`}
-                                      placeholder={`Isi pilihan ${opt.label}...`}
-                                      value={opt.text}
-                                      disabled={isQuestionsLocked || isSubmitting}
-                                      invalid={Boolean(optError)}
-                                      onChange={(val) =>
-                                        handleOptionTextChange(index, optIdx, val)
-                                      }
-                                    />
-                                    {!isQuestionsLocked && q.options.length > 2 ? (
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        icon={Trash2}
-                                        aria-label={`Hapus pilihan ${opt.label}`}
-                                        disabled={isSubmitting}
-                                        onClick={() => handleRemoveOption(index, optIdx)}
-                                      />
-                                    ) : null}
-                                  </div>
-                                  {optError ? (
-                                    <p className="pl-10 text-xs text-error">{optError}</p>
-                                  ) : null}
-                                </div>
-                              )
-                            })}
-                          </div>
-
-                          <p className="text-[11px] text-base-content/60">
-                            Pilih lingkaran di sebelah kiri huruf pilihan untuk menandai kunci
-                            jawaban yang benar.
-                          </p>
-                          {optionsError ? (
-                            <p className="text-xs text-error">{optionsError}</p>
-                          ) : null}
-                          {answerKeyError ? (
-                            <p className="text-xs text-error">{answerKeyError}</p>
-                          ) : null}
-                        </div>
+                        <MultipleChoiceOptionsEditor
+                          options={q.options}
+                          answerKey={q.answerKey}
+                          disabled={isSubmitting}
+                          locked={isQuestionsLocked}
+                          onAnswerKeyChange={(label) =>
+                            updateQuestion(index, (prev) => ({
+                              ...prev,
+                              answerKey: label,
+                            }))
+                          }
+                          onOptionTextChange={(optIdx, val) =>
+                            handleOptionTextChange(index, optIdx, val)
+                          }
+                          onAddOption={() => handleAddOption(index)}
+                          onRemoveOption={(optIdx) => handleRemoveOption(index, optIdx)}
+                          optionErrors={q.options.map(
+                            (_, optIdx) => fieldErrors[`${qPrefix}.options.${optIdx}.text`],
+                          )}
+                          optionsError={optionsError}
+                          answerKeyError={answerKeyError}
+                        />
                       ) : (
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                           <div>

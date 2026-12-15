@@ -1,11 +1,13 @@
 import { useForm } from '@tanstack/react-form'
-import { BookOpen, Link2, Plus, Save, Trash2, Unlink } from 'lucide-react'
+import { BookOpen, Link2, Save, Unlink } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import {
+  addMultipleChoiceOption,
   extractFieldError,
-  FieldError,
   FormErrorAlert,
   mapZodIssuesToFormFields,
+  MultipleChoiceOptionsEditor,
+  removeMultipleChoiceOption,
   SubmitButton,
   TextareaField,
 } from '@/components/form'
@@ -206,23 +208,15 @@ function QuestionFormModalDialog({
 
   const handleAddOption = () => {
     const currentOptions = form.getFieldValue('options')
-    if (currentOptions.length >= MULTIPLE_CHOICE_OPTION_LABELS.length) return
-    const used = new Set(currentOptions.map((opt) => opt.label))
-    const nextLabel = MULTIPLE_CHOICE_OPTION_LABELS.find((label) => !used.has(label))
-    if (!nextLabel) return
-    form.setFieldValue('options', [...currentOptions, { label: nextLabel, text: '' }])
+    form.setFieldValue('options', addMultipleChoiceOption(currentOptions))
   }
 
   const handleRemoveOption = (index: number) => {
     const currentOptions = form.getFieldValue('options')
-    if (currentOptions.length <= 2) return
-    const removed = currentOptions[index]
-    const next = currentOptions.filter((_, idx) => idx !== index)
-    form.setFieldValue('options', next)
     const currentKey = form.getFieldValue('answerKey')
-    if (removed && currentKey.trim().toUpperCase() === removed.label) {
-      form.setFieldValue('answerKey', next[0]?.label ?? 'A')
-    }
+    const next = removeMultipleChoiceOption(currentOptions, index, currentKey)
+    form.setFieldValue('options', next.options)
+    form.setFieldValue('answerKey', next.answerKey)
   }
 
   return (
@@ -468,46 +462,25 @@ function QuestionFormModalDialog({
                       : undefined
 
                     return (
-                      <div className="space-y-3 rounded-field border border-base-300 bg-base-200/25 p-3.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-base-content">
-                            Pilihan Jawaban &amp; Kunci <span className="text-error">*</span>
-                          </span>
-                          {options.length < MULTIPLE_CHOICE_OPTION_LABELS.length ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              icon={Plus}
+                      <form.Field name="answerKey">
+                        {(answerKeyField) => {
+                          const answerKeyError = hasSubmitted
+                            ? extractFieldError(answerKeyField.state.meta.errors)
+                            : undefined
+
+                          return (
+                            <MultipleChoiceOptionsEditor
+                              options={options}
+                              answerKey={answerKey}
                               disabled={isPending}
-                              onClick={handleAddOption}
-                            >
-                              Tambah Opsi
-                            </Button>
-                          ) : null}
-                        </div>
-
-                        <div
-                          role="radiogroup"
-                          aria-label="Pilihan jawaban dan kunci"
-                          className="space-y-2.5"
-                        >
-                          {options.map((option, idx) => {
-                            const isKey = answerKey.trim().toUpperCase() === option.label
-                            return (
-                              <div key={option.label} className="flex items-start gap-2">
-                                <Button
-                                  role="radio"
-                                  aria-checked={isKey}
-                                  variant={isKey ? 'success' : 'outline'}
-                                  size="sm"
-                                  disabled={isPending}
-                                  onClick={() => form.setFieldValue('answerKey', option.label)}
-                                  title={`Tandai ${option.label} sebagai kunci jawaban`}
-                                  className="min-h-10 min-w-10 font-bold"
-                                >
-                                  {option.label}
-                                </Button>
-
+                              onAnswerKeyChange={(label) =>
+                                form.setFieldValue('answerKey', label)
+                              }
+                              onAddOption={handleAddOption}
+                              onRemoveOption={handleRemoveOption}
+                              optionsError={optionsArrayError}
+                              answerKeyError={answerKeyError}
+                              renderOptionInput={(option, idx) => (
                                 <form.Field name={`options[${idx}].text`}>
                                   {(optTextField) => (
                                     <Input
@@ -524,44 +497,11 @@ function QuestionFormModalDialog({
                                     />
                                   )}
                                 </form.Field>
-
-                                {options.length > 2 ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    shape="square"
-                                    icon={Trash2}
-                                    disabled={isPending}
-                                    onClick={() => handleRemoveOption(idx)}
-                                    aria-label={`Hapus pilihan ${option.label}`}
-                                    className="min-h-10 text-base-content/60 hover:text-error"
-                                  />
-                                ) : null}
-                              </div>
-                            )
-                          })}
-                        </div>
-
-                        <FieldError message={optionsArrayError} />
-
-                        <form.Field name="answerKey">
-                          {(answerKeyField) => (
-                            <FieldError
-                              message={
-                                hasSubmitted
-                                  ? extractFieldError(answerKeyField.state.meta.errors)
-                                  : undefined
-                              }
+                              )}
                             />
-                          )}
-                        </form.Field>
-
-                        <p className="text-xs text-base-content/65">
-                          Klik tombol huruf di sebelah kiri opsi untuk menentukan{' '}
-                          <strong>Kunci Jawaban</strong> (saat ini:{' '}
-                          <strong>{answerKey.trim().toUpperCase() || '-'}</strong>).
-                        </p>
-                      </div>
+                          )
+                        }}
+                      </form.Field>
                     )
                   }}
                 </form.Field>

@@ -32,6 +32,7 @@ import type {
   OnlineAssignmentListItemDto,
 } from '@/shared/types/assignment'
 import { AssignmentDetailModal } from './assignment-detail-modal'
+import { AssignmentFormModal } from './assignment-form-modal'
 
 export interface AssignmentsViewProps {
   role: UserRole
@@ -57,6 +58,12 @@ export function AssignmentsView({
     open: boolean
     row: string | null
   }>({ open: false, row: null })
+
+  const [formModal, setFormModal] = useState<{
+    open: boolean
+    assignmentId: string | null
+    defaultSubjectAssignmentId?: string
+  }>({ open: false, assignmentId: null })
 
   const optionsQuery = useAssignmentOptionsQuery()
   const listQuery = useAssignmentsListQuery(searchState)
@@ -140,31 +147,23 @@ export function AssignmentsView({
   }
 
   const handleCreate = useCallback(() => {
-    void navigate({
-      to: '/tugas/form',
-      search: {
-        subjectAssignmentId:
-          searchState.subjectAssignmentId !== 'all'
-            ? searchState.subjectAssignmentId
-            : undefined,
-        redirect: currentHref,
-      },
+    setFormModal({
+      open: true,
+      assignmentId: null,
+      defaultSubjectAssignmentId:
+        searchState.subjectAssignmentId !== 'all'
+          ? searchState.subjectAssignmentId
+          : undefined,
     })
-  }, [navigate, currentHref, searchState.subjectAssignmentId])
+  }, [searchState.subjectAssignmentId])
 
-  const handleEdit = useCallback(
-    (id: string) => {
-      setDetailModal({ open: false, row: null })
-      void navigate({
-        to: '/tugas/form',
-        search: {
-          id,
-          redirect: currentHref,
-        },
-      })
-    },
-    [navigate, currentHref],
-  )
+  const handleEdit = useCallback((id: string) => {
+    setDetailModal({ open: false, row: null })
+    setFormModal({
+      open: true,
+      assignmentId: id,
+    })
+  }, [])
 
   const handleOpenSubmissions = useCallback(
     (id: string) => {
@@ -502,10 +501,17 @@ export function AssignmentsView({
         onClose={() => setDetailModal({ open: false, row: null })}
         onOpenSubmissions={handleOpenSubmissions}
         onEdit={handleEdit}
-        onPublish={
-          canManage ? handlePublishFromModal : undefined
-        }
+        onPublish={canManage ? handlePublishFromModal : undefined}
       />
+
+      {isTeacher ? (
+        <AssignmentFormModal
+          open={formModal.open}
+          assignmentId={formModal.assignmentId}
+          defaultSubjectAssignmentId={formModal.defaultSubjectAssignmentId}
+          onClose={() => setFormModal({ open: false, assignmentId: null })}
+        />
+      ) : null}
     </div>
   )
 }

@@ -14,16 +14,20 @@ import { Button } from './button'
 
 const emptySubscribe = () => () => {}
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl'
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 
 export interface ModalProps {
   open: boolean
   onClose: () => void
   title?: string
   description?: string
+  // Area tambahan tetap di bawah kepala modal (misalnya penunjuk langkah / stepper)
+  headerExtra?: ReactNode
   children: ReactNode
   footer?: ReactNode
   size?: ModalSize
+  // Kunci opsional untuk menggulir ulang isi modal ke atas saat langkah/tab berubah
+  scrollKey?: string | number
   // Jika true, modal selalu tampil di tengah (dipakai oleh ConfirmDialog)
   alwaysCentered?: boolean
   closeOnBackdrop?: boolean
@@ -36,6 +40,7 @@ const SIZE_CLASSES: Record<ModalSize, string> = {
   md: 'sm:max-w-md',
   lg: 'sm:max-w-lg',
   xl: 'sm:max-w-2xl',
+  '2xl': 'sm:max-w-4xl',
 }
 
 interface VisualViewportSnapshot {
@@ -163,9 +168,11 @@ function ModalDialogContent({
   onClose,
   title,
   description,
+  headerExtra,
   children,
   footer,
   size = 'md',
+  scrollKey,
   alwaysCentered = false,
   closeOnBackdrop = true,
   closeOnEscape = true,
@@ -220,6 +227,12 @@ function ModalDialogContent({
       window.clearTimeout(timerId)
     }
   }, [viewport.isKeyboardOpen, viewport.height])
+
+  // Gulir ulang area isi modal ke atas setiap kali scrollKey berubah (misalnya pindah langkah stepper)
+  useEffect(() => {
+    if (scrollKey === undefined) return
+    bodyRef.current?.scrollTo({ top: 0 })
+  }, [scrollKey])
 
   const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (alwaysCentered) return
@@ -389,6 +402,12 @@ function ModalDialogContent({
                   aria-label="Tutup dialog"
                 />
               ) : null}
+            </div>
+          ) : null}
+
+          {headerExtra ? (
+            <div className="border-b border-base-300 bg-base-200/40 px-4 py-2.5 sm:px-5">
+              {headerExtra}
             </div>
           ) : null}
         </div>

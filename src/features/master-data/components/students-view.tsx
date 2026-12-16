@@ -72,7 +72,7 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
         variant: 'info',
         title: `Buat akun login untuk ${item.name}?`,
         description: `Siswa akan login memakai NISN ${item.nisn} dan kata sandi acak yang dibuat server (tampil satu kali dan wajib diganti saat masuk pertama).`,
-        confirmLabel: 'Ya, Buat Akun',
+        confirmLabel: 'Buat Akun',
         cancelLabel: 'Batal',
       })
       if (!accepted) return
@@ -97,7 +97,7 @@ export function StudentsView({ role, searchState, onSearchStateChange }: Student
         title: `Generate ulang kata sandi ${item.name}?`,
         description:
           'Kata sandi lama siswa akan langsung tidak berlaku dan siswa wajib mengganti kata sandi saat masuk kembali.',
-        confirmLabel: 'Ya, Generate Ulang',
+        confirmLabel: 'Generate',
         cancelLabel: 'Batal',
       })
       if (!accepted) return

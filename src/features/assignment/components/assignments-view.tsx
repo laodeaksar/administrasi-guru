@@ -200,7 +200,7 @@ export function AssignmentsView({
         variant: 'info',
         title: 'Terbitkan Tugas ke Kelas?',
         description: `Tugas "${item.title}" akan diterbitkan ke kelas ${item.className}. Setelah ada siswa yang mulai mengerjakan, soal tugas akan terkunci otomatis.`,
-        confirmLabel: 'Ya, Terbitkan',
+        confirmLabel: 'Terbitkan',
         cancelLabel: 'Batal',
       })
       if (!confirmed) return
@@ -222,7 +222,7 @@ export function AssignmentsView({
         variant: 'warning',
         title: 'Tarik Tugas ke Draft?',
         description: `Tugas "${item.title}" akan dikembalikan ke status Draft sehingga tidak terlihat oleh siswa dan soalnya dapat diubah kembali.`,
-        confirmLabel: 'Tarik ke Draft',
+        confirmLabel: 'Tarik Draft',
         cancelLabel: 'Batal',
       })
       if (!confirmed) return
@@ -243,7 +243,7 @@ export function AssignmentsView({
         variant: 'danger',
         title: 'Hapus Tugas Online?',
         description: `Tugas "${item.title}" beserta seluruh soal di dalamnya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
-        confirmLabel: 'Hapus Tugas',
+        confirmLabel: 'Hapus',
         cancelLabel: 'Batal',
       })
       if (!confirmed) return

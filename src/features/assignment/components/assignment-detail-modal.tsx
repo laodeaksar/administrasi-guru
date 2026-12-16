@@ -63,31 +63,11 @@ export function AssignmentDetailModal({
           : 'Memuat rincian tugas dan daftar soal...'
       }
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Tutup
-          </Button>
-          {detail && (!isDraft || detail.startedAttemptCount > 0) && onOpenSubmissions ? (
-            <Button
-              type="button"
-              variant="outline"
-              icon={ClipboardCheck}
-              onClick={() => onOpenSubmissions(detail.id)}
-            >
-              {canManageThisDetail ? 'Pengerjaan & Nilai' : 'Lihat Hasil Siswa'}
+        canManageThisDetail && detail && isDraft && onEdit && onPublish ? (
+          <>
+            <Button type="button" variant="outline" icon={Pencil} onClick={() => onEdit(detail.id)}>
+              Ubah
             </Button>
-          ) : null}
-          {canManageThisDetail && detail && onEdit ? (
-            <Button
-              type="button"
-              variant="outline"
-              icon={Pencil}
-              onClick={() => onEdit(detail.id)}
-            >
-              {detail.isQuestionsLocked ? 'Ubah Info Tugas' : 'Ubah Tugas'}
-            </Button>
-          ) : null}
-          {canManageThisDetail && detail && isDraft && onPublish ? (
             <Button
               type="button"
               variant="primary"
@@ -95,10 +75,51 @@ export function AssignmentDetailModal({
               loading={isPublishing}
               onClick={() => onPublish(detail)}
             >
-              Terbitkan ke Kelas
+              Terbitkan
             </Button>
-          ) : null}
-        </div>
+          </>
+        ) : canManageThisDetail && detail && !isDraft && onEdit && onOpenSubmissions ? (
+          <>
+            <Button type="button" variant="outline" icon={Pencil} onClick={() => onEdit(detail.id)}>
+              Ubah
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              icon={ClipboardCheck}
+              onClick={() => onOpenSubmissions(detail.id)}
+            >
+              Pengerjaan
+            </Button>
+          </>
+        ) : detail && (!isDraft || detail.startedAttemptCount > 0) && onOpenSubmissions ? (
+          <>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Tutup
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              icon={ClipboardCheck}
+              onClick={() => onOpenSubmissions(detail.id)}
+            >
+              Lihat Hasil
+            </Button>
+          </>
+        ) : canManageThisDetail && detail && onEdit ? (
+          <>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Tutup
+            </Button>
+            <Button type="button" variant="primary" icon={Pencil} onClick={() => onEdit(detail.id)}>
+              Ubah
+            </Button>
+          </>
+        ) : (
+          <Button type="button" variant="outline" onClick={onClose}>
+            Tutup
+          </Button>
+        )
       }
     >
       {detailQuery.isLoading ? (

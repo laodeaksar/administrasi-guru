@@ -116,7 +116,7 @@ function ChangePasswordModalContent({
                   loadingLabel="Menyimpan..."
                   icon={ShieldCheck}
                 >
-                  Simpan Kata Sandi Baru
+                  Simpan
                 </SubmitButton>
               </>
             )

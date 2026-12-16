@@ -76,7 +76,6 @@ function AttitudeNoteModalBody({
   const createMutation = useCreateAttitudeNoteMutation()
   const updateMutation = useUpdateAttitudeNoteMutation()
   const [serverError, setServerError] = useState<string | null>(null)
-  const isEditing = Boolean(initialData)
   const isPending = createMutation.isPending || updateMutation.isPending
 
   // Filter bantu kelas di dalam modal bila guru mengampu lebih dari satu kelas
@@ -197,7 +196,7 @@ function AttitudeNoteModalBody({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Catatan'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

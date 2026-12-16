@@ -36,13 +36,13 @@ const VARIANT_STYLES: Record<ConfirmVariant, VariantStyle> = {
     icon: AlertTriangle,
     iconWrapperClass: 'bg-warning/20 text-warning',
     confirmButtonVariant: 'warning',
-    defaultConfirmLabel: 'Lanjutkan',
+    defaultConfirmLabel: 'Lanjut',
   },
   info: {
     icon: Info,
     iconWrapperClass: 'bg-info/15 text-info',
     confirmButtonVariant: 'primary',
-    defaultConfirmLabel: 'Ya, Lanjutkan',
+    defaultConfirmLabel: 'Lanjut',
   },
 }
 

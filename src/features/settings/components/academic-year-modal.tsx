@@ -61,8 +61,6 @@ function AcademicYearModalBody({
   const createMutation = useCreateAcademicYearMutation()
   const updateMutation = useUpdateAcademicYearMutation()
   const [serverError, setServerError] = useState<string | null>(null)
-  const isEditing = Boolean(initialData)
-
   const isPending = createMutation.isPending || updateMutation.isPending
 
   const form = useForm({
@@ -137,7 +135,7 @@ function AcademicYearModalBody({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Tahun Ajaran'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

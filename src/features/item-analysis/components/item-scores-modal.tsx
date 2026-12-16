@@ -226,10 +226,10 @@ function ItemScoresModalDialog({
               <SubmitButton
                 form={formId}
                 isSubmitting={isSubmitting || saveMutation.isPending}
-                loadingLabel="Menyimpan & Menghitung..."
+                loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                Simpan Skor &amp; Hitung Analisis
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

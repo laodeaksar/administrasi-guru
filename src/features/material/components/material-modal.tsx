@@ -316,7 +316,7 @@ function MaterialModalBody({
                 }
                 icon={Save}
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Materi'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

@@ -40,7 +40,7 @@ export function AttitudeNoteDetailModal({
                 onEdit(note)
               }}
             >
-              Ubah Catatan
+              Ubah
             </Button>
           ) : null}
         </>

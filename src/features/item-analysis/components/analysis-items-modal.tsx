@@ -266,7 +266,7 @@ function AnalysisItemsModalDialog({
         title: 'Ganti Daftar Butir dari Kisi-Kisi?',
         description:
           'Daftar butir soal dan skor per butir siswa yang sudah tersimpan pada asesmen ini akan digantikan oleh daftar butir dari Kisi-Kisi terpilih.',
-        confirmLabel: 'Ya, Impor Kisi-Kisi',
+        confirmLabel: 'Impor',
       })
       if (!confirmed) return
     }
@@ -328,7 +328,7 @@ function AnalysisItemsModalDialog({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                Simpan Daftar Butir
+                Simpan
               </SubmitButton>
             )}
           </itemsForm.Subscribe>

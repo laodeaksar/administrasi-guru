@@ -52,7 +52,6 @@ function SubjectModalBody({
   const createMutation = useCreateSubjectMutation()
   const updateMutation = useUpdateSubjectMutation()
   const [serverError, setServerError] = useState<string | null>(null)
-  const isEditing = Boolean(initialData)
   const isPending = createMutation.isPending || updateMutation.isPending
 
   const form = useForm({
@@ -118,7 +117,7 @@ function SubjectModalBody({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Mata Pelajaran'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

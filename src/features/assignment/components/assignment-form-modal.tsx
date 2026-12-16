@@ -457,8 +457,8 @@ export function AssignmentFormModal({
         title: 'Buang Perubahan Belum Disimpan?',
         description:
           'Anda sudah mengisi atau mengubah data tugas ini. Jika modal ditutup sekarang, perubahan yang belum disimpan akan hilang.',
-        confirmLabel: 'Ya, Tutup & Buang',
-        cancelLabel: 'Lanjutkan Mengisi',
+        confirmLabel: 'Buang',
+        cancelLabel: 'Batal',
       })
       if (confirmed) {
         onClose()
@@ -754,7 +754,7 @@ export function AssignmentFormModal({
           variant: 'info',
           title: 'Simpan dan Terbitkan Tugas?',
           description: `Tugas "${parsed.data.title}" (${parsed.data.questions.length} soal) akan langsung diterbitkan ke ${selectedAssignmentLabel}. Soal tugas akan terkunci otomatis begitu ada siswa yang mulai mengerjakan.`,
-          confirmLabel: 'Ya, Terbitkan',
+          confirmLabel: 'Terbitkan',
           cancelLabel: 'Batal',
         })
       } finally {
@@ -859,103 +859,94 @@ export function AssignmentFormModal({
     </nav>
   ) : undefined
 
-  // Kaki modal adaptif per langkah
+  // Kaki modal adaptif per langkah: selalu tepat 2 tombol ringkas dalam 1 baris
   const modalFooter = canInteractWithForm ? (
-    <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
-        {activeStep === 1 ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={isSubmitting}
-            onClick={() => void handleRequestClose()}
-            className="w-full sm:w-auto"
-          >
-            Batal
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            icon={ArrowLeft}
-            disabled={isSubmitting}
-            onClick={() => handleGoToStep((activeStep - 1) as WizardStep)}
-            className="w-full sm:w-auto"
-          >
-            Kembali
-          </Button>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        {activeStep === 1 ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={isSubmitting}
-            onClick={() => handleGoToStep(2)}
-            className="w-full sm:w-auto"
-          >
-            <span>Lanjut: Daftar Soal</span>
-            <ArrowRight className="h-4 w-4 shrink-0" />
-          </Button>
-        ) : activeStep === 2 ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={isSubmitting}
-            onClick={() => handleGoToStep(3)}
-            className="w-full sm:w-auto"
-          >
-            <span>Lanjut: Ringkasan</span>
-            <ArrowRight className="h-4 w-4 shrink-0" />
-          </Button>
-        ) : !isPublished ? (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={Save}
-              loading={isSubmitting}
-              onClick={() => void handleSubmit(ONLINE_ASSIGNMENT_STATUS.DRAFT)}
-              className="w-full sm:w-auto"
-            >
-              Simpan Draft
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              icon={Send}
-              loading={isSubmitting}
-              onClick={() => void handleSubmit(ONLINE_ASSIGNMENT_STATUS.PUBLISHED)}
-              className="w-full sm:w-auto"
-            >
-              Simpan & Terbitkan
-            </Button>
-          </>
-        ) : (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            icon={Save}
-            loading={isSubmitting}
-            onClick={() => void handleSubmit(ONLINE_ASSIGNMENT_STATUS.PUBLISHED)}
-            className="w-full sm:w-auto"
-          >
-            Simpan Perubahan
-          </Button>
-        )}
-      </div>
-    </div>
+    activeStep === 1 ? (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => void handleRequestClose()}
+        >
+          Batal
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          trailingIcon={ArrowRight}
+          disabled={isSubmitting}
+          onClick={() => handleGoToStep(2)}
+        >
+          Lanjut
+        </Button>
+      </>
+    ) : activeStep === 2 ? (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          icon={ArrowLeft}
+          disabled={isSubmitting}
+          onClick={() => handleGoToStep(1)}
+        >
+          Kembali
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          trailingIcon={ArrowRight}
+          disabled={isSubmitting}
+          onClick={() => handleGoToStep(3)}
+        >
+          Lanjut
+        </Button>
+      </>
+    ) : !isPublished ? (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          icon={Save}
+          loading={isSubmitting}
+          onClick={() => void handleSubmit(ONLINE_ASSIGNMENT_STATUS.DRAFT)}
+        >
+          Simpan Draft
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          icon={Send}
+          loading={isSubmitting}
+          onClick={() => void handleSubmit(ONLINE_ASSIGNMENT_STATUS.PUBLISHED)}
+        >
+          Terbitkan
+        </Button>
+      </>
+    ) : (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          icon={ArrowLeft}
+          disabled={isSubmitting}
+          onClick={() => handleGoToStep(2)}
+        >
+          Kembali
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          icon={Save}
+          loading={isSubmitting}
+          onClick={() => void handleSubmit(ONLINE_ASSIGNMENT_STATUS.PUBLISHED)}
+        >
+          Simpan
+        </Button>
+      </>
+    )
   ) : (
-    <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+    <Button type="button" variant="outline" onClick={onClose}>
       Tutup
     </Button>
   )

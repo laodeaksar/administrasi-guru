@@ -177,7 +177,7 @@ export function TeachingDocumentsView({
         variant: 'info',
         title: 'Ajukan Review ke Kepala Sekolah?',
         description: `Dokumen "${item.title}" akan berstatus Menunggu Review. Anda tidak dapat mengubah isinya selama proses peninjauan berlangsung.`,
-        confirmLabel: 'Ya, Ajukan Review',
+        confirmLabel: 'Ajukan',
         cancelLabel: 'Batal',
       })
       if (!ok) return
@@ -198,7 +198,7 @@ export function TeachingDocumentsView({
         variant: 'warning',
         title: 'Tarik Kembali ke Draft?',
         description: `Pengajuan review untuk "${item.title}" akan dibatalkan dan statusnya kembali menjadi Draft sehingga Anda bisa mengeditnya lagi.`,
-        confirmLabel: 'Ya, Tarik ke Draft',
+        confirmLabel: 'Tarik Draft',
         cancelLabel: 'Batal',
       })
       if (!ok) return

@@ -161,7 +161,7 @@ export function QuestionBankView({
           item.blueprintUsageCount > 0
             ? `Butir soal ini sedang terpasang pada ${item.blueprintUsageCount} kisi-kisi. Jika dihapus, soal akan ikut terlepas dari kisi-kisi tersebut.`
             : 'Butir soal yang dihapus tidak dapat dikembalikan.',
-        confirmLabel: 'Ya, Hapus Soal',
+        confirmLabel: 'Hapus',
       })
       if (!confirmed) return
 
@@ -181,7 +181,7 @@ export function QuestionBankView({
         variant: 'danger',
         title: 'Hapus Kisi-Kisi?',
         description: `Kisi-kisi "${item.title}" akan dihapus. Butir soal di Bank Soal tetap tersimpan dan tidak ikut terhapus.`,
-        confirmLabel: 'Ya, Hapus Kisi-Kisi',
+        confirmLabel: 'Hapus',
       })
       if (!confirmed) return
 

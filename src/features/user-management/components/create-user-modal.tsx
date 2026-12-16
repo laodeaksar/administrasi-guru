@@ -110,10 +110,10 @@ function CreateUserModalBody({
               <SubmitButton
                 form={formId}
                 isSubmitting={isSubmitting || createMutation.isPending}
-                loadingLabel="Membuat & Generate..."
+                loadingLabel="Membuat..."
                 icon={KeyRound}
               >
-                Generate &amp; Buat Akun
+                Buat Akun
               </SubmitButton>
             )}
           </form.Subscribe>

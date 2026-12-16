@@ -330,7 +330,7 @@ export function SupervisionReviewModal({
         decision === 'approve'
           ? `Dokumen "${data.title}" milik ${data.teacherName} akan berstatus Disetujui, dikunci, dan dicatat pada riwayat supervisi.`
           : `Dokumen "${data.title}" milik ${data.teacherName} akan dikembalikan ke Draft beserta catatan revisi Anda.`,
-      confirmLabel: decision === 'approve' ? 'Ya, Setujui' : 'Ya, Kembalikan ke Draft',
+      confirmLabel: decision === 'approve' ? 'Setujui' : 'Kembalikan',
       cancelLabel: 'Batal',
     })
     if (!ok) return
@@ -363,35 +363,47 @@ export function SupervisionReviewModal({
           : 'Peninjauan supervisi perangkat ajar guru oleh Kepala Sekolah.'
       }
       footer={
-        <>
+        canReview && data?.canReview && data.status === 'menunggu_review' ? (
+          <>
+            <Button
+              variant="outline"
+              icon={RotateCcw}
+              loading={isBusy}
+              disabled={isBusy}
+              onClick={() => void handleDecision('return_to_draft')}
+            >
+              Kembalikan
+            </Button>
+            <Button
+              variant="primary"
+              icon={CheckCircle2}
+              loading={isBusy}
+              disabled={isBusy}
+              onClick={() => void handleDecision('approve')}
+            >
+              Setujui
+            </Button>
+          </>
+        ) : canReview && data?.canReview ? (
+          <>
+            <Button variant="outline" onClick={handleClose} disabled={isBusy}>
+              Tutup
+            </Button>
+            <Button
+              variant="primary"
+              icon={RotateCcw}
+              loading={isBusy}
+              disabled={isBusy}
+              onClick={() => void handleDecision('return_to_draft')}
+            >
+              Kembalikan
+            </Button>
+          </>
+        ) : (
           <Button variant="outline" onClick={handleClose} disabled={isBusy}>
             Tutup
           </Button>
-          {canReview && data?.canReview ? (
-            <>
-              <Button
-                variant="outline"
-                icon={RotateCcw}
-                loading={isBusy}
-                disabled={isBusy}
-                onClick={() => void handleDecision('return_to_draft')}
-              >
-                Kembalikan ke Draft
-              </Button>
-              {data.status === 'menunggu_review' ? (
-                <Button
-                  variant="primary"
-                  icon={CheckCircle2}
-                  loading={isBusy}
-                  disabled={isBusy}
-                  onClick={() => void handleDecision('approve')}
-                >
-                  Setujui Dokumen
-                </Button>
-              ) : null}
-            </>
-          ) : null}
-        </>
+        )
       }
     >
       {detailQuery.isLoading ? (

@@ -219,41 +219,37 @@ export function AttemptGradingModal({
           : 'Memuat jawaban siswa...'
       }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {detail ? (
-            <div className="text-xs text-base-content/75 tabular-nums">
-              Poin: <span className="font-semibold text-base-content">{liveSummary.earnedPoints}</span>{' '}
-              / {liveSummary.totalMaxScore}
-              {liveSummary.previewFinalScore !== null ? (
-                <>
-                  {' '}
-                  • Nilai Akhir:{' '}
-                  <span className="font-bold text-primary">{liveSummary.previewFinalScore}</span>
-                </>
-              ) : null}
-            </div>
-          ) : (
-            <span />
-          )}
-
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" onClick={onClose} disabled={saveMutation.isPending}>
-              {detail?.canManage ? 'Batal' : 'Tutup'}
+        detail?.canManage ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={saveMutation.isPending}
+            >
+              Batal
             </Button>
-            {detail?.canManage ? (
-              <Button
-                type="button"
-                variant="primary"
-                icon={Save}
-                loading={saveMutation.isPending}
-                disabled={!detail.gradingRule.configured}
-                onClick={() => void handleSave()}
-              >
-                Simpan Penilaian
-              </Button>
-            ) : null}
-          </div>
-        </div>
+            <Button
+              type="button"
+              variant="primary"
+              icon={Save}
+              loading={saveMutation.isPending}
+              disabled={!detail.gradingRule.configured}
+              onClick={() => void handleSave()}
+            >
+              Simpan
+            </Button>
+          </>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={saveMutation.isPending}
+          >
+            Tutup
+          </Button>
+        )
       }
     >
       {detailQuery.isLoading ? (
@@ -267,6 +263,23 @@ export function AttemptGradingModal({
         />
       ) : (
         <div className="space-y-4">
+          {/* Ringkasan poin & estimasi nilai akhir langsung */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-box border border-base-300 bg-base-200/40 px-3.5 py-2.5 text-xs text-base-content/80 tabular-nums">
+            <span>
+              Total Poin:{' '}
+              <strong className="text-base-content">{liveSummary.earnedPoints}</strong> /{' '}
+              {liveSummary.totalMaxScore}
+            </span>
+            {liveSummary.previewFinalScore !== null ? (
+              <span>
+                Estimasi Nilai Akhir:{' '}
+                <strong className="text-sm font-bold text-primary">
+                  {liveSummary.previewFinalScore}
+                </strong>
+              </span>
+            ) : null}
+          </div>
+
           {/* Ringkasan pengerjaan siswa */}
           <div className="grid grid-cols-1 gap-3 rounded-box border border-base-300 bg-base-200/40 p-3.5 sm:grid-cols-3">
             <div className="space-y-1 text-xs">

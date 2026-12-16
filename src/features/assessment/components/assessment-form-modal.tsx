@@ -192,7 +192,7 @@ function AssessmentFormModalContent({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {editingAssessment ? 'Simpan Perubahan' : 'Buat Asesmen'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

@@ -94,7 +94,7 @@ function AttendanceNoteModalDialog({
             Batal
           </Button>
           <SubmitButton form={formId} icon={Save}>
-            Simpan Keterangan
+            Simpan
           </SubmitButton>
         </>
       }

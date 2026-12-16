@@ -75,7 +75,6 @@ function ScheduleModalBody({
   const createMutation = useCreateTeachingScheduleMutation()
   const updateMutation = useUpdateTeachingScheduleMutation()
   const [serverError, setServerError] = useState<string | null>(null)
-  const isEditing = Boolean(initialData)
   const isPending = createMutation.isPending || updateMutation.isPending
 
   const assignmentOptions = useMemo(
@@ -183,7 +182,7 @@ function ScheduleModalBody({
                 icon={Save}
                 disabled={assignmentOptions.length === 0}
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Jadwal'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

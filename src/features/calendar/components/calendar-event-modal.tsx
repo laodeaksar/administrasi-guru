@@ -81,7 +81,6 @@ function CalendarEventModalBody({
   const createMutation = useCreateCalendarEventMutation()
   const updateMutation = useUpdateCalendarEventMutation()
   const [serverError, setServerError] = useState<string | null>(null)
-  const isEditing = Boolean(initialData)
   const isPending = createMutation.isPending || updateMutation.isPending
 
   const academicYearOptions = useMemo(
@@ -171,7 +170,7 @@ function CalendarEventModalBody({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Agenda'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

@@ -64,33 +64,35 @@ export function BankQuestionPickerModal({
       title="Ambil Soal dari Bank Soal"
       description="Soal yang dipilih akan disalin ke dalam tugas ini. Mengubah Bank Soal di kemudian hari tidak mengubah soal pada tugas ini."
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-base-content/70 tabular-nums">
-            {selectedIds.length} soal dipilih
-          </span>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" onClick={onClose}>
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              icon={Plus}
-              disabled={selectedIds.length === 0}
-              onClick={handleConfirmAdd}
-            >
-              Tambahkan ({selectedIds.length})
-            </Button>
-          </div>
-        </div>
+        <>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Batal
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            icon={Plus}
+            disabled={selectedIds.length === 0}
+            onClick={handleConfirmAdd}
+          >
+            {selectedIds.length > 0 ? `Tambah (${selectedIds.length})` : 'Tambah'}
+          </Button>
+        </>
       }
     >
       <div className="space-y-4">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Cari isi soal atau Tujuan Pembelajaran..."
-        />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex-1">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Cari isi soal atau Tujuan Pembelajaran..."
+            />
+          </div>
+          <span className="text-xs font-medium text-base-content/70 tabular-nums">
+            {selectedIds.length} soal dipilih
+          </span>
+        </div>
 
         {bankQuery.isLoading ? (
           <LoadingState variant="list" rows={4} />

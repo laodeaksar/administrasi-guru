@@ -67,7 +67,7 @@ export function JournalDetailModal({
           </Button>
           {canEdit && data && onEdit ? (
             <Button variant="primary" icon={Pencil} onClick={() => onEdit(data)}>
-              Ubah Jurnal
+              Ubah
             </Button>
           ) : null}
         </>

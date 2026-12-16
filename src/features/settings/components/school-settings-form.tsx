@@ -139,7 +139,7 @@ function SchoolSettingsFormContent({
           variant: 'warning',
           title: 'Pindah ke Pola 5 Hari Masuk Sekolah?',
           description: `Terdapat ${saturdayScheduleCount} jadwal mengajar pada hari Sabtu di tahun ajaran aktif${yearSuffix}. Jadwal tersebut tidak akan dihapus, melainkan ditandai Nonaktif dan dapat dipindahkan ke Senin–Jumat atau dihapus di halaman Jadwal Mengajar.`,
-          confirmLabel: 'Ya, Simpan Pola 5 Hari',
+          confirmLabel: 'Simpan',
           cancelLabel: 'Batal',
         })
         if (!accepted) {

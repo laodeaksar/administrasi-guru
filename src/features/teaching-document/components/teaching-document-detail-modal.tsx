@@ -460,7 +460,7 @@ export function TeachingDocumentDetailModal({
           decision === 'approve'
             ? `Setelah disetujui, dokumen "${data.title}" akan terkunci dan tidak dapat diubah guru kecuali Anda mengembalikannya ke draft.`
             : `Dokumen "${data.title}" akan dikembalikan ke status Draft agar guru dapat merevisinya sesuai catatan Anda.`,
-        confirmLabel: decision === 'approve' ? 'Ya, Setujui' : 'Ya, Kembalikan ke Draft',
+        confirmLabel: decision === 'approve' ? 'Setujui' : 'Kembalikan',
         cancelLabel: 'Batal',
       })
       if (!ok) return
@@ -504,7 +504,7 @@ export function TeachingDocumentDetailModal({
       variant: 'info',
       title: 'Kirim untuk Review Kepala Sekolah?',
       description: `Dokumen "${data.title}" akan berstatus Menunggu Review dan tidak bisa diubah selama proses peninjauan berlangsung.`,
-      confirmLabel: 'Ya, Kirim Review',
+      confirmLabel: 'Ajukan',
       cancelLabel: 'Batal',
     })
     if (!ok) return
@@ -524,7 +524,7 @@ export function TeachingDocumentDetailModal({
       variant: 'warning',
       title: 'Tarik Kembali ke Draft?',
       description: `Dokumen "${data.title}" akan dikembalikan ke status Draft sehingga Anda dapat memperbaruinya kembali.`,
-      confirmLabel: 'Ya, Tarik ke Draft',
+      confirmLabel: 'Tarik Draft',
       cancelLabel: 'Batal',
     })
     if (!ok) return
@@ -555,12 +555,44 @@ export function TeachingDocumentDetailModal({
           : 'Rincian dokumen perangkat ajar Kurikulum Merdeka.'
       }
       footer={
-        <>
-          <Button variant="outline" onClick={handleClose} disabled={isBusy}>
-            Tutup
-          </Button>
-
-          {data?.canEdit && onEdit ? (
+        isHeadmaster && data?.canReview && data.status === 'menunggu_review' ? (
+          <>
+            <Button
+              variant="outline"
+              icon={RotateCcw}
+              loading={reviewMutation.isPending}
+              disabled={isBusy}
+              onClick={() => handleTriggerReviewDecision('return_to_draft')}
+            >
+              Kembalikan
+            </Button>
+            <Button
+              variant="primary"
+              icon={CheckCircle2}
+              loading={reviewMutation.isPending}
+              disabled={isBusy}
+              onClick={() => handleTriggerReviewDecision('approve')}
+            >
+              Setujui
+            </Button>
+          </>
+        ) : isHeadmaster && data?.canReview ? (
+          <>
+            <Button variant="outline" onClick={handleClose} disabled={isBusy}>
+              Tutup
+            </Button>
+            <Button
+              variant="primary"
+              icon={RotateCcw}
+              loading={reviewMutation.isPending}
+              disabled={isBusy}
+              onClick={() => handleTriggerReviewDecision('return_to_draft')}
+            >
+              Kembalikan
+            </Button>
+          </>
+        ) : data?.canEdit && onEdit && data.canSubmit ? (
+          <>
             <Button
               variant="outline"
               icon={Pencil}
@@ -569,9 +601,6 @@ export function TeachingDocumentDetailModal({
             >
               Ubah
             </Button>
-          ) : null}
-
-          {data?.canSubmit ? (
             <Button
               variant="primary"
               icon={Send}
@@ -579,47 +608,43 @@ export function TeachingDocumentDetailModal({
               disabled={isBusy}
               onClick={() => void handleSubmitForReview()}
             >
-              Ajukan Review
+              Ajukan
             </Button>
-          ) : null}
-
-          {data?.canRecall ? (
+          </>
+        ) : data?.canRecall ? (
+          <>
+            <Button variant="outline" onClick={handleClose} disabled={isBusy}>
+              Tutup
+            </Button>
             <Button
-              variant="outline"
+              variant="primary"
               icon={RotateCcw}
               loading={recallMutation.isPending}
               disabled={isBusy}
               onClick={() => void handleRecallToDraft()}
             >
-              Tarik ke Draft
+              Tarik Draft
             </Button>
-          ) : null}
-
-          {isHeadmaster && data?.canReview ? (
-            <>
-              <Button
-                variant="outline"
-                icon={RotateCcw}
-                loading={reviewMutation.isPending}
-                disabled={isBusy}
-                onClick={() => handleTriggerReviewDecision('return_to_draft')}
-              >
-                Kembalikan ke Draft
-              </Button>
-              {data.status === 'menunggu_review' ? (
-                <Button
-                  variant="primary"
-                  icon={CheckCircle2}
-                  loading={reviewMutation.isPending}
-                  disabled={isBusy}
-                  onClick={() => handleTriggerReviewDecision('approve')}
-                >
-                  Setujui Dokumen
-                </Button>
-              ) : null}
-            </>
-          ) : null}
-        </>
+          </>
+        ) : data?.canEdit && onEdit ? (
+          <>
+            <Button variant="outline" onClick={handleClose} disabled={isBusy}>
+              Tutup
+            </Button>
+            <Button
+              variant="primary"
+              icon={Pencil}
+              disabled={isBusy}
+              onClick={() => onEdit(data)}
+            >
+              Ubah
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" onClick={handleClose} disabled={isBusy}>
+            Tutup
+          </Button>
+        )
       }
     >
       {detailQuery.isLoading ? (

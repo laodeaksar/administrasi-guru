@@ -76,7 +76,6 @@ function SubjectAssignmentModalBody({
   const createMutation = useCreateSubjectAssignmentMutation()
   const updateMutation = useUpdateSubjectAssignmentMutation()
   const [serverError, setServerError] = useState<string | null>(null)
-  const isEditing = Boolean(initialData)
   const isPending = createMutation.isPending || updateMutation.isPending
 
   const teacherOptions = useMemo(
@@ -179,7 +178,7 @@ function SubjectAssignmentModalBody({
                   subjectOptions.length === 0
                 }
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Penugasan'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

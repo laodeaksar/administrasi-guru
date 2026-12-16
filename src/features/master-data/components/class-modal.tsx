@@ -72,7 +72,6 @@ function ClassModalBody({
   const createMutation = useCreateClassMutation()
   const updateMutation = useUpdateClassMutation()
   const [serverError, setServerError] = useState<string | null>(null)
-  const isEditing = Boolean(initialData)
   const isPending = createMutation.isPending || updateMutation.isPending
 
   const academicYearOptions = useMemo(
@@ -158,7 +157,7 @@ function ClassModalBody({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {isEditing ? 'Simpan Perubahan' : 'Simpan Kelas'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

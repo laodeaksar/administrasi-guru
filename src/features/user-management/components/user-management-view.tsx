@@ -65,7 +65,7 @@ export function UserManagementView({
         title: `Generate ulang kata sandi untuk ${item.name}?`,
         description:
           'Kata sandi lama akan langsung tidak berlaku, sesi login aktif akun tersebut akan dihentikan, dan pemilik akun wajib mengganti kata sandi saat masuk kembali.',
-        confirmLabel: 'Ya, Generate Ulang',
+        confirmLabel: 'Generate',
         cancelLabel: 'Batal',
       })
       if (!accepted) return

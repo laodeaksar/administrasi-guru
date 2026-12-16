@@ -79,9 +79,18 @@ export function GeneratedPasswordModal({
       description="Simpan dan bagikan kata sandi ini sekarang sebelum jendela ini ditutup."
       size="md"
       footer={
-        <Button variant="primary" onClick={handleClose}>
-          Saya Sudah Menyalin &amp; Tutup
-        </Button>
+        <>
+          <Button
+            variant={copied ? 'success' : 'outline'}
+            icon={copied ? Check : Copy}
+            onClick={() => void handleCopy()}
+          >
+            {copied ? 'Tersalin' : 'Salin'}
+          </Button>
+          <Button variant="primary" onClick={handleClose}>
+            Tutup
+          </Button>
+        </>
       }
     >
       {result ? (
@@ -127,18 +136,9 @@ export function GeneratedPasswordModal({
               <span>Kata Sandi Awal (Tampil Sekali)</span>
             </span>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <code className="flex-1 select-all rounded-field border border-base-300 bg-base-200 px-3.5 py-2.5 font-mono text-base font-semibold tracking-wide text-base-content">
-                {result.generatedPassword}
-              </code>
-              <Button
-                variant={copied ? 'success' : 'outline'}
-                icon={copied ? Check : Copy}
-                onClick={() => void handleCopy()}
-              >
-                {copied ? 'Tersalin' : 'Salin'}
-              </Button>
-            </div>
+            <code className="block w-full select-all rounded-field border border-base-300 bg-base-200 px-3.5 py-2.5 text-center font-mono text-base font-semibold tracking-wide text-base-content">
+              {result.generatedPassword}
+            </code>
           </div>
         </div>
       ) : null}

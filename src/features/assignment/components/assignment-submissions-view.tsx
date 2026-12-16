@@ -147,7 +147,7 @@ export function AssignmentSubmissionsView({
       description: hasKnownConflict
         ? `Terdapat ${summary.conflictCount} siswa yang sudah memiliki nilai awal berbeda pada asesmen "${assignment.assessmentTitle}". Jika dilanjutkan, nilai awal siswa tersebut akan diperbarui mengikuti nilai tugas (nilai remedial dan catatan tetap dipertahankan).`
         : `Nilai dari ${summary.gradedCount} siswa yang sudah dinilai akan dikirim ke kolom nilai awal asesmen "${assignment.assessmentTitle}".`,
-      confirmLabel: hasKnownConflict ? 'Ya, Timpa & Kirim Nilai' : 'Ya, Kirim ke Nilai',
+      confirmLabel: hasKnownConflict ? 'Timpa Nilai' : 'Kirim Nilai',
       cancelLabel: 'Batal',
     })
     if (!confirmed) return
@@ -180,7 +180,7 @@ export function AssignmentSubmissionsView({
           variant: 'warning',
           title: 'Ditemukan Nilai Manual yang Berbeda',
           description: `Nilai awal untuk ${previewNames}${extraSuffix} sudah terisi berbeda di halaman Nilai. Apakah Anda yakin ingin menimpa nilai awal tersebut?`,
-          confirmLabel: 'Ya, Timpa Nilai Awal',
+          confirmLabel: 'Timpa Nilai',
           cancelLabel: 'Batal',
         })
         if (!confirmOverwrite) return
@@ -212,7 +212,7 @@ export function AssignmentSubmissionsView({
       description: isCurrentlyPublished
         ? `Nilai tugas dan kunci jawaban untuk "${assignment.title}" akan disembunyikan kembali sehingga siswa tidak dapat melihatnya sementara waktu.`
         : `Setelah diterbitkan, setiap siswa di kelas ${assignment.className} dapat melihat nilai miliknya sendiri beserta kunci jawaban dan catatan guru pada tugas "${assignment.title}".`,
-      confirmLabel: isCurrentlyPublished ? 'Sembunyikan Hasil' : 'Ya, Terbitkan Hasil',
+      confirmLabel: isCurrentlyPublished ? 'Sembunyikan' : 'Terbitkan',
       cancelLabel: 'Batal',
     })
     if (!confirmed) return

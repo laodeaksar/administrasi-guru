@@ -448,7 +448,7 @@ function BlueprintFormDialog({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {editingDetail ? 'Simpan Perubahan Kisi-Kisi' : 'Simpan Kisi-Kisi'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>

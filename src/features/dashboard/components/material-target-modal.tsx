@@ -141,7 +141,7 @@ function MaterialTargetModalDialog({
             loading={updateMutation.isPending}
             loadingLabel="Menyimpan..."
           >
-            Simpan Target
+            Simpan
           </Button>
         </>
       }

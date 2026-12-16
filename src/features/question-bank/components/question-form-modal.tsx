@@ -239,7 +239,7 @@ function QuestionFormModalDialog({
                 loadingLabel="Menyimpan..."
                 icon={Save}
               >
-                {editingItem ? 'Simpan Perubahan' : 'Simpan Butir Soal'}
+                Simpan
               </SubmitButton>
             )}
           </form.Subscribe>
